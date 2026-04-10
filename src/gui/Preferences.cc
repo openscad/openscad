@@ -52,7 +52,6 @@
 #include <QSettings>
 #include <QSizePolicy>
 #include <QSpacerItem>
-#include <QStatusBar>
 #include <QString>
 #include <QStringList>
 #include <QTextDocument>
