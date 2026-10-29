@@ -157,6 +157,16 @@ std::unique_ptr<Geometry> importStep(const std::string& filename, const CurveDis
                                      const Location& loc);
 
 /**
+ * Import a STEP file with OpenCASCADE. Solids keep their exact shape (so a STEP
+ * export writes them exactly again) and get a triangle mesh for everything mesh
+ * based; its fineness follows $fn/$fa/$fs like a circle of the model's size.
+ * Returns nullptr if OpenCASCADE cannot read the file, so the caller can fall
+ * back to the built-in importer.
+ */
+std::unique_ptr<Geometry> importStep(const std::string& filename, const CurveDiscretizer& discretizer,
+                                     const Location& loc);
+
+/**
  * Write geom as exact STEP if it consists only of exact geometry (a single
  * object, or a GeometryList of them). Returns false without writing anything
  * otherwise, so the caller can fall back to the mesh based exporter.
