@@ -686,56 +686,63 @@ void GLView::showScalemarkers(const Color4f& col)
   const Matrix4d mvp = p * mv;
   const auto l = cam.zoomValue();
 
+  const auto tick_real = l / 130;
+  // Round to closest power of 10.
+  const auto tick = std::pow(10, std::round(std::log10(tick_real)));
+
+  glLineWidth(this->getDPI());
+  glColor3f(col.r(), col.g(), col.b());
+
   for (Axis axis : {Axis::X, Axis::Y, Axis::Z}) {
     const AxisRange range = getVisibleAxisRange(&mvp, axis);
-    const auto tick_real = l / 130;
-
-    // Round to closest power of 10.
-    const auto tick = std::pow(10, std::round(std::log10(tick_real)));
-
-    // Round to closest tick outside the visible range.
-    const auto range_min = std::round((range.minVal - tick) / tick) * tick;
-    const auto range_max = std::round((range.maxVal + tick) / tick) * tick;
 
     // TODO: eliminate the check for isfinite
-    if (range.visible && std::isfinite(range_min) && std::isfinite(range_max) )
+    if (range.visible && std::isfinite(range.minVal) && std::isfinite(range.maxVal) )
     {
-      for (auto x = range_min; x <= range_max; x += tick) { //TODO: überlegen, ob es wirklich so am besten ist mit doubles addieren.
-        const auto n = static_cast<int>(std::round(x / tick));
+      // Find closest values outside the visible range.
+      const int n_min = static_cast<int>(std::floor(range.minVal / tick));
+      const int n_max = static_cast<int>(std::ceil(range.maxVal / tick));
+
+      for (int n = n_min; n < n_max; n++) {
         if(n == 0) {
           continue;
         }
 
-        auto tick_round = std::round(x / tick) * tick;
-
-        // TODO: Zoom-In in perspective suddenly makes labels smaller.
-        // TODO: negative lines must be dotted
+        auto n_tick = n * tick;
         const double tick_length = std::abs(n) % 10 == 0 ? -l/30 : -l/60;
 
+        if (n < 0) {
+          glPushAttrib(GL_LINE_BIT);
+          glEnable(GL_LINE_STIPPLE);
+          glLineStipple(3, 0xAAAA);
+        }
         glBegin(GL_LINES);
         switch(axis) {
           case Axis::X:
-            glVertex3d(tick_round, 0, 0);
-            glVertex3d(tick_round, tick_length, 0);
+            glVertex3d(n_tick, 0, 0);
+            glVertex3d(n_tick, tick_length, 0);
             break;
           case Axis::Y:
-            glVertex3d(0, tick_round, 0);
-            glVertex3d(tick_length, tick_round, 0);
+            glVertex3d(0, n_tick, 0);
+            glVertex3d(tick_length, n_tick, 0);
             break;
           case Axis::Z:
-            glVertex3d(0, 0, tick_round);
-            glVertex3d(tick_length, 0, tick_round);
+            glVertex3d(0, 0, n_tick);
+            glVertex3d(tick_length, 0, n_tick);
             break;
           default:
             //do nothing
             break;
         }
         glEnd();
+        if (n < 0) {
+          glPopAttrib();
+        }
 
         // calculate the tick for the labels
         // auto x_tick_label = std::pow(10, std::round(std::log10(tick / l * 200))) * tick; //TODO: can be moved out.
         // auto x_tick_label = std::round((tick / l * 200) / tick) * tick;
-        auto x_tick_label_raw = l / 4;
+        const auto x_tick_label_raw = l / 4;
 
         double x_tick_label = 100*tick;
         double n_corr = 100;
@@ -774,14 +781,10 @@ void GLView::showScalemarkers(const Color4f& col)
 
         // const auto n_corr = static_cast<int>(std::round(x_tick_label / tick));
 
-        const auto n_label = static_cast<int>(std::round(x / x_tick_label)) * n_corr;
-
-        if(n_label == 0) {
-          continue;
-        }
+        const auto n_label = static_cast<int>(std::round(n_tick / x_tick_label)) * n_corr;
 
         if(n == n_label) {
-          GLView::decodeMarkerValue(tick_round, l, 60, axis);
+          GLView::decodeMarkerValue(n_tick, l, 60, axis);
         }
       }
     }
