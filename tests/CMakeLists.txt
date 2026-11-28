@@ -439,6 +439,7 @@ list(APPEND STL_IMPORT_FILES
 
 list(APPEND OBJ_IMPORT_FILES ${TEST_SCAD_DIR}/obj/obj-import-centered.scad)
 list(APPEND 3MF_IMPORT_FILES ${TEST_SCAD_DIR}/3mf/3mf-import-centered.scad)
+list(APPEND 3MF_IMPORT_EXPORT_FILES ${TEST_SCAD_DIR}/3mf/3mf-import-component-transforms.scad)
 list(APPEND OFF_IMPORT_FILES ${TEST_SCAD_DIR}/off/off-import-centered.scad)
 
 list(GET RENDER_2D_FILES 0 1 2 RENDERSTDIOTEST_FILES)
@@ -1003,6 +1004,7 @@ if (ENABLE_LIB3MF_TESTS)
 add_cmdline_test(export-3mf              OPENSCAD SUFFIX 3mf FILES ${EXPORT_3MF_TEST_FILES})
 add_cmdline_test(export-3mf              EXPERIMENTAL OPENSCAD SUFFIX 3mf FILES ${EXPORT_3MF_LAZY_UNION_TEST_FILES} ARGS --enable=lazy-union)
 add_cmdline_test(export-3mf-stdio        OPENSCAD SUFFIX 3mf FILES ${EXPORT_3MF_TEST_FILES} STDIO ARGS --export-format 3mf)
+add_cmdline_test(import-3mf              OPENSCAD SUFFIX obj FILES ${3MF_IMPORT_EXPORT_FILES})
 endif()
 add_cmdline_test(export-pov-as-is        OPENSCAD SUFFIX pov FILES ${EXPORT_POV_TEST_FILES} ARGS --backend=manifold)
 add_cmdline_test(export-pov-translate-1  OPENSCAD SUFFIX pov FILES ${EXPORT_POV_TEST_FILES} ARGS --backend=manifold --camera=0,0,0,0,0,0,140)
