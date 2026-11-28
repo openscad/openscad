@@ -102,43 +102,12 @@ ARG QT_VERSION=6.10.3
 ARG AQTINSTALL_VERSION=3.3.0
 ARG QSCINTILLA_VERSION=2.14.1
 
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-        libb2-1 \
-        libdbus-1-3 \
-        libegl1 \
-        libfontconfig1 \
-        libfreetype6 \
-        libgl1 \
-        libgl1-mesa-dev \
-        libglib2.0-0 \
-        libglu1-mesa-dev \
-        libharfbuzz0b \
-        libmd4c0 \
-        libpcre2-16-0 \
-        libpng16-16 \
-        libpulse0 \
-        libssl3 \
-        libwayland-cursor0 \
-        libwayland-egl1 \
-        libx11-6 \
-        libx11-xcb1 \
-        libxcb-icccm4 \
-        libxcb-image0 \
-        libxcb-keysyms1 \
-        libxcb-randr0 \
-        libxcb-render-util0 \
-        libxcb-shape0 \
-        libxcb-sync1 \
-        libxcb-xfixes0 \
-        libxcb-xinerama0 \
-        libxcb-xkb1 \
-        libxcb-cursor0 \
-        libxkbcommon-x11-0 \
-        libxrandr2 \
-        libzstd1 \
-        python3-pip \
-        && rm -rf /var/lib/apt/lists/*
+RUN --mount=type=bind,source=scripts/uni-get-dependencies.sh,target=./uni-get-dependencies.sh \
+    ./uni-get-dependencies.sh no-qt && \
+    ./uni-get-dependencies.sh qt6-runtime && \
+    apt-get install -y --no-install-recommends python3-pip && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
 ENV QT_ROOT=/opt/Qt/${QT_VERSION}/gcc_64
 ENV PATH=${QT_ROOT}/bin:${PATH}
@@ -219,11 +188,6 @@ RUN apt-get update && apt-get -y full-upgrade && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /openscad
-
-RUN --mount=type=bind,source=scripts/uni-get-dependencies.sh,target=./uni-get-dependencies.sh \
-    ./uni-get-dependencies.sh no-qt && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
 
 RUN ln -sf ${QT_ROOT}/bin/qmake /usr/bin/qmake6
 

@@ -129,6 +129,16 @@ get_qt6_deps_debian()
  apt-get -y install libqscintilla2-qt6-dev || echo "libqscintilla2-qt6-dev is not available"
 }
 
+get_qt6_runtime_deps_debian()
+{
+ apt-get update
+ apt-get -y install \
+  libpulse0 libwayland-cursor0 libwayland-egl1 \
+  libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+  libxcb-render-util0 libxcb-shape0 libxcb-util1 libxcb-xkb1 \
+  libxkbcommon-x11-0 libxkbcommon0 libxrandr2
+}
+
 get_arch_deps()
 {
   pacman -Syu --noconfirm --needed \
@@ -228,8 +238,14 @@ detect_and_install()
 
 # Main
 
-# Usage: $0 [qt6|no-qt]
+# Usage: $0 [qt6|no-qt|qt6-runtime]
 # Qt5 is default
+# qt6-runtime installs only the system libraries required by the official Qt 6
+# binaries
+if [ "`echo $* | grep qt6-runtime`" ]; then
+  get_qt6_runtime_deps_debian
+  exit 0
+fi
 if [ "`echo $* | grep qt6`" ]; then
   USE_QT6=1
 else
