@@ -63,3 +63,14 @@ TEST_CASE("Exports use '.' as the decimal point whatever the global C++ locale i
     CHECK(output.find("0,25") == std::string::npos);
   }
 }
+
+TEST_CASE("DXF export writes the extents of geometry at negative coordinates", "[io][export]")
+{
+  Outline2d outline;
+  outline.vertices = {{-100, -50}, {-90, -50}, {-90, -40}};
+  const auto shape = std::make_shared<const Polygon2d>(outline);
+
+  const std::string dxf = export_to_string(shape, FileFormat::DXF);
+  CHECK(dxf.find("$EXTMIN\n 10\n-100\n 20\n-50\n") != std::string::npos);
+  CHECK(dxf.find("$EXTMAX\n 10\n-90\n 20\n-40\n") != std::string::npos);
+}
