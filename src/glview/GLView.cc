@@ -574,58 +574,103 @@ void GLView::showObject(const SelectedObject& obj, const Vector3d& eyedir)
   }
 }
 
-GLView::AxisRange GLView::getAxisRange(const double mvp[16], Axis axis)
+/**
+ * @brief Calculate the visible range of an axis.
+ * 
+ * Example for the x-axis:
+ * 
+ * To find out if a point on the x-axis is visible it is first multiplied by MVP.
+ * 
+ * @code
+ * MVP * x-axis-point = point-clip-space
+ * 
+ * ┌ m00  m01  m02  m03 ┐   ┌ x ┐   ┌ xc ┐
+ * │ m10  m11  m12  m13 │ * │ 0 │ = │ yc │
+ * │ m20  m21  m22  m23 │   │ 0 │   │ zc │
+ * └ m30  m31  m32  m33 ┘   └ 1 ┘   └ wc ┘
+ * @endcode
+ * 
+ * If xc, yc and zc are within +/-wc, then the point is visible.
+ * 
+ * @code
+ * -wc <= xc <= wc
+ * -wc <= yc <= wc
+ * -wc <= zc <= wc
+ * @endcode
+ * 
+ * To find the minimal and maximal x value, it can be written.
+ * 
+ * @code
+ * ┌ m00  m01  m02  m03 ┐   ┌ t ┐
+ * │ m10  m11  m12  m13 │ * │ 0 │ = t * direction + origin
+ * │ m20  m21  m22  m23 │   │ 0 │
+ * └ m30  m31  m32  m33 ┘   └ 1 ┘
+ * 
+ * ┌ m00  m01  m02  m03 ┐   ┌ t ┐       ┌ m00 ┐   ┌ m03 ┐
+ * │ m10  m11  m12  m13 │ * │ 0 │ = t * │ m10 │ + │ m13 │
+ * │ m20  m21  m22  m23 │   │ 0 │       │ m20 │   │ m23 │
+ * └ m30  m31  m32  m33 ┘   └ 1 ┘       └ m30 ┘   └ m33 ┘
+ * @endcode
+ * 
+ * @code
+ * xc = t * m00 + m03
+ * yc = t * m10 + m13
+ * xc = t * m20 + m23
+ * wc = t * m30 + m33
+ * 
+ * -(t * m30 + m33) <= x * m00 + m03 <= t * m30 + m33
+ * -(t * m30 + m33) <= x * m10 + m13 <= t * m30 + m33
+ * -(t * m30 + m33) <= x * m20 + m23 <= t * m30 + m33
+ * @endcode
+ * 
+ * The given implementation finds minimum and maximum t (in this example x) value for those 6 inequalities.
+ * For more information see for example: https://en.wikipedia.org/wiki/Liang%E2%80%93Barsky_algorithm
+ * 
+ * @param mvp Model-View-Projection matrix.
+ * @param axis The axis to calculate the visible range for.
+ * @return Minimal und maximal visible value.
+ */
+GLView::AxisRange GLView::getVisibleAxisRange(const Matrix4d *mvp, Axis axis)
 {
-  int axis_id = 0;
-  switch(axis) {
-    case Axis::X:
-      axis_id = 0;
-      break;
-    case Axis::Y:
-      axis_id = 1;
-      break;
-    case Axis::Z:
-      axis_id = 2;
-      break;
-    default:
-      axis_id = 0;
-      break;
-  }
+  const int axis_id = [&]() constexpr {
+    switch(axis) {
+      case Axis::X: return 0;
+      case Axis::Y: return 1;
+      case Axis::Z: return 2;
+      default: return 0;
+    }
+  }();
 
-  const double origin[4] = {mvp[12], mvp[13], mvp[14], mvp[15]};
-  const double direction[4] = {
-    mvp[axis_id * 4], mvp[axis_id * 4 + 1], mvp[axis_id * 4 + 2], mvp[axis_id * 4 + 3]
-  };
-  const int component[6] = {0, 0, 1, 1, 2, 2};
-  const double sign[6] = {1, -1, 1, -1, 1, -1};
+  const auto direction = mvp->col(axis_id);
+  const auto origin = mvp->col(3);
 
   double tMin = -INFINITY;
   double tMax = INFINITY;
 
-  for (int i = 0; i < 6; ++i) {
-    const int c = component[i];
-    const double a = origin[3] + sign[i] * origin[c];
-    const double b = direction[3] + sign[i] * direction[c];
+  for (int component = 0; component < 3; component++) {
+    for (int sign : {1, -1}) {
+      const double a = origin[3] + sign * origin[component];
+      const double b = direction[3] + sign * direction[component];
 
-    if (std::abs(b) <= 1e-12) {
-      if (a < 0.0) {
+      if (std::abs(b) <= 1e-12) {
+        if (a < 0.0) {
+          return {0.0, 0.0, false};
+        }
+        continue;
+      }
+
+      const double t = -a / b;
+      if (b > 0.0) {
+        tMin = std::max(tMin, t);
+      } else {
+        tMax = std::min(tMax, t);
+      }
+
+      if (tMin > tMax) {
         return {0.0, 0.0, false};
       }
-      continue;
-    }
-
-    const double t = -a / b;
-    if (b > 0.0) {
-      tMin = std::max(tMin, t);
-    } else {
-      tMax = std::min(tMax, t);
-    }
-
-    if (tMin > tMax) {
-      return {0.0, 0.0, false};
     }
   }
-
   return {tMin, tMax, true};
 }
 
@@ -635,9 +680,9 @@ void GLView::showScalemarkers(const Color4f& col)
   const Eigen::Map<const Matrix4d> mv(this->modelview);
   const Matrix4d mvp = p * mv;
 
-  AxisRange x_range = getAxisRange(mvp.data(), Axis::X);
-  AxisRange y_range = getAxisRange(mvp.data(), Axis::Y);
-  AxisRange z_range = getAxisRange(mvp.data(), Axis::Z);
+  AxisRange x_range = getVisibleAxisRange(&mvp, Axis::X);
+  AxisRange y_range = getVisibleAxisRange(&mvp, Axis::Y);
+  AxisRange z_range = getVisibleAxisRange(&mvp, Axis::Z);
 
   auto l = cam.zoomValue();
 
