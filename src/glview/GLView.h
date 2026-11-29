@@ -107,6 +107,6 @@ private:
   void showAxes(const Color4f& col);
   void showSmallaxes(const Color4f& col);
   void showScalemarkers(const Color4f& col);
-  void decodeMarkerValue(double i, double l, int size_div_sm, Axis axis); // TODO: could this be static?
-  AxisRange getVisibleAxisRange(const Matrix4d *mvp, Axis axis); // TODO: could this be static?
+  void decodeMarkerValue(double i, double l, int size_div_sm, Axis axis);
+  AxisRange getVisibleAxisRange(const Matrix4d *mvp, Axis axis);
 };
