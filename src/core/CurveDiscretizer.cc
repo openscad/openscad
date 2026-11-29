@@ -56,7 +56,9 @@ CurveDiscretizer::CurveDiscretizer(const Parameters& parameters, const Location&
 CurveDiscretizer::CurveDiscretizer(const Parameters& parameters)
 {
   fn = std::max(parameters["$fn"].toDouble(), 0.0);
-  fe = std::max(parameters["$fe"].toDouble(), 0.0);
+  fe = Feature::ExperimentalDiscretizationByError.is_enabled()
+         ? std::max(parameters["$fe"].toDouble(), 0.0)
+         : 0.0;
   fs = std::max(parameters["$fs"].toDouble(), F_MINIMUM);
   fa = std::max(parameters["$fa"].toDouble(), F_MINIMUM);
 }
