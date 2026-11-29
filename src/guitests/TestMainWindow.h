@@ -8,6 +8,7 @@ class TestMainWindow : public UXTest
 private slots:
   void checkOpenTabPropagateToWindow();
   void checkSaveToShouldUpdateWindowTitle();
+  void checkFileDropLogsToConsole();
   void copyColorName_data();
   void copyColorName();
 };
