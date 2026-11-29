@@ -36,6 +36,7 @@
 #endif
 #include <libintl.h>
 
+#include <algorithm>
 #include <array>
 #include <boost/algorithm/string/case_conv.hpp>
 #include <boost/algorithm/string/classification.hpp>
@@ -840,6 +841,40 @@ void localization_init()
   }
 }
 
+/*
+   --render and --preview take an optional value, and boost would take the next argument as that
+   value, e.g. the input file in "--render file.scad". Unless the next argument is one of their
+   known values, move them to the end of the options, where there is no next argument to take.
+ */
+static std::vector<std::string> optionalValuesAdjacent(int argc, char **argv)
+{
+  const std::map<std::string, std::vector<std::string>> knownValues = {
+    {"--render", {"force", "cgal"}},
+    {"--preview", {"throwntogether"}},
+  };
+  std::vector<std::string> args, moved;
+  for (int i = 1; i < argc; ++i) {
+    const std::string arg = argv[i];
+    if (arg == "--") {
+      args.insert(args.end(), moved.begin(), moved.end());
+      moved.clear();
+      args.insert(args.end(), argv + i, argv + argc);
+      break;
+    }
+    auto it = knownValues.find(arg);
+    if (it != knownValues.end()) {
+      const auto& values = it->second;
+      if (i + 1 >= argc || std::find(values.begin(), values.end(), argv[i + 1]) == values.end()) {
+        moved.push_back(arg);
+        continue;
+      }
+    }
+    args.push_back(arg);
+  }
+  args.insert(args.end(), moved.begin(), moved.end());
+  return args;
+}
+
 #ifdef Q_OS_MACOS
 std::pair<std::string, std::string> customSyntax(const std::string& s)
 {
@@ -1039,7 +1074,7 @@ int openscad_main(int argc, char **argv)
 
   po::variables_map vm;
   try {
-    po::store(po::command_line_parser(argc, argv)
+    po::store(po::command_line_parser(optionalValuesAdjacent(argc, argv))
                 .options(all_options)
                 .positional(p)
                 .extra_parser(customSyntax)

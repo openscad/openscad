@@ -1287,6 +1287,9 @@ endif()
 add_cmdline_test(dump-discretization-by-error EXPERIMENTAL OPENSCAD FILES ${EXPERIMENTAL_DISCRETIZATION_FILES} EXPECTEDDIR dump-discretization-by-error SUFFIX csg ARGS --enable=discretization-by-error)
 
 
+# --render and --preview have an optional value; they must not take the input file as it.
+add_test(NAME render-option-before-input-file CONFIGURATIONS Default COMMAND ${OPENSCAD_BINPATH} -o render-option-before-input-file.stl --render ${TEST_SCAD_DIR}/3D/features/cube-tests.scad)
+
 ##################################
 # Multiple output files per call #
 ##################################
