@@ -109,7 +109,7 @@ int path::bezier_segment_count(const std::vector<Eigen::Vector2d>& points, const
   const double chord = (points.back() - points.front()).norm();
   const double length = (chord + polygon_length) / 2.0 * get_output_scale(ctx);
   if (turning < 1e-6 || length <= 0.0) return 1;
-  const double radius = length / (turning * M_PI / 180.0);
+  const double radius = length / (turning * M_DEG2RAD);
   return ctx->getCircularSegmentCount(radius, turning).value_or(1);
 }
 
