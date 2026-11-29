@@ -354,8 +354,8 @@ std::string formatExportVector(const Vector3d& v)
   constexpr int decimalLowExponent = -6;
   constexpr int decimalHighExponent = 21;
   static const double_conversion::DoubleToStringConverter converter(
-    double_conversion::DoubleToStringConverter::UNIQUE_ZERO, nullptr, nullptr, 'e',
-    decimalLowExponent, decimalHighExponent, 5, 0);
+    double_conversion::DoubleToStringConverter::UNIQUE_ZERO, nullptr, nullptr, 'e', decimalLowExponent,
+    decimalHighExponent, 5, 0);
   char buffer[128];
   double_conversion::StringBuilder builder(buffer, sizeof(buffer));
   converter.ToShortest(v[0], &builder);
