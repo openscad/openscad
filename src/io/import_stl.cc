@@ -94,6 +94,7 @@ std::unique_ptr<PolySet> import_stl(const std::string& filename, const Location&
   const boost::regex ex_vertex("^\\s*vertex");
   const boost::regex ex_vertices(R"(^\s*vertex\s+([^\s]+)\s+([^\s]+)\s+([^\s]+)\s*$)");
   const boost::regex ex_endsolid("^\\s*endsolid");
+  const boost::regex ex_solid("^\\s*solid");
 
   bool binary = false;
   const std::streampos file_size = f.tellg();
@@ -132,6 +133,14 @@ std::unique_ptr<PolySet> import_stl(const std::string& filename, const Location&
       boost::trim(line);
       boost::smatch results;
 
+      if (reached_end) {
+        // A file can contain several solids. Skip anything else after an endsolid.
+        if (boost::regex_search(line, ex_solid)) {
+          reached_end = false;
+          i = 0;
+        }
+        continue;
+      }
       if (line.length() == 0 || boost::regex_search(line, ex_sfe)) {
         continue;
       } else if (boost::regex_search(line, ex_outer)) {
@@ -144,7 +153,7 @@ std::unique_ptr<PolySet> import_stl(const std::string& filename, const Location&
         continue;
       } else if (boost::regex_search(line, ex_endsolid)) {
         reached_end = true;
-        break;
+        continue;
       } else if (i >= 3) {
         AsciiError("extra vertex");
         return PolySet::createEmpty();
