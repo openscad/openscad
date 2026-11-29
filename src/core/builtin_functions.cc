@@ -182,6 +182,13 @@ Value builtin_rands(Arguments arguments, const Location& loc)
     LOG(message_group::Warning, "resetting number of results to 1");
     numresultsd = 1;
   }
+  // The same limit as for the number of elements of a range in a for loop. Without one, a large
+  // count made OpenSCAD run out of memory or abort.
+  if (numresultsd >= 1000000) {
+    LOG(message_group::Warning, loc, arguments.documentRoot(),
+        "rands() can't create more than 999999 results");
+    return Value::undefined.clone();
+  }
   auto numresults = boost_numeric_cast<size_t, double>(numresultsd);
 
   if (arguments.size() > 3) {
