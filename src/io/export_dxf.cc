@@ -201,7 +201,7 @@ static void export_dxf(const Polygon2d& poly, std::ostream& output)
 {
   // find limits
   double xMin, yMin, xMax, yMax;
-  xMin = yMin = std::numeric_limits<double>::max(), xMax = yMax = std::numeric_limits<double>::min();
+  xMin = yMin = std::numeric_limits<double>::max(), xMax = yMax = std::numeric_limits<double>::lowest();
   for (const auto& o : poly.outlines()) {
     for (const auto& p : o.vertices) {
       if (xMin > p[0]) xMin = p[0];
