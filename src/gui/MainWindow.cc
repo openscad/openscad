@@ -3045,6 +3045,13 @@ void MainWindow::onExperimentalChanged()
     if (!aiEnabled) {
       this->aiDock->hide();
     }
+    if (this->menuWindow) {
+      for (auto *action : this->menuWindow->actions()) {
+        if (action->objectName() == "windowActionToggleAIChat") {
+          action->setVisible(aiEnabled);
+        }
+      }
+    }
     if (this->navigationMenu) {
       for (auto *action : this->navigationMenu->actions()) {
         if (action->text() == _("&AI Chat")) {
@@ -3864,10 +3871,14 @@ void MainWindow::setupDocks()
     // correctly processed when the dock are floating (is in a different window that the mainwindow)
     dock->installEventFilter(this);
 
-    // Get the toggle action from Qt and set an objectName for DBus accessibility
-    QAction *toggleAction = dock->toggleViewAction();
+    // Create a new action because the dock toggleViewAction text is set to the dock title
+    // which later may include the current filename, set an objectName for DBus accessibility
     QString baseName = getDockBaseName(title);
+    QAction *toggleAction = new QAction(title, dock);
+    toggleAction->setCheckable(true);
     toggleAction->setObjectName("windowActionToggle" + baseName);
+    connect(toggleAction, &QAction::toggled, dock, &QDockWidget::setVisible);
+    connect(dock, &QDockWidget::visibilityChanged, toggleAction, &QAction::setChecked);
     menuWindow->addAction(toggleAction);
 
     auto dockAction = navigationMenu->addAction(title);
