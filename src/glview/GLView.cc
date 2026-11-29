@@ -690,15 +690,23 @@ void GLView::showScalemarkers(const Color4f& col)
   // Round to closest power of 10.
   const auto tick = std::pow(10, std::round(std::log10(tick_real)));
 
+  double marker_tick = INFINITY;
+  const auto marker_tick_raw = l / 5;
+  for (int base : {1, 2, 5}) {
+    const auto normalized_rounding_base = marker_tick_raw / base;
+    const auto closest_power_of_10 = std::pow(10, std::round(std::log10(normalized_rounding_base)));
+    const auto marker_tick_for_base = closest_power_of_10 * base; // denormalize rounding base
+    marker_tick = std::min(marker_tick, marker_tick_for_base);
+  }
+  const auto marker_delta_n = static_cast<int>(std::round(marker_tick / tick));
+
   glLineWidth(this->getDPI());
   glColor3f(col.r(), col.g(), col.b());
 
   for (Axis axis : {Axis::X, Axis::Y, Axis::Z}) {
     const AxisRange range = getVisibleAxisRange(&mvp, axis);
 
-    // TODO: eliminate the check for isfinite
-    if (range.visible && std::isfinite(range.minVal) && std::isfinite(range.maxVal) )
-    {
+    if (range.visible && std::isfinite(range.minVal) && std::isfinite(range.maxVal) ) {
       // Find closest values outside the visible range.
       const int n_min = static_cast<int>(std::floor(range.minVal / tick));
       const int n_max = static_cast<int>(std::ceil(range.maxVal / tick));
@@ -739,51 +747,7 @@ void GLView::showScalemarkers(const Color4f& col)
           glPopAttrib();
         }
 
-        // calculate the tick for the labels
-        // auto x_tick_label = std::pow(10, std::round(std::log10(tick / l * 200))) * tick; //TODO: can be moved out.
-        // auto x_tick_label = std::round((tick / l * 200) / tick) * tick;
-        const auto x_tick_label_raw = l / 4;
-
-        double x_tick_label = 100*tick;
-        double n_corr = 100;
-
-        if((x_tick_label_raw - 50*tick) < x_tick_label) {
-          x_tick_label = 50*tick;
-          n_corr = 50;
-        }
-
-        if((x_tick_label_raw - 20*tick) < x_tick_label) {
-          x_tick_label = 20*tick;
-          n_corr = 20;
-        }
-
-        if((x_tick_label_raw - 10*tick) < x_tick_label) {
-          x_tick_label = 10*tick;
-          n_corr = 10;
-        }
-
-        if((x_tick_label_raw - 5*tick) < x_tick_label) {
-          x_tick_label = 5*tick;
-          n_corr = 5;
-        }
-
-        if((x_tick_label_raw - 2*tick) < x_tick_label) {
-          x_tick_label = 2*tick;
-          n_corr = 2;
-        }
-
-        if((x_tick_label_raw - tick) < x_tick_label) {
-          x_tick_label = tick;
-          n_corr = 1;
-        }
-
-        // const auto x_tick_label = std::round(x_tick_label_raw / rounding_point) * rounding_point;
-
-        // const auto n_corr = static_cast<int>(std::round(x_tick_label / tick));
-
-        const auto n_label = static_cast<int>(std::round(n_tick / x_tick_label)) * n_corr;
-
-        if(n == n_label) {
+        if ((marker_delta_n != 0) && (n % marker_delta_n == 0)) {
           GLView::decodeMarkerValue(n_tick, l, 60, axis);
         }
       }
@@ -791,12 +755,17 @@ void GLView::showScalemarkers(const Color4f& col)
   }
 }
 
+/**
+ * @brief Decodes marker and draw them.
+ * 
+ * @param i Value on the axis to place a marker.
+ * @param l Viewer distance.
+ * @param size_div_sm Size reduction value.
+ * @param axis Axis to draw the marker on.
+ */
 void GLView::decodeMarkerValue(double i, double l, int size_div_sm, Axis axis)
 {
-  // We draw both at once the positive and corresponding negative number.
-  const std::string pos_number_str = STR(i);
-  // const std::string neg_number_str = "-" + pos_number_str;
-
+  const std::string number_str = STR(i);
   const float font_size = (l / size_div_sm);
   const float baseline_offset = font_size / 5;  // hovering a bit above axis
 
@@ -827,25 +796,16 @@ void GLView::decodeMarkerValue(double i, double l, int size_div_sm, Axis axis)
       };
   };
   bool needs_glend = false;
-  // for (const PlaneVertexDraw& axis_draw : axis_draw_planes) {
-    // We get 'plot instructions', a sequence of vertices. Translate into gl ops
-    const auto plot_fun = [&](bool pen_down, float x, float y) {
-      if (!pen_down) {  // Start a new line, coordinates just move not draw
-        if (needs_glend) glEnd();
-        glBegin(GL_LINE_STRIP);
-        needs_glend = true;
-      }
-      axis_draw_planes(x, y, font_size, baseline_offset);
-    };
+  // We get 'plot instructions', a sequence of vertices. Translate into gl ops
+  const auto plot_fun = [&](bool pen_down, float x, float y) {
+    if (!pen_down) {  // Start a new line, coordinates just move not draw
+      if (needs_glend) glEnd();
+      glBegin(GL_LINE_STRIP);
+      needs_glend = true;
+    }
+    axis_draw_planes(x, y, font_size, baseline_offset);
+  };
 
-    hershey::DrawTextHershey(pos_number_str, i, 0, hershey::TextAlign::kCenter, font_size, plot_fun);
-    glEnd();
-    // hershey::DrawTextHershey(pos_number_str, i, 0, hershey::TextAlign::kCenter, font_size, plot_fun);
-    // if (needs_glend) glEnd();
-    // needs_glend = false;
-    // hershey::DrawTextHershey(neg_number_str, -i - prefix_offset, 0, hershey::TextAlign::kCenter,
-    //                          font_size, plot_fun);
-    // if (needs_glend) glEnd();
-    // needs_glend = false;
-  // }
+  hershey::DrawTextHershey(number_str, i, 0, hershey::TextAlign::kCenter, font_size, plot_fun);
+  glEnd();
 }
