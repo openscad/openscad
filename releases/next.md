@@ -19,6 +19,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
 * A malformed escape sequence in a string #6099
 * offset() with both r= and delta= specified #6348
 * Passing children to modules that don't accept them #3759
+* rotate_extrude() with an odd $fn and no angle= (see Deprecations) #5553
 * New deprecations as listed below.
 
 **Language Features**
@@ -45,7 +46,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
 * import()
   * Added center= parameter #5671
   * Improved SVG import
-    * Support $fn, $fs, $fa #3994
+    * Support $fn, $fs, $fa #3994 #7294
     * Added id= and layer= parameters #4042 #4378
 * Non-ASCII identifiers following Unicode Standard Annex 31 #3736 #6968 #7101
 
@@ -117,6 +118,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
   * Indicator in the GUI when the CGAL backend is active #7115
   * Translations: Swedish #5978, Brazilian Portuguese #5813, Galician #7121
   * Remote print services can be enabled or disabled #5600
+  * Export uses the geometry rendered (F6) in the current tab; exporting from another tab asks for a new render #7300
   * Customizer
     * Major rework #3755
     * Better behavior when multiple tabs open
@@ -162,8 +164,9 @@ No longer supported. Most of these were deprecated in earlier releases:
 **Deprecations:**
 
 * Identifiers (variable, function and module names) starting with a digit are deprecated (but still allowed for the time being, except when conflicting with hex constants) #4833
+* rotate_extrude() without angle= will start at the +X axis instead of the -X axis in future releases. A warning is given when $fn is odd, where this changes the result; use start=180 to keep the current result #5553
 
 **Misc:**
 
 Stats:
-* ~1,300 pull requests merged
+* ~1,400 pull requests merged
