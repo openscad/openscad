@@ -1,5 +1,6 @@
 ECHO: segments = undef
 ECHO: segments = -1
+WARNING: linear_extrude(..., segments=-1) argument cannot be negative, using 0 in file linear_extrude-segments-parameter-tests.scad, line 6
 ECHO: segments = 0
 ECHO: segments = 2.5
 ECHO: segments = 8
