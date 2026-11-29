@@ -1288,6 +1288,16 @@ endif()
 add_cmdline_test(dump-discretization-by-error EXPERIMENTAL OPENSCAD FILES ${EXPERIMENTAL_DISCRETIZATION_FILES} EXPECTEDDIR dump-discretization-by-error SUFFIX csg ARGS --enable=discretization-by-error)
 
 
+# Write errors in non-geometry exports must give a non-zero exit code. /dev/full fails every write.
+if(EXISTS /dev/full)
+  foreach(FORMAT csg ast term param echo)
+    add_test(NAME write-error-${FORMAT} CONFIGURATIONS Default COMMAND ${OPENSCAD_BINPATH} --export-format ${FORMAT} -o /dev/full ${TEST_SCAD_DIR}/misc/echo-tests.scad)
+    set_tests_properties(write-error-${FORMAT} PROPERTIES WILL_FAIL TRUE)
+  endforeach()
+  add_test(NAME write-error-summary CONFIGURATIONS Default COMMAND ${OPENSCAD_BINPATH} --summary all --summary-file /dev/full -o write-error-summary.stl ${TEST_SCAD_DIR}/3D/features/cube-tests.scad)
+  set_tests_properties(write-error-summary PROPERTIES WILL_FAIL TRUE)
+endif()
+
 ##################################
 # Multiple output files per call #
 ##################################
