@@ -23,11 +23,11 @@ using GroupList = std::vector<GroupInfo>;
 
 /*
    Returns true if text[pos] is a backslash that escapes the next character in a string. Not for
-   a newline, so that line counting still sees it.
+   a line ending (LF or the CR of CRLF), so that line handling still sees it.
  */
 static bool isEscape(const std::string& text, std::size_t pos)
 {
-  return text[pos] == '\\' && pos + 1 < text.length() && text[pos + 1] != '\n';
+  return text[pos] == '\\' && pos + 1 < text.length() && text[pos + 1] != '\n' && text[pos + 1] != '\r';
 }
 
 /*

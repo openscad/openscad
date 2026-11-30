@@ -11,7 +11,7 @@ parts = 5; // [1:10]
 
 module part() {}
 
-// Not a parameter, it comes after the first module
+// Not a parameter: parameters end at the first opening brace
 not_a_parameter = 1;
 
 part();
