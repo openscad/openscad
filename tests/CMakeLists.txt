@@ -1290,6 +1290,10 @@ endif()
 add_cmdline_test(dump-discretization-by-error EXPERIMENTAL OPENSCAD FILES ${EXPERIMENTAL_DISCRETIZATION_FILES} EXPECTEDDIR dump-discretization-by-error SUFFIX csg ARGS --enable=discretization-by-error)
 
 
+# -q must still show fatal errors.
+add_test(NAME quiet-shows-errors CONFIGURATIONS Default COMMAND ${OPENSCAD_BINPATH} -q -o quiet-shows-errors.stl ${TEST_SCAD_DIR}/misc/does-not-exist.scad)
+set_tests_properties(quiet-shows-errors PROPERTIES PASS_REGULAR_EXPRESSION "ERROR: Can't open input file")
+
 ##################################
 # Multiple output files per call #
 ##################################
