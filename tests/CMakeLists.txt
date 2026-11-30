@@ -1299,6 +1299,8 @@ add_cmdline_test(dump-discretization-by-error EXPERIMENTAL OPENSCAD FILES ${EXPE
 add_test(NAME multiple-outputs_echo-stl_run CONFIGURATIONS Default COMMAND ${OPENSCAD_BINPATH} ${TEST_SCAD_DIR}/3D/features/cube-tests.scad -o multiple-outputs.echo -o multiple-outputs.stl)
 add_test(NAME multiple-outputs_echo-stl_check CONFIGURATIONS Default COMMAND ${CMAKE_COMMAND} -E cat multiple-outputs.stl)
 set_tests_properties(multiple-outputs_echo-stl_check PROPERTIES DEPENDS multiple-outputs_echo-stl_run)
+# stdin can only be read once, but each output file needs the input.
+add_test(NAME multiple-outputs_stdin CONFIGURATIONS Default COMMAND ${CMAKE_COMMAND} -DOPENSCAD=${OPENSCAD_BINPATH} -DINPUT=${TEST_SCAD_DIR}/3D/features/cube-tests.scad -P ${CMAKE_CURRENT_SOURCE_DIR}/stdin_multiple_outputs.cmake)
 
 ############################
 # Relative filenames tests #
