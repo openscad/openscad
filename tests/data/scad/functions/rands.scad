@@ -306,3 +306,9 @@ echo("rands(0,10,nan,1)", rands(0,10,nan,1));
 echo("rands(0,nan,10,1)", rands(0,nan,10,1));
 echo("rands(nan,0,10,1)", rands(nan,0,10,1));
 echo("rands(0,0,10,nan)", rands(0,0,10,nan));
+
+// part 4 - too many results are refused instead of running out of memory
+echo("len(rands(0,1,999999))", len(rands(0,1,999999)));
+echo("rands(0,1,1000000)", rands(0,1,1000000));
+echo("rands(0,1,1e15)", rands(0,1,1e15));
+echo("rands(0,1,-1e15)", rands(0,1,-1e15));

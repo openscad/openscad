@@ -3310,7 +3310,6 @@ void MainWindow::dragEnterEvent(QDragEnterEvent *event)
 
 void MainWindow::dropEvent(QDropEvent *event)
 {
-  auto guard = scopedSetCurrentOutput();
   const QList<QUrl> urls = event->mimeData()->urls();
   for (const auto& url : urls) {
     handleFileDrop(url);
@@ -3320,6 +3319,8 @@ void MainWindow::dropEvent(QDropEvent *event)
 void MainWindow::handleFileDrop(const QUrl& url)
 {
   if (url.scheme() != "file") return;
+  // Also called directly when a file is dropped onto the editor, without dropEvent()
+  auto guard = scopedSetCurrentOutput();
   const auto fileName = url.toLocalFile();
   const auto fileInfo = QFileInfo{fileName};
   const auto suffix = fileInfo.suffix().toLower();

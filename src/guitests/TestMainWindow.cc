@@ -7,9 +7,11 @@
 #include <QString>
 #include <QStringList>
 #include <QTest>
+#include <QUrl>
 
 #include "gui/ColorLabel.h"
 #include "gui/ColorList.h"
+#include "gui/ScintillaEditor.h"
 #include "platform/PlatformUtils.h"
 
 void TestMainWindow::checkOpenTabPropagateToWindow()
@@ -46,6 +48,23 @@ void TestMainWindow::checkSaveToShouldUpdateWindowTitle()
 
   // The window title must also have the name of open file
   QCOMPARE(window->windowTitle(), "test-tmp.scad");
+}
+
+void TestMainWindow::checkFileDropLogsToConsole()
+{
+  restoreWindowInitialState();
+
+  const QString filename = fixturePath("basic-ux/empty.scad");
+  window->console->clear();
+
+  // Dropping a file onto the editor emits uriDropped
+  emit static_cast<ScintillaEditor *>(window->activeEditor)->uriDropped(QUrl::fromLocalFile(filename));
+  QCOMPARE(window->activeEditor->filepath, filename);
+
+  window->console->update();
+  QVERIFY(window->console->toPlainText().contains("Loaded design '" + filename + "'."));
+
+  window->tabManager->closeCurrentTab();
 }
 
 void TestMainWindow::copyColorName_data()
