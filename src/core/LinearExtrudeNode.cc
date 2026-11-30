@@ -94,11 +94,6 @@ std::shared_ptr<AbstractNode> builtin_linear_extrude(const ModuleInstantiation *
 
   node->has_slices = parameters.validate_integral("slices", node->slices, 1u);
   node->has_segments = parameters.validate_integral("segments", node->segments, 0u);
-  if (node->has_segments && parameters["segments"].toDouble() < 0) {
-    LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
-        "linear_extrude(..., segments=%1$s) argument cannot be negative, using 0",
-        parameters["segments"].toEchoStringNoThrow());
-  }
 
   node->twist = 0.0;
   parameters["twist"].getFiniteDouble(node->twist);
