@@ -296,20 +296,20 @@ bool with_output(const bool is_stdout, const std::string& filename, const F& f,
 #endif
     f(std::cout);
     if (!std::cout.flush()) {
-      LOG("Can't write the export to standard output");
+      LOG(message_group::Error, "Can't write the export to standard output");
       return false;
     }
     return true;
   }
   std::ofstream fstream(std::filesystem::u8path(filename), mode);
   if (!fstream.is_open()) {
-    LOG("Can't open file \"%1$s\" for export", filename);
+    LOG(message_group::Error, "Can't open file \"%1$s\" for export", filename);
     return false;
   }
   f(fstream);
   fstream.close();
   if (fstream.fail()) {
-    LOG("Can't write file \"%1$s\" for export", filename);
+    LOG(message_group::Error, "Can't write file \"%1$s\" for export", filename);
     return false;
   }
   return true;
@@ -584,7 +584,7 @@ int do_export(const CommandLine& cmd, const RenderVariables& render_variables, F
     }
 
     if (!renderStatistic.printAll(root_geom, camera, cmd.summaryOptions, cmd.summaryFile)) {
-      LOG("Can't write the summary to \"%1$s\"", cmd.summaryFile);
+      LOG(message_group::Error, "Can't write the summary to \"%1$s\"", cmd.summaryFile);
       return 1;
     }
   }
@@ -632,14 +632,14 @@ int cmdline(const CommandLine& cmd)
     echostream.reset(cmd.is_stdout ? new Echostream(std::cout) : new Echostream(cmd.output_file));
     if (!echostream->finishable()) {
       echostream.reset();
-      LOG("Can't open file \"%1$s\" for export", cmd.output_file);
+      LOG(message_group::Error, "Can't open file \"%1$s\" for export", cmd.output_file);
       return 1;
     }
   }
   // Returns rc, or 1 if writing the echo output failed.
   auto finishEcho = [&echostream, &cmd](int rc) {
     if (echostream && !echostream->finish()) {
-      LOG("Can't write file \"%1$s\" for export", cmd.output_file);
+      LOG(message_group::Error, "Can't write file \"%1$s\" for export", cmd.output_file);
       return 1;
     }
     return rc;
