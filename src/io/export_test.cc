@@ -1,11 +1,14 @@
 #include "io/export.h"
 
 #include <catch2/catch_all.hpp>
+#include <filesystem>
 #include <locale>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <vector>
 
+#include "geometry/PolySet.h"
 #include "geometry/Polygon2d.h"
 #include "utils/scope_guard.hpp"
 
@@ -62,4 +65,48 @@ TEST_CASE("Exports use '.' as the decimal point whatever the global C++ locale i
     CHECK(output.find("0.25") != std::string::npos);
     CHECK(output.find("0,25") == std::string::npos);
   }
+}
+
+TEST_CASE("Write errors during export are reported instead of aborting", "[io][export]")
+{
+  // /dev/full accepts the open but fails every write with ENOSPC.
+  if (!std::filesystem::exists("/dev/full")) SKIP("no /dev/full on this system");
+
+  Outline2d outline;
+  outline.vertices = {{0, 0}, {1, 0}, {0, 1}};
+  const auto shape = std::make_shared<const Polygon2d>(outline);
+
+  std::vector<FileFormat> formats = {FileFormat::DXF, FileFormat::SVG};
+#ifdef ENABLE_CAIRO
+  formats.push_back(FileFormat::PDF);
+#endif
+  for (const auto format : formats) {
+    INFO(fileformat::info(format).identifier);
+    const ExportInfo info{.format = format, .info = fileformat::info(format)};
+    CHECK_FALSE(exportFileByName(shape, "/dev/full", info));
+  }
+
+  auto tetrahedron = std::make_shared<PolySet>(3);
+  tetrahedron->vertices = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+  tetrahedron->indices = {{0, 2, 1}, {0, 1, 3}, {1, 2, 3}, {0, 3, 2}};
+  std::vector<FileFormat> formats3d = {FileFormat::OFF, FileFormat::ASCII_STL, FileFormat::BINARY_STL};
+#ifdef ENABLE_LIB3MF
+  formats3d.push_back(FileFormat::_3MF);
+#endif
+  for (const auto format : formats3d) {
+    INFO(fileformat::info(format).identifier);
+    const ExportInfo info{.format = format, .info = fileformat::info(format)};
+    CHECK_FALSE(exportFileByName(tetrahedron, "/dev/full", info));
+  }
+}
+
+TEST_CASE("DXF export writes the extents of geometry at negative coordinates", "[io][export]")
+{
+  Outline2d outline;
+  outline.vertices = {{-100, -50}, {-90, -50}, {-90, -40}};
+  const auto shape = std::make_shared<const Polygon2d>(outline);
+
+  const std::string dxf = export_to_string(shape, FileFormat::DXF);
+  CHECK(dxf.find("$EXTMIN\n 10\n-100\n 20\n-50\n") != std::string::npos);
+  CHECK(dxf.find("$EXTMAX\n 10\n-90\n 20\n-40\n") != std::string::npos);
 }
