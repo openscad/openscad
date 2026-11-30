@@ -6,6 +6,7 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/lexical_cast.hpp>
 #include <boost/regex.hpp>
+#include <cctype>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -94,7 +95,6 @@ std::unique_ptr<PolySet> import_stl(const std::string& filename, const Location&
   const boost::regex ex_vertex("^\\s*vertex");
   const boost::regex ex_vertices(R"(^\s*vertex\s+([^\s]+)\s+([^\s]+)\s+([^\s]+)\s*$)");
   const boost::regex ex_endsolid("^\\s*endsolid");
-  const boost::regex ex_solid("^\\s*solid");
 
   bool binary = false;
   const std::streampos file_size = f.tellg();
@@ -133,14 +133,6 @@ std::unique_ptr<PolySet> import_stl(const std::string& filename, const Location&
       boost::trim(line);
       boost::smatch results;
 
-      if (reached_end) {
-        // A file can contain several solids. Skip anything else after an endsolid.
-        if (boost::regex_search(line, ex_solid)) {
-          reached_end = false;
-          i = 0;
-        }
-        continue;
-      }
       if (line.length() == 0 || boost::regex_search(line, ex_sfe)) {
         continue;
       } else if (boost::regex_search(line, ex_outer)) {
@@ -153,7 +145,7 @@ std::unique_ptr<PolySet> import_stl(const std::string& filename, const Location&
         continue;
       } else if (boost::regex_search(line, ex_endsolid)) {
         reached_end = true;
-        continue;
+        break;
       } else if (i >= 3) {
         AsciiError("extra vertex");
         return PolySet::createEmpty();
@@ -176,6 +168,19 @@ std::unique_ptr<PolySet> import_stl(const std::string& filename, const Location&
     }
     if (!reached_end) {
       AsciiError("file incomplete");
+    } else {
+      // Only the first solid is read. Warn if the file contains more than white space after it.
+      while (std::getline(f, line)) {
+        lineno++;
+        boost::trim_if(line,
+                       [](char c) { return std::isspace(static_cast<unsigned char>(c)) || c == '\0'; });
+        if (!line.empty()) {
+          LOG(message_group::Warning, loc, "",
+              "Ignoring data after the first solid, from line %1$d, importing file '%2$s'", lineno,
+              filename);
+          break;
+        }
+      }
     }
   } else if (binary && !f.eof() && f.good()) {
     try {

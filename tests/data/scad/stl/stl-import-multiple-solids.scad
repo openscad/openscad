@@ -1,3 +1,3 @@
-// An ASCII STL file with two solids, followed by a line that isn't part of either.
-// Both tetrahedra must be imported: x in [0,1] and x in [3,4].
+// An ASCII STL file with two solids. Only the first one is imported, with a
+// warning about the data after it.
 import("../../stl/multiple-solids.stl");
