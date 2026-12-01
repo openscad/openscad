@@ -156,6 +156,13 @@ void GLView::releaseGLResources()
 void GLView::setRenderer(std::shared_ptr<Renderer> r)
 {
   this->renderer = r;
+#ifdef ENABLE_OPENCSG
+  // Here rather than before prepare(), so every caller of prepare() finds the cache in place.
+  if (auto *opencsg = dynamic_cast<OpenCSGRenderer *>(r.get())) {
+    if (!opencsg_vbo_cache) opencsg_vbo_cache = OpenCSGRenderer::makeVBOCache();
+    opencsg->setVBOCache(opencsg_vbo_cache.get());
+  }
+#endif
 }
 
 /* update the color schemes of the Renderer attached to this GLView
@@ -286,10 +293,6 @@ void GLView::paintGL()
 #if defined(ENABLE_OPENCSG)
     // FIXME: This belongs in the OpenCSG renderer, but it doesn't know about this ID yet
     OpenCSG::setContext(this->opencsg_id);
-    if (auto *opencsg = dynamic_cast<OpenCSGRenderer *>(this->renderer.get())) {
-      if (!opencsg_vbo_cache) opencsg_vbo_cache = OpenCSGRenderer::makeVBOCache();
-      opencsg->setVBOCache(opencsg_vbo_cache.get());
-    }
 #endif
     this->renderer->prepare(edge_shader.get());
     this->renderer->draw(showedges, edge_shader.get());
