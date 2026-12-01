@@ -142,6 +142,17 @@ void GLView::teardownShader()
   }
 }
 
+void GLView::releaseGLResources()
+{
+#ifdef ENABLE_OPENCSG
+  if (auto *opencsg = dynamic_cast<OpenCSGRenderer *>(this->renderer.get())) {
+    opencsg->releaseBuffers();
+    opencsg->setVBOCache(nullptr);
+  }
+  opencsg_vbo_cache.reset();
+#endif
+}
+
 void GLView::setRenderer(std::shared_ptr<Renderer> r)
 {
   this->renderer = r;
@@ -275,6 +286,10 @@ void GLView::paintGL()
 #if defined(ENABLE_OPENCSG)
     // FIXME: This belongs in the OpenCSG renderer, but it doesn't know about this ID yet
     OpenCSG::setContext(this->opencsg_id);
+    if (auto *opencsg = dynamic_cast<OpenCSGRenderer *>(this->renderer.get())) {
+      if (!opencsg_vbo_cache) opencsg_vbo_cache = OpenCSGRenderer::makeVBOCache();
+      opencsg->setVBOCache(opencsg_vbo_cache.get());
+    }
 #endif
     this->renderer->prepare(edge_shader.get());
     this->renderer->draw(showedges, edge_shader.get());
@@ -357,8 +372,6 @@ void GLView::enable_opencsg_shaders()
 
 void GLView::initializeGL()
 {
-  OpenCSGRenderer::clearCache();
-
 #ifdef DEBUG
 /*
    // Requires OpenGL 4.3+

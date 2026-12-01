@@ -39,16 +39,16 @@
 #include <utility>
 #include <vector>
 #include <list>
-#include <mutex>
 #include <algorithm>
 
 #ifdef ENABLE_OPENCSG
 
-namespace {
-
 struct OpenCSGVBOCacheKey {
   struct Item {
     std::shared_ptr<const PolySet> polyset;
+    //! Baked into the buffers as the object's selection id, and changed by edits that leave the
+    //! geometry alone.
+    int index;
     double matrix[16];
     float color[4];
     bool is_intersection;
@@ -68,8 +68,9 @@ struct OpenCSGVBOCacheKey {
     for (size_t i = 0; i < items.size(); ++i) {
       const auto& a = items[i];
       const auto& b = o.items[i];
-      if (a.polyset != b.polyset || a.is_intersection != b.is_intersection || a.color[0] != b.color[0] ||
-          a.color[1] != b.color[1] || a.color[2] != b.color[2] || a.color[3] != b.color[3]) {
+      if (a.polyset != b.polyset || a.index != b.index || a.is_intersection != b.is_intersection ||
+          a.color[0] != b.color[0] || a.color[1] != b.color[1] || a.color[2] != b.color[2] ||
+          a.color[3] != b.color[3]) {
         return false;
       }
       for (int j = 0; j < 16; ++j) {
@@ -80,7 +81,9 @@ struct OpenCSGVBOCacheKey {
   }
 };
 
-class OpenCSGRendererCache
+//! Vertex buffers for OpenCSG products, reusable while their inputs are unchanged. The buffers belong
+//! to one GL context, so each view owns a cache and destroys it with that context current.
+class OpenCSGVBOCache
 {
 public:
   struct CacheEntry {
@@ -88,30 +91,26 @@ public:
     std::shared_ptr<OpenCSGVBOProduct> product;
   };
 
-  static std::shared_ptr<OpenCSGVBOProduct> get(const OpenCSGVBOCacheKey& key)
+  std::shared_ptr<OpenCSGVBOProduct> get(const OpenCSGVBOCacheKey& key)
   {
-    std::lock_guard<std::mutex> lock(mutex_);
     for (auto it = cache_.begin(); it != cache_.end(); ++it) {
       if (it->key == key) {
-        auto entry = *it;
-        cache_.erase(it);
-        cache_.push_front(entry);
-        return entry.product;
+        cache_.splice(cache_.begin(), cache_, it);
+        return it->product;
       }
     }
     return nullptr;
   }
 
-  static void put(const OpenCSGVBOCacheKey& key, std::shared_ptr<OpenCSGVBOProduct> product)
+  void put(const OpenCSGVBOCacheKey& key, std::shared_ptr<OpenCSGVBOProduct> product)
   {
-    std::lock_guard<std::mutex> lock(mutex_);
     for (auto it = cache_.begin(); it != cache_.end(); ++it) {
       if (it->key == key) {
         cache_.erase(it);
         break;
       }
     }
-    cache_.push_front({key, product});
+    cache_.push_front({key, std::move(product)});
     while (cache_.size() > capacity_) {
       cache_.pop_back();
     }
@@ -123,27 +122,14 @@ public:
   //! 100.
   // ponytail: grows to the largest preview seen and never shrinks; bound it by memory if very large
   // models make that matter.
-  static void reserve(size_t products)
-  {
-    std::lock_guard<std::mutex> lock(mutex_);
-    capacity_ = std::max(capacity_, products);
-  }
-
-  static void clear()
-  {
-    std::lock_guard<std::mutex> lock(mutex_);
-    cache_.clear();
-  }
+  void reserve(size_t products) { capacity_ = std::max(capacity_, products); }
 
 private:
-  static std::list<CacheEntry> cache_;
-  static std::mutex mutex_;
-  static size_t capacity_;
+  std::list<CacheEntry> cache_;
+  size_t capacity_ = 100;
 };
 
-std::list<OpenCSGRendererCache::CacheEntry> OpenCSGRendererCache::cache_;
-std::mutex OpenCSGRendererCache::mutex_;
-size_t OpenCSGRendererCache::capacity_ = 100;
+namespace {
 
 class OpenCSGVBOPrim : public OpenCSG::Primitive
 {
@@ -201,10 +187,20 @@ OpenCSGRenderer::OpenCSGRenderer(std::shared_ptr<CSGProducts> root_products,
   opencsg_vertex_shader_code_ = ShaderUtils::loadShaderSource("OpenCSG.vert");
 }
 
-void OpenCSGRenderer::clearCache()
+void OpenCSGRenderer::setVBOCache(OpenCSGVBOCache *cache)
+{
+  if (vbo_cache_ == cache) return;
+  // Buffers prepared for another view's cache may belong to another GL context.
+  vertex_state_containers_.clear();
+  vbo_cache_ = cache;
+}
+
+std::shared_ptr<OpenCSGVBOCache> OpenCSGRenderer::makeVBOCache()
 {
 #ifdef ENABLE_OPENCSG
-  OpenCSGRendererCache::clear();
+  return std::make_shared<OpenCSGVBOCache>();
+#else
+  return nullptr;
 #endif
 }
 
@@ -225,7 +221,7 @@ void OpenCSGRenderer::prepare(const ShaderUtils::ShaderInfo *shaderinfo)
          {root_products_.get(), background_products_.get(), highlights_products_.get()}) {
       if (list) products += list->products.size();
     }
-    OpenCSGRendererCache::reserve(products);
+    if (vbo_cache_) vbo_cache_->reserve(products);
 #endif
     if (root_products_) {
       createCSGVBOProducts(*root_products_, false, false, shaderinfo);
@@ -327,6 +323,7 @@ void OpenCSGRenderer::createCSGVBOProducts(const CSGProducts& products, bool hig
       if (csgobj.leaf->polyset) {
         OpenCSGVBOCacheKey::Item item;
         item.polyset = csgobj.leaf->polyset;
+        item.index = csgobj.leaf->index;
         std::copy(csgobj.leaf->matrix.data(), csgobj.leaf->matrix.data() + 16, item.matrix);
         item.color[0] = csgobj.leaf->color.r();
         item.color[1] = csgobj.leaf->color.g();
@@ -340,6 +337,7 @@ void OpenCSGRenderer::createCSGVBOProducts(const CSGProducts& products, bool hig
       if (csgobj.leaf->polyset) {
         OpenCSGVBOCacheKey::Item item;
         item.polyset = csgobj.leaf->polyset;
+        item.index = csgobj.leaf->index;
         std::copy(csgobj.leaf->matrix.data(), csgobj.leaf->matrix.data() + 16, item.matrix);
         item.color[0] = csgobj.leaf->color.r();
         item.color[1] = csgobj.leaf->color.g();
@@ -350,7 +348,8 @@ void OpenCSGRenderer::createCSGVBOProducts(const CSGProducts& products, bool hig
       }
     }
 
-    std::shared_ptr<OpenCSGVBOProduct> vertex_state_container = OpenCSGRendererCache::get(key);
+    std::shared_ptr<OpenCSGVBOProduct> vertex_state_container =
+      vbo_cache_ ? vbo_cache_->get(key) : nullptr;
     if (vertex_state_container) {
       vertex_state_containers_.push_back(vertex_state_container);
       continue;
@@ -520,7 +519,7 @@ void OpenCSGRenderer::createCSGVBOProducts(const CSGProducts& products, bool hig
     GL_CHECKD(glBindBuffer(GL_ARRAY_BUFFER, 0));
 
     vbo_builder.createInterleavedVBOs();
-    OpenCSGRendererCache::put(key, vertex_state_container);
+    if (vbo_cache_) vbo_cache_->put(key, vertex_state_container);
     vertex_state_containers_.push_back(vertex_state_container);
   }
 #endif  // ENABLE_OPENCSG
