@@ -182,6 +182,13 @@ Value builtin_rands(Arguments arguments, const Location& loc)
     LOG(message_group::Warning, "resetting number of results to 1");
     numresultsd = 1;
   }
+  // The same limit as for the number of elements of a range in a list comprehension. Without one,
+  // a large count made OpenSCAD run out of memory or abort.
+  if (numresultsd >= RangeType::MAX_LIST_COMPREHENSION_STEPS) {
+    LOG(message_group::Warning, loc, arguments.documentRoot(),
+        "rands() can't create more than %1$d results", RangeType::MAX_LIST_COMPREHENSION_STEPS - 1);
+    return Value::undefined.clone();
+  }
   auto numresults = boost_numeric_cast<size_t, double>(numresultsd);
 
   if (arguments.size() > 3) {
@@ -1038,6 +1045,22 @@ Value builtin_fontmetrics(Arguments arguments, const Location& loc)
   return std::move(font_metrics);
 }
 
+Value builtin_fragments(Arguments arguments, const Location& loc)
+{
+  Parameters parameters = Parameters::parse(std::move(arguments), loc, {"r"}, {"d"});
+  parameters.set_caller("fragments");
+
+  double r = 1.0;
+  std::string dr_var;
+  const auto rValue = parameters.lookupRadius(dr_var, "d", "r");
+  if (rValue) {
+    r = rValue->toDouble();
+  }
+
+  CurveDiscretizer discretizer(parameters, loc);
+  return discretizer.getCircularSegmentCount(r).value_or(3);
+}
+
 Value builtin_is_undef(const std::shared_ptr<const Context>& context, const FunctionCall *call)
 {
   if (call->arguments.size() != 1) {
@@ -1236,6 +1259,7 @@ void register_builtin_functions()
                  {
                    "len(string) -> number",
                    "len(vector) -> number",
+                   "len(object) -> number",
                  });
 
   Builtins::init("log", new BuiltinFunction(&builtin_log),
@@ -1260,15 +1284,13 @@ void register_builtin_functions()
                    "chr(range) -> string",
                  });
 
-  Builtins::init("textmetrics",
-                 new BuiltinFunction(&builtin_textmetrics, &Feature::ExperimentalTextMetricsFunctions),
+  Builtins::init("textmetrics", new BuiltinFunction(&builtin_textmetrics),
                  {
                    "textmetrics(text, size, font, direction, language, script, halign, valign, spacing, "
                    "em) -> object",
                  });
 
-  Builtins::init("fontmetrics",
-                 new BuiltinFunction(&builtin_fontmetrics, &Feature::ExperimentalTextMetricsFunctions),
+  Builtins::init("fontmetrics", new BuiltinFunction(&builtin_fontmetrics),
                  {
                    "fontmetrics(size, font, em) -> object",
                  });
@@ -1349,24 +1371,27 @@ void register_builtin_functions()
                    "is_function(arg) -> boolean",
                  });
 
-  Builtins::init("is_object",
-                 new BuiltinFunction(&builtin_is_object, &Feature::ExperimentalTextMetricsFunctions),
+  Builtins::init("is_object", new BuiltinFunction(&builtin_is_object),
                  {
                    "is_object(arg) -> boolean",
                  });
 
-  Builtins::init("object", new BuiltinFunction(&builtin_object, &Feature::ExperimentalObjectFunction),
+  Builtins::init("object", new BuiltinFunction(&builtin_object),
                  {
                    "object([ object, ] [ key-val list, ] key=value, ...) -> object",
                  });
 
-  Builtins::init("has_key", new BuiltinFunction(&builtin_has_key, &Feature::ExperimentalObjectFunction),
+  Builtins::init("has_key", new BuiltinFunction(&builtin_has_key),
                  {
                    "has_key(object, key) -> boolean",
                  });
 
-  Builtins::init("import", new BuiltinFunction(&builtin_import, &Feature::ExperimentalImportFunction),
+  Builtins::init("import", new BuiltinFunction(&builtin_import),
                  {
-                   "import(file) -> object",
+                   "import(file [, type]) -> value",
+                 });
+  Builtins::init("fragments", new BuiltinFunction(&builtin_fragments),
+                 {
+                   "fragments(r|d) -> number",
                  });
 }

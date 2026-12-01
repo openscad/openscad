@@ -42,6 +42,8 @@
 #include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QImage>
+#include <QImageWriter>
 #include <QKeySequence>
 #include <QLabel>
 #include <QList>
@@ -175,6 +177,7 @@
 #ifdef ENABLE_PYTHON
 #include "nettle/base64.h"
 #include "nettle/sha2.h"
+#include "nettle/version.h"
 #include "python/python_public.h"
 
 std::string SHA256HashString(std::string aString)
@@ -184,7 +187,11 @@ std::string SHA256HashString(std::string aString)
 
   sha256_init(&sha256_ctx);
   sha256_update(&sha256_ctx, aString.length(), (uint8_t *)aString.c_str());
+#if NETTLE_VERSION_MAJOR >= 4
+  sha256_digest(&sha256_ctx, digest);
+#else
   sha256_digest(&sha256_ctx, SHA256_DIGEST_SIZE, digest);
+#endif
 
   base64_encode_ctx base64_ctx;
   char digest_base64[BASE64_ENCODE_LENGTH(SHA256_DIGEST_SIZE) + 1];
@@ -534,10 +541,10 @@ void MainWindow::loadDesignSettings()
   GeometryCache::instance()->setMaxSizeMB(polySetCacheSizeMB);
   auto cgalCacheSizeMB = GlobalPreferences::inst()->getValue("advanced/cgalCacheSizeMB").toUInt();
   CGALCache::instance()->setMaxSizeMB(cgalCacheSizeMB);
-  auto backend3D =
-    GlobalPreferences::inst()->getValue("advanced/renderBackend3D").toString().toStdString();
-  RenderSettings::inst()->backend3D =
-    renderBackend3DFromString(backend3D).value_or(DEFAULT_RENDERING_BACKEND_3D);
+  scadApp->setRenderBackend3D(
+    renderBackend3DFromString(
+      GlobalPreferences::inst()->getValue("advanced/renderBackend3D").toString().toStdString())
+      .value_or(DEFAULT_RENDERING_BACKEND_3D));
 }
 
 void MainWindow::updateUndockMode(bool undockMode)
@@ -641,11 +648,6 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
   isClosing = true;
   progress_report_fin();
-
-  if (this->tempFile) {
-    delete this->tempFile;
-    this->tempFile = nullptr;
-  }
 
   // Log to stdout from now on
   clearCurrentOutput();
@@ -990,12 +992,16 @@ void MainWindow::instantiateRoot()
 {
   // Go on and instantiate root_node, then call the continuation slot
 
-  // Invalidate renderers before we kill the CSG tree
-  this->qglview->setRenderer(nullptr);
+  // Invalidate renderers before we kill the CSG tree. Renderers own vertex
+  // buffers and delete them from their destructors, so drop them with our own
+  // GL context current.
+  this->qglview->withCurrentContext([this]() {
+    this->qglview->setRenderer(nullptr);
 #ifdef ENABLE_OPENCSG
-  this->previewRenderer = nullptr;
+    this->previewRenderer = nullptr;
 #endif
-  this->thrownTogetherRenderer = nullptr;
+    this->thrownTogetherRenderer = nullptr;
+  });
 
   // Remove previous CSG tree
   this->absoluteRootNode.reset();
@@ -1019,7 +1025,8 @@ void MainWindow::instantiateRoot()
 
     AbstractNode::resetIndexCounter();
 
-    EvaluationSession session{doc.parent_path().string()};
+    auto p = doc.empty() ? fs::path{} : doc.parent_path();
+    EvaluationSession session{p.string()};
     ContextHandle<BuiltinContext> builtin_context{Context::create<BuiltinContext>(&session)};
     setRenderVariables(builtin_context);
 
@@ -1294,35 +1301,41 @@ void MainWindow::writeBackup(QFile *file)
 
 void MainWindow::saveBackup()
 {
-  auto path = PlatformUtils::backupPath();
-  if ((!fs::exists(path)) && (!PlatformUtils::createBackupPath())) {
-    LOG(message_group::UI_Warning, "Cannot create backup path: %1$s", path);
-    return;
-  }
+  // There is a good argument that the management of the temporary file name belongs
+  // in EditorInterface, since that's where it lives and where the path of the file
+  // lives.  However, all management of EditorInterface::filepath appears to be in
+  // MainWindow and TabManager, *not* in EditorInterface, so I'm leaving the temporary
+  // file management here.
+  if (!activeEditor->tempFile) {
+    auto path = PlatformUtils::backupPath();
+    if ((!fs::exists(path)) && (!PlatformUtils::createBackupPath())) {
+      LOG(message_group::UI_Warning, "Cannot create backup path: %1$s", path);
+      return;
+    }
 
-  auto backupPath = QString::fromLocal8Bit(path.c_str());
-  if (!backupPath.endsWith("/")) backupPath.append("/");
+    auto backupPath = QString::fromLocal8Bit(path.c_str());
+    if (!backupPath.endsWith("/")) backupPath.append("/");
 
-  QString basename = "unsaved";
-  if (!activeEditor->filepath.isEmpty()) {
-    auto fileInfo = QFileInfo(activeEditor->filepath);
-    basename = fileInfo.baseName();
-  }
+    QString basename = "unsaved";
+    if (!activeEditor->filepath.isEmpty()) {
+      auto fileInfo = QFileInfo(activeEditor->filepath);
+      basename = fileInfo.baseName();
+    }
 
-  if (!this->tempFile) {
 #ifdef ENABLE_PYTHON
     const QString suffix = this->python_active ? "py" : "scad";
 #else
     const QString suffix = "scad";
 #endif
-    this->tempFile = new QTemporaryFile(backupPath.append(basename + "-backup-XXXXXXXX." + suffix));
+    activeEditor->tempFile =
+      new QTemporaryFile(backupPath.append(basename + "-backup-XXXXXXXX." + suffix));
   }
 
-  if ((!this->tempFile->isOpen()) && (!this->tempFile->open())) {
+  if ((!activeEditor->tempFile->isOpen()) && (!activeEditor->tempFile->open())) {
     LOG(message_group::UI_Warning, "Failed to create backup file");
     return;
   }
-  return writeBackup(this->tempFile);
+  return writeBackup(activeEditor->tempFile);
 }
 
 void MainWindow::on_fileActionSave_triggered()
@@ -1920,8 +1933,13 @@ void MainWindow::csgRender()
   if (animateWidget->dumpPictures()) {
     const int steps = animateWidget->nextFrame();
     const QImage img = this->qglview->grabFrame();
-    const QString filename = QString("frame%1.png").arg(steps, 5, 10, QChar('0'));
-    img.save(filename, "PNG");
+    const QString filename = exportPath("png", QString("frame%1").arg(steps, 5, 10, QChar('0')));
+    QImageWriter writer(filename, "PNG");
+    if (!writer.write(img)) {
+      LOG(message_group::Error, "%1$s: %2$s", filename.toStdString(),
+          writer.errorString().toStdString());
+      animateWidget->pauseAnimation();
+    }
   }
 
   compileEnded();
@@ -2006,9 +2024,12 @@ void MainWindow::cgalRender()
     return;
   }
 
-  this->qglview->setRenderer(nullptr);
-  this->geomRenderer = nullptr;
+  this->qglview->withCurrentContext([this]() {
+    this->qglview->setRenderer(nullptr);
+    this->geomRenderer = nullptr;
+  });
   rootGeom.reset();
+  rootGeomEditor = renderedEditor;
 
   LOG("Rendering Polygon Mesh using %1$s...",
       renderBackend3DToString(RenderSettings::inst()->backend3D).c_str());
@@ -2075,8 +2096,7 @@ void MainWindow::actionRenderDone(const std::shared_ptr<const Geometry>& root_ge
     renderCompleteSoundEffect->play();
   }
 
-  renderedEditor = activeEditor;
-  activeEditor->contentsRendered = true;
+  if (rootGeomEditor) rootGeomEditor->contentsRendered = true;
   compileEnded();
 }
 
@@ -2382,17 +2402,11 @@ void MainWindow::updateStatusBar(ProgressWidget *progressWidget)
       delete this->progresswidget;
       this->progresswidget = nullptr;
     }
-    if (versionLabel == nullptr) {
-      versionLabel =
-        new QLabel("OpenSCAD " + QString::fromStdString(std::string(openscad_displayversionnumber)));
-      sb->addPermanentWidget(this->versionLabel);
-    }
+    versionLabel.show();
+    updateBackend3DLabel();  // shows if appropriate
   } else {
-    if (this->versionLabel != nullptr) {
-      sb->removeWidget(this->versionLabel);
-      delete this->versionLabel;
-      this->versionLabel = nullptr;
-    }
+    versionLabel.hide();
+    backend3DLabel.hide();
     sb->addPermanentWidget(progressWidget);
   }
 }
@@ -2492,31 +2506,32 @@ void MainWindow::on_designCheckValidity_triggered()
 }
 
 // Returns if we can export (true) or not(false) (bool)
-// Separated into it's own function for re-use.
+// Separated into its own function for re-use.
 bool MainWindow::canExport(unsigned int dim)
 {
   auto guard = scopedSetCurrentOutput();
-  if (!rootGeom) {
+  if (!rootGeom || !rootGeomEditor) {
     LOG(message_group::Error, "Nothing to export! Try rendering first (press F6)");
     return false;
   }
 
-  // editor has changed since last render
+  // The geometry is from the last render (F6). Only export it from the tab it was rendered from,
+  // so that it's clear which model is exported and what to name the file.
+  if (rootGeomEditor != activeEditor) {
+    const QString name = !rootGeomEditor->filepath.isEmpty()
+                           ? QFileInfo(rootGeomEditor->filepath).fileName()
+                           : QString("Untitled");
+    QMessageBox::information(this, "Application",
+                             QString("The last render (F6) was of another tab, \"%1\".\n"
+                                     "Switch to that tab to export it, or render this tab first.")
+                               .arg(name));
+    return false;
+  }
+
   if (!activeEditor->contentsRendered) {
     auto ret = QMessageBox::warning(this, "Application",
                                     "The current tab has been modified since its last render (F6).\n"
-                                    "Do you really want to export the previous content?",
-                                    QMessageBox::Yes | QMessageBox::No);
-    if (ret != QMessageBox::Yes) {
-      return false;
-    }
-  }
-
-  // other tab contents most recently rendered
-  if (renderedEditor != activeEditor) {
-    auto ret = QMessageBox::warning(this, "Application",
-                                    "The rendered data is of different tab.\n"
-                                    "Do you really want to export the another tab's content?",
+                                    "Do you want to export the previous content?",
                                     QMessageBox::Yes | QMessageBox::No);
     if (ret != QMessageBox::Yes) {
       return false;
@@ -2570,7 +2585,7 @@ void MainWindow::actionExport(unsigned int dim, ExportInfo& exportInfo)
   if (!canExport(dim)) return;
 
   auto title = QString(_("Export %1 File")).arg(type_name);
-  auto filter = QString(_("%1 Files (*%2)")).arg(type_name, suffix);
+  auto filter = QString(_("%1 Files (*%2)")).arg(type_name, "." + suffix);
   auto exportFilename = QFileDialog::getSaveFileName(this, title, exportPath(suffix), filter);
   auto guard2 = scopedSetCurrentOutput();
   if (exportFilename.isEmpty()) {
@@ -3129,6 +3144,19 @@ void MainWindow::on_editActionFoldAll_triggered()
   activeEditor->foldUnfold();
 }
 
+// Shows the name of the current file in the titles of undocked docks.
+void MainWindow::updateDockTitles()
+{
+  const QString name = getCurrentFileName();
+  consoleDock->setNameSuffix(name);
+  errorLogDock->setNameSuffix(name);
+  animateDock->setNameSuffix(name);
+  fontListDock->setNameSuffix(name);
+  colorListDock->setNameSuffix(name);
+  viewportControlDock->setNameSuffix(name);
+  parameterDock->setNameSuffix(name);
+}
+
 QString MainWindow::getCurrentFileName() const
 {
   if (activeEditor == nullptr) return {};
@@ -3158,17 +3186,25 @@ QString MainWindow::getDockBaseName(const QString& title) const
 
 void MainWindow::onTabManagerAboutToCloseEditor(EditorInterface *closingEditor)
 {
+  // Don't offer to export the last render once its tab is gone
+  if (closingEditor == rootGeomEditor) {
+    rootGeomEditor = nullptr;
+    rootGeom.reset();
+  }
   // This slots is in charge of closing properly the preview when the
   // associated editor is about to close.
   if (closingEditor == renderedEditor) {
     renderedEditor = nullptr;
 
-    // Invalidate renderers before we kill the CSG tree
-    this->qglview->setRenderer(nullptr);
+    // Invalidate renderers before we kill the CSG tree, with our own GL
+    // context current so their buffers are deleted where they were created.
+    this->qglview->withCurrentContext([this]() {
+      this->qglview->setRenderer(nullptr);
 #ifdef ENABLE_OPENCSG
-    this->previewRenderer = nullptr;
+      this->previewRenderer = nullptr;
 #endif
-    this->thrownTogetherRenderer = nullptr;
+      this->thrownTogetherRenderer = nullptr;
+    });
 
     // Remove previous CSG tree
     this->absoluteRootNode.reset();
@@ -3212,15 +3248,8 @@ void MainWindow::onTabManagerEditorChanged(EditorInterface *newEditor)
   parameterDock->setWidget(newEditor->parameterWidget);
   editActionUndo->setEnabled(newEditor->canUndo());
 
-  const QString name = getCurrentFileName();
-  setWindowTitle(name);
-
-  consoleDock->setNameSuffix(name);
-  errorLogDock->setNameSuffix(name);
-  animateDock->setNameSuffix(name);
-  fontListDock->setNameSuffix(name);
-  colorListDock->setNameSuffix(name);
-  viewportControlDock->setNameSuffix(name);
+  setWindowTitle(getCurrentFileName());
+  updateDockTitles();
 
   // If there is no renderedEditor we request for a new preview if the
   // auto-reload is enabled.
@@ -3281,7 +3310,6 @@ void MainWindow::dragEnterEvent(QDragEnterEvent *event)
 
 void MainWindow::dropEvent(QDropEvent *event)
 {
-  auto guard = scopedSetCurrentOutput();
   const QList<QUrl> urls = event->mimeData()->urls();
   for (const auto& url : urls) {
     handleFileDrop(url);
@@ -3291,6 +3319,8 @@ void MainWindow::dropEvent(QDropEvent *event)
 void MainWindow::handleFileDrop(const QUrl& url)
 {
   if (url.scheme() != "file") return;
+  // Also called directly when a file is dropped onto the editor, without dropEvent()
+  auto guard = scopedSetCurrentOutput();
   const auto fileName = url.toLocalFile();
   const auto fileInfo = QFileInfo{fileName};
   const auto suffix = fileInfo.suffix().toLower();
@@ -3441,20 +3471,27 @@ void MainWindow::processEvents()
   if (this->procevents) QApplication::processEvents();
 }
 
-QString MainWindow::exportPath(const QString& suffix)
+QString MainWindow::exportPath(const QString& suffix, const QString& basename)
 {
+  // Derive the directory.
   const auto path_it = this->exportPaths.find(suffix);
-  const auto basename =
-    activeEditor->filepath.isEmpty() ? "Untitled" : QFileInfo(activeEditor->filepath).completeBaseName();
   QString dir;
   if (path_it != exportPaths.end()) {
     dir = QFileInfo(path_it->second).absolutePath();
-  } else if (activeEditor->filepath.isEmpty()) {
-    dir = QString::fromStdString(PlatformUtils::userDocumentsPath());
-  } else {
+  } else if (!activeEditor->filepath.isEmpty()) {
     dir = QFileInfo(activeEditor->filepath).absolutePath();
+  } else {
+    dir = QString::fromStdString(PlatformUtils::userDocumentsPath());
   }
-  return QString("%1/%2.%3").arg(dir, basename, suffix);
+
+  // Derive the base name.
+  const auto derivedBasename = !basename.isEmpty() ? basename
+                               : !activeEditor->filepath.isEmpty()
+                                 ? QFileInfo(activeEditor->filepath).completeBaseName()
+                                 : "Untitled";
+
+  // Construct the full path.
+  return QString("%1/%2.%3").arg(dir, derivedBasename, suffix);
 }
 
 void MainWindow::jumpToLine(int line, int col)
@@ -3574,7 +3611,22 @@ void MainWindow::setupPreferences()
  */
 void MainWindow::setupStatusBar()
 {
-  this->versionLabel = nullptr;  // must be initialized before calling updateStatusBar()
+  // Remove ugly frames in the QStatusBar when using additional widgets.
+  const auto stylesheet = QString(R"(
+    QStatusBar::item {
+        border: 0px solid black;
+    }
+  )");
+  this->statusBar()->setStyleSheet(stylesheet);
+
+  this->versionLabel.setText("OpenSCAD " +
+                             QString::fromStdString(std::string(openscad_displayversionnumber)));
+  this->statusBar()->addPermanentWidget(&this->versionLabel);
+
+  connect(scadApp, &OpenSCADApp::backend3DChanged, this, &MainWindow::updateBackend3DLabel);
+  updateBackend3DLabel();
+  this->statusBar()->addPermanentWidget(&this->backend3DLabel);
+
   updateStatusBar(nullptr);
 }
 
@@ -3596,12 +3648,12 @@ void MainWindow::setupConsole()
   consoleOutputRaw(
     QString("<b>OpenSCAD %1</b>").arg(QString::fromStdString(std::string(openscad_versionnumber))));
   consoleOutputRaw(QString("<a href=\"https://www.openscad.org/\">https://www.openscad.org/</a><br>"));
-  consoleOutputRaw(
-    QString("<p>Copyright (C) 2009-2026 The OpenSCAD Developers</p>"
-            "<p>This program is free software; you can redistribute it and/or modify "
-            "it under the terms of the GNU General Public License as published by "
-            "the Free Software Foundation; either version 2 of the License, or "
-            "(at your option) any later version.</p>"));
+  consoleOutputRaw(QString("<p>Copyright (C) 2009-%1 The OpenSCAD Developers</p>"
+                           "<p>This program is free software; you can redistribute it and/or modify "
+                           "it under the terms of the GNU General Public License as published by "
+                           "the Free Software Foundation; either version 2 of the License, or "
+                           "(at your option) any later version.</p>")
+                     .arg(openscad_version_year));
 }
 
 /**
@@ -4075,6 +4127,29 @@ void MainWindow::restoreWindowState()
 #endif  // ifdef Q_OS_WIN
   }
 
+  restoreToolBarVisibility();
+}
+
+/**
+  Restore the visibility of the editor and 3D view tool bars.
+
+  Both tool bars are plain child widgets of the editor dock and of the central
+  widget, so they are not covered by the state saved by QMainWindow::saveState().
+  Their visibility is stored separately by the corresponding view actions and
+  has to be applied explicitly.
+ */
+void MainWindow::restoreToolBarVisibility()
+{
+  const QSettingsCached settings;
+  const auto hideEditorToolBar = settings.value("view/hideEditorToolbar").toBool();
+  const auto hide3DViewToolBar = settings.value("view/hide3DViewToolbar").toBool();
+
+  // QAction::setChecked() only emits toggled() when the state actually changes,
+  // therefore the visibility is applied explicitly instead of relying on the slots.
+  viewActionHideEditorToolBar->setChecked(hideEditorToolBar);
+  viewActionHide3DViewToolBar->setChecked(hide3DViewToolBar);
+  editortoolbar->setVisible(!hideEditorToolBar);
+  viewerToolBar->setVisible(!hide3DViewToolBar);
 }
 
 void MainWindow::openRemainingFiles(const QStringList& filenames)
@@ -4090,4 +4165,16 @@ void MainWindow::changeEvent(QEvent *event)
     setGlobalTheme();
   }
   QMainWindow::changeEvent(event);
+}
+
+void MainWindow::updateBackend3DLabel()
+{
+  RenderBackend3D backend = RenderSettings::inst()->backend3D;
+
+  if (backend == DEFAULT_RENDERING_BACKEND_3D) {
+    backend3DLabel.hide();
+  } else {
+    backend3DLabel.setText(QString::fromStdString(renderBackend3DToString(backend)));
+    backend3DLabel.show();
+  }
 }

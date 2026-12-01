@@ -13,4 +13,7 @@ private slots:
   void checkChangingColorSchemeRecolorsRender();
   //! A repeat preview of an unchanged model with more products than the old fixed cap builds nothing.
   void checkRepeatPreviewOfManyProductsReusesCachedBuffers();
+  void checkFileDropLogsToConsole();
+  void copyColorName_data();
+  void copyColorName();
 };
