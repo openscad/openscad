@@ -1462,23 +1462,6 @@ disable_tests_safe(
   render-cgal_roof
   render-csg-cgal_roof
 
-  # https://github.com/openscad/openscad/issues/5966
-  render-off-manifold_issue5216
-
-  # For some reason, only failing on Linux
-  render-manifold_import_3mf-tests
-  preview-cgal_3mf-import-centered
-  preview-manifold_3mf-import-centered
-  preview-manifold_import_3mf-tests
-  render-off-manifold_issue5216
-  render-3mf-manifold_issue5216
-
-  preview-cgal_import_3mf-tests
-  render-cgal_import_3mf-tests
-  render-csg-cgal_import_3mf-tests
-  throwntogether-cgal_import_3mf-tests
-  throwntogether-manifold_import_3mf-tests
-
   # Requires MCAD which is no longer bundled (#6982)
   dump-examples_example023
   render-cgal_example023
