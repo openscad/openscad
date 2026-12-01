@@ -97,6 +97,11 @@ public:
   {
     return root_products_;
   }
+  //! The buffers this renderer last drew with.
+  [[nodiscard]] std::vector<std::weak_ptr<OpenCSGVBOProduct>> preparedProductsForTest() const
+  {
+    return {vertex_state_containers_.begin(), vertex_state_containers_.end()};
+  }
 
 private:
   static inline size_t vbo_builds_ = 0;

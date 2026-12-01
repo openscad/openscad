@@ -1,5 +1,7 @@
 #include "TestMainWindow.h"
 
+#include <algorithm>
+
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
@@ -15,6 +17,8 @@
 #include "glview/preview/OpenCSGRenderer.h"
 #include "gui/ColorLabel.h"
 #include "gui/ColorList.h"
+#include "glview/OffscreenView.h"
+#include "gui/QGLView.h"
 #include "gui/ScintillaEditor.h"
 #include "platform/PlatformUtils.h"
 
@@ -91,18 +95,6 @@ void TestMainWindow::checkRepeatPreviewOfManyProductsReusesCachedBuffers()
   window->show();
   QVERIFY(QTest::qWaitForWindowExposed(window));
   window->activeEditor->setPlainText("for (i = [0:149]) translate([i * 3, 0, 0]) cube(1);");
-
-  // Wait on the compile itself: a new renderer can be allocated at the old one's address, so
-  // watching the pointer change is not a reliable signal.
-  const auto previewAndPaint = [this]() {
-    bool compiled = false;
-    const auto connection = QObject::connect(window, &MainWindow::compilationDone, window,
-                                             [&compiled](SourceFile *) { compiled = true; });
-    QMetaObject::invokeMethod(window, "on_designActionPreview_triggered");
-    QTRY_VERIFY_WITH_TIMEOUT(compiled, 20000);
-    QObject::disconnect(connection);
-    window->qglview->repaint();
-  };
 
   const auto rootProducts = [this]() -> std::shared_ptr<CSGProducts> {
     const auto renderer = std::dynamic_pointer_cast<OpenCSGRenderer>(window->previewRenderer);
@@ -244,4 +236,135 @@ void TestMainWindow::copyColorName()
   QCOMPARE(selectedName->text(), name);
   copy->trigger();
   QCOMPARE(QApplication::clipboard()->text(), name);
+}
+
+// Wait on the compile itself: a new renderer can be allocated at the old one's address, so watching
+// the pointer change is not a reliable signal.
+void TestMainWindow::previewAndPaint()
+{
+  bool compiled = false;
+  const auto connection = QObject::connect(window, &MainWindow::compilationDone, window,
+                                           [&compiled](SourceFile *) { compiled = true; });
+  auto disconnect = qScopeGuard([connection] { QObject::disconnect(connection); });
+  QMetaObject::invokeMethod(window, "on_designActionPreview_triggered");
+  QTRY_VERIFY_WITH_TIMEOUT(compiled, 20000);
+  // grabFramebuffer() renders synchronously; repaint() skips a window macOS considers occluded.
+  window->qglview->grabFramebuffer();
+}
+
+void TestMainWindow::checkPickAfterEditSelectsTheRenumberedNode()
+{
+#ifdef ENABLE_OPENCSG
+  restoreWindowInitialState();
+  window->show();
+  QVERIFY(QTest::qWaitForWindowExposed(window));
+  const auto preview = [this]() {
+    return std::dynamic_pointer_cast<OpenCSGRenderer>(window->previewRenderer);
+  };
+  //! The leaf of the large cube, the only one at the center of the view.
+  const auto bigCube = [&preview]() -> std::shared_ptr<CSGLeaf> {
+    const auto renderer = preview();
+    if (!renderer) return nullptr;
+    for (const auto& product : renderer->rootProductsForTest()->products) {
+      for (const auto& object : product.intersections) {
+        if (object.leaf->polyset && object.leaf->polyset->getBoundingBox().sizes().x() > 50) {
+          return object.leaf;
+        }
+      }
+    }
+    return nullptr;
+  };
+
+  window->activeEditor->setPlainText("cube(100, center = true);");
+  previewAndPaint();
+  if (QTest::currentTestFailed()) return;
+  const QPoint center(window->qglview->width() / 2, window->qglview->height() / 2);
+  const auto before = bigCube();
+  QVERIFY(before);
+  QCOMPARE(window->qglview->pickObject(center), before->index);
+
+  // Two nodes ahead of the cube renumber it without changing its geometry.
+  window->activeEditor->setPlainText("translate([1000, 0, 0]) cube(1);\ncube(100, center = true);");
+  previewAndPaint();
+  if (QTest::currentTestFailed()) return;
+  const auto after = bigCube();
+  QVERIFY(after);
+  // Preconditions: the same geometry, so its buffers come from the cache, under a new index.
+  QVERIFY2(after->polyset == before->polyset, "the edit rebuilt the cube's geometry; nothing is cached");
+  QVERIFY(after->index != before->index);
+  QCOMPARE(window->qglview->pickObject(center), after->index);
+#endif
+}
+
+namespace {
+
+//! Weak references to the buffers a renderer drew with: expired once nothing holds them.
+std::vector<std::weak_ptr<OpenCSGVBOProduct>> preparedProducts(const OpenCSGRenderer& renderer)
+{
+  return renderer.preparedProductsForTest();
+}
+
+bool allExpired(const std::vector<std::weak_ptr<OpenCSGVBOProduct>>& products)
+{
+  return std::all_of(products.begin(), products.end(), [](const auto& p) { return p.expired(); });
+}
+
+}  // namespace
+
+void TestMainWindow::checkDestroyingAViewReleasesItsBuffers()
+{
+#ifdef ENABLE_OPENCSG
+  restoreWindowInitialState();
+  window->activeEditor->setPlainText("cube(100, center = true);");
+  previewAndPaint();
+  if (QTest::currentTestFailed()) return;
+  const auto preview = std::dynamic_pointer_cast<OpenCSGRenderer>(window->previewRenderer);
+  QVERIFY(preview);
+
+  std::vector<std::weak_ptr<OpenCSGVBOProduct>> products;
+  {
+    QGLView view;
+    view.resize(200, 200);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    auto renderer = std::make_shared<OpenCSGRenderer>(preview->rootProductsForTest(), nullptr, nullptr);
+    view.setRenderer(renderer);
+    view.setColorScheme(*window->qglview->colorscheme);
+    view.grabFramebuffer();
+    QVERIFY(!renderer->preparedProductsForTest().empty());
+    products = preparedProducts(*renderer);
+    view.setRenderer(nullptr);
+    renderer.reset();
+  }
+  QVERIFY2(allExpired(products), "buffers built in a destroyed view's GL context are still held");
+#endif
+}
+
+// PNG export draws in an offscreen context of its own, outside the GUI's share group.
+void TestMainWindow::checkDestroyingAnOffscreenViewReleasesItsBuffers()
+{
+#ifdef ENABLE_OPENCSG
+  restoreWindowInitialState();
+  window->activeEditor->setPlainText("cube(100, center = true);");
+  previewAndPaint();
+  if (QTest::currentTestFailed()) return;
+  const auto preview = std::dynamic_pointer_cast<OpenCSGRenderer>(window->previewRenderer);
+  QVERIFY(preview);
+
+  std::vector<std::weak_ptr<OpenCSGVBOProduct>> products;
+  {
+    OffscreenView view(200, 200);
+    auto renderer = std::make_shared<OpenCSGRenderer>(preview->rootProductsForTest(), nullptr, nullptr);
+    view.setRenderer(renderer);
+    view.setColorScheme(*window->qglview->colorscheme);
+    view.paintGL();
+    products = preparedProducts(*renderer);
+    QVERIFY(!products.empty());
+    view.setRenderer(nullptr);
+    renderer.reset();
+  }
+  window->qglview->makeCurrent();  // the offscreen view left its own context current
+  window->qglview->doneCurrent();
+  QVERIFY2(allExpired(products), "buffers built in a destroyed offscreen context are still held");
+#endif
 }
