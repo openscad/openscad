@@ -739,6 +739,19 @@ check_env
 . $OPENSCAD_SCRIPTDIR/common-build-dependencies.sh
 SRCDIR=$BASEDIR/src
 
+# Respect MAKEFLAGS: if the user has set a job count there (e.g. MAKEFLAGS=-j5),
+# honour it instead of forcing a single job. Otherwise fall back to NUMCPU, then 1.
+if [ -n "$MAKEFLAGS" ]; then
+  # Extract the -j value (supports -j N, -jN, and --jobs=N forms).
+  _mkflags_j=$(printf '%s' "$MAKEFLAGS" | sed -n \
+    -e 's/.*--jobs=\([0-9][0-9]*\).*/\1/p' \
+    -e 's/.*-j[ ]*\([0-9][0-9]*\).*/\1/p' | head -n1)
+  if [ -n "$_mkflags_j" ]; then
+    NUMCPU=$_mkflags_j
+    echo "Note: Using job count from MAKEFLAGS: $NUMCPU"
+  fi
+fi
+
 if [ ! $NUMCPU ]; then
   echo "Note: The NUMCPU environment variable can be set for parallel builds"
   NUMCPU=1
