@@ -1116,6 +1116,9 @@ add_failing_test(offfailedtest         SUFFIX off  FILES ${TEST_SCAD_DIR}/misc/e
 add_failing_test(parsererrors          SUFFIX stl  FILES ${FAILING_FILES} ARGS --retval=1)
 # Hardwarning Test
 add_failing_test(hardwarnings          SUFFIX echo FILES ${TEST_SCAD_DIR}/misc/errors-warnings.scad ARGS --retval=1 --hardwarnings)
+if (ENABLE_MANIFOLD_TESTS)
+add_failing_test(hardwarnings-manifold SUFFIX stl  FILES ${TEST_SCAD_DIR}/issues/issue7335.scad ARGS --retval=1 --backend=manifold --hardwarnings)
+endif()
 
 # Verify that test framework is paying attention to alpha channel, issue 1492
 #add_cmdline_test(openscad-colorscheme-cornfield-alphafail  ARGS --colorscheme=Cornfield SUFFIX png FILES ${EXAMPLES_DIR}/Basics/logo.scad)
