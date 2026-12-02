@@ -844,34 +844,25 @@ void localization_init()
 /*
    --render and --preview take an optional value, and boost would take the next argument as that
    value, e.g. the input file in "--render file.scad". Unless the next argument is one of their
-   known values, move them to the end of the options, where there is no next argument to take.
+   known values, pass their (empty) implicit value explicitly as the next argument.
  */
 static std::vector<std::string> optionalValuesAdjacent(int argc, char **argv)
 {
+  // Note: "cgal" is here for backwards compatibility, can probably be removed soon
   const std::map<std::string, std::vector<std::string>> knownValues = {
     {"--render", {"force", "cgal"}},
     {"--preview", {"throwntogether"}},
   };
-  std::vector<std::string> args, moved;
-  for (int i = 1; i < argc; ++i) {
-    const std::string arg = argv[i];
-    if (arg == "--") {
-      args.insert(args.end(), moved.begin(), moved.end());
-      moved.clear();
-      args.insert(args.end(), argv + i, argv + argc);
-      break;
+  std::vector<std::string> args(argv + 1, argv + argc);
+  for (size_t i = 0; i < args.size(); ++i) {
+    auto it = knownValues.find(args[i]);
+    if (it == knownValues.end()) continue;
+    const auto& values = it->second;
+    if (i + 1 == args.size() || std::find(values.begin(), values.end(), args[i + 1]) == values.end()) {
+      args.insert(args.begin() + i + 1, "");
     }
-    auto it = knownValues.find(arg);
-    if (it != knownValues.end()) {
-      const auto& values = it->second;
-      if (i + 1 >= argc || std::find(values.begin(), values.end(), argv[i + 1]) == values.end()) {
-        moved.push_back(arg);
-        continue;
-      }
-    }
-    args.push_back(arg);
+    ++i;  // Skip the value
   }
-  args.insert(args.end(), moved.begin(), moved.end());
   return args;
 }
 
