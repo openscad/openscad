@@ -26,7 +26,7 @@ static std::unique_ptr<PolySet> assemblePolySetForManifold(
   const Polygon2d& polyref, std::vector<Vector3d>& vertices, PolygonIndices& indices, bool closed,
   int convexity, const std::vector<int>& last_ring, bool flip_faces)
 {
-  auto final_polyset = std::make_unique<PolySet>(3, false);
+  auto final_polyset = std::make_unique<PolySet>(3);
   final_polyset->setTriangular(true);
   final_polyset->setConvexity(convexity);
   final_polyset->vertices = std::move(vertices);
