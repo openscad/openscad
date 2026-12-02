@@ -51,7 +51,7 @@ void export_off(const std::shared_ptr<const Geometry>& geom, std::ostream& outpu
 
   output << "OFF\n" << numverts << " " << ps->indices.size() << " 0\n";
   for (size_t i = 0; i < numverts; ++i) {
-    output << v[i][0] << " " << v[i][1] << " " << v[i][2] << " " << "\n";
+    output << formatExportVector(v[i]) << " " << "\n";
   }
 
   auto has_color = !ps->color_indices.empty();
