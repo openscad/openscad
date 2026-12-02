@@ -1,5 +1,6 @@
 ECHO: segments = undef
 ECHO: segments = -1
+WARNING: linear_extrude(..., segments=-1) argument is out of range, using 0 in file linear_extrude-segments-parameter-tests.scad, line 6
 ECHO: segments = 0
 ECHO: segments = 2.5
 ECHO: segments = 8
@@ -17,3 +18,8 @@ ECHO: segments = [8]
 WARNING: linear_extrude(..., segments=[8]) Invalid type: expected number, found vector in file linear_extrude-segments-parameter-tests.scad, line 6
 ECHO: segments = [1 : 1 : 3]
 WARNING: linear_extrude(..., segments=[1 : 1 : 3]) Invalid type: expected number, found range in file linear_extrude-segments-parameter-tests.scad, line 6
+ECHO: slices = -1
+WARNING: linear_extrude(..., slices=-1) argument is out of range, using 1 in file linear_extrude-segments-parameter-tests.scad, line 12
+ECHO: slices = 0
+WARNING: linear_extrude(..., slices=0) argument is out of range, using 1 in file linear_extrude-segments-parameter-tests.scad, line 12
+ECHO: slices = 1
