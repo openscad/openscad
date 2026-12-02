@@ -1300,7 +1300,9 @@ add_test(NAME multiple-outputs_echo-stl_run CONFIGURATIONS Default COMMAND ${OPE
 add_test(NAME multiple-outputs_echo-stl_check CONFIGURATIONS Default COMMAND ${CMAKE_COMMAND} -E cat multiple-outputs.stl)
 set_tests_properties(multiple-outputs_echo-stl_check PROPERTIES DEPENDS multiple-outputs_echo-stl_run)
 # stdin can only be read once, but each output file needs the input.
-add_test(NAME multiple-outputs_stdin CONFIGURATIONS Default COMMAND ${CMAKE_COMMAND} -DOPENSCAD=${OPENSCAD_BINPATH} -DINPUT=${TEST_SCAD_DIR}/3D/features/cube-tests.scad -P ${CMAKE_CURRENT_SOURCE_DIR}/stdin_multiple_outputs.cmake)
+add_test(NAME multiple-outputs_stdin_run CONFIGURATIONS Default COMMAND ${CMAKE_COMMAND} -DOPENSCAD=${OPENSCAD_BINPATH} -DINPUT=${TEST_SCAD_DIR}/3D/features/cube-tests.scad "-DARGS=-o multiple-outputs-stdin.stl -o multiple-outputs-stdin.off" -P ${CMAKE_CURRENT_SOURCE_DIR}/stdin_multiple_outputs.cmake)
+add_test(NAME multiple-outputs_stdin_check CONFIGURATIONS Default COMMAND ${CMAKE_COMMAND} -E cat multiple-outputs-stdin.off)
+set_tests_properties(multiple-outputs_stdin_check PROPERTIES DEPENDS multiple-outputs_stdin_run)
 
 ############################
 # Relative filenames tests #
