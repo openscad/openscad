@@ -50,7 +50,7 @@ QString getArgValue(const Settings::LocalAppParameter& arg, const fs::path& expo
 {
   switch (arg.type) {
   case Settings::LocalAppParameterType::string: return QString::fromStdString(arg.value);
-  case Settings::LocalAppParameterType::file: return QString::fromStdString(exportedFilename.u8string());
+  case Settings::LocalAppParameterType::file:   return QString::fromStdString(exportedFilename.u8string());
   case Settings::LocalAppParameterType::dir:
     return UIUtils::pathToQString(fs::absolute(exportedFilename).parent_path());
   case Settings::LocalAppParameterType::extension:
