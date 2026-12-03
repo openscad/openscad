@@ -881,6 +881,7 @@ add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${TEST_SCA
 add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${TEST_SCAD_DIR}/3D/misc/minkowski-unused-points.scad EXPECTEDDIR render ARGS --render=force --backend=manifold)
 # This tests that no warnings are issued when using Manifold for converting or processing geometry
 add_cmdline_test(render-force-manifold-hardwarnings OPENSCAD SUFFIX png FILES ${MANIFOLDHARDWARNING_FILES} EXPECTEDDIR render ARGS --render=force --backend=manifold --hardwarnings)
+add_failing_test(hardwarnings-manifold SUFFIX stl FILES ${TEST_SCAD_DIR}/3D/misc/minkowski-cubes-touch-edge.scad ARGS --retval=1 --backend=manifold --hardwarnings)
 endif()
 
 add_cmdline_test(preview-cgal    OPENSCAD FILES ${PREVIEW_COMMON_FILES} EXPECTEDDIR preview SUFFIX png ARGS --backend=cgal)
