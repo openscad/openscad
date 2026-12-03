@@ -430,8 +430,6 @@ std::unique_ptr<PolySet> import_3mf(const std::string& filename, const Location&
         std::string errmsg = import_3mf_mesh(filename, meshes.size(), model, mo, ps);
         if (errmsg.empty()) {
           if (ps->isEmpty()) {
-            LOG(message_group::Warning, "Ignoring empty mesh object, import() at line %1$d",
-                loc.firstLine());
             continue;
           }
         } else {
