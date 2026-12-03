@@ -608,7 +608,10 @@ int cmdline(const CommandLine& cmd)
 
   std::string text;
   if (cmd.is_stdin) {
-    text = std::string((std::istreambuf_iterator<char>(std::cin)), std::istreambuf_iterator<char>());
+    // Each output file (-o) is a separate call, but stdin can only be read once.
+    static const std::string stdin_text((std::istreambuf_iterator<char>(std::cin)),
+                                        std::istreambuf_iterator<char>());
+    text = stdin_text;
   } else {
     std::ifstream ifs(std::filesystem::u8path(cmd.filename));
     if (!ifs.is_open()) {
