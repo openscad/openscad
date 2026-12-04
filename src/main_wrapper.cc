@@ -20,26 +20,3 @@ int main(int argc, char **argv)
 #endif
   return openscad_main(argc, argv);
 }
-
-#ifdef _WIN32
-
-#include <boost/nowide/convert.hpp>
-#include <cstddef>
-#include <string>
-
-// wmain gets arguments as wide character strings, which is the way that Windows likes to provide
-// non-ASCII arguments.  Convert them to UTF-8 strings and call the traditional main().
-int wmain(int argc, wchar_t **argv)
-{
-  char *argv8[argc + 1];
-  std::string argvString[argc];
-
-  for (int i = 0; i < argc; i++) {
-    argvString[i] = boost::nowide::narrow(argv[i]);
-    argv8[i] = argvString[i].data();
-  }
-  argv8[argc] = NULL;
-
-  return (main(argc, argv8));
-}
-#endif
