@@ -672,7 +672,7 @@ int cmdline(const CommandLine& cmd)
     }
     if (!found) {
       LOG(message_group::Warning, "Parameter set '%1$s' not found in '%2$s', using the default values",
-          cmd.setName, fs_uncomplete(cmd.parameterFile, fs::current_path()).generic_string());
+          cmd.setName, cmd.parameterFile);
     }
   }
 
