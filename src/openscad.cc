@@ -656,8 +656,7 @@ int cmdline(const CommandLine& cmd)
     ParameterObjects parameters = ParameterObjects::fromSourceFile(root_file);
     ParameterSets sets;
     if (!sets.readFile(cmd.parameterFile)) {
-      LOG(message_group::Error, "Can't read parameter sets from '%1$s'", cmd.parameterFile);
-      return 1;
+      return 1;  // readFile() has already logged the reason
     }
     // Set names from the file are normalised on read, the one from the command
     // line has to be normalised here so that both sides can be compared.
@@ -673,7 +672,7 @@ int cmdline(const CommandLine& cmd)
     }
     if (!found) {
       LOG(message_group::Warning, "Parameter set '%1$s' not found in '%2$s', using the default values",
-          cmd.setName, fs::path(cmd.parameterFile).filename().generic_string());
+          cmd.setName, fs_uncomplete(cmd.parameterFile, fs::current_path()).generic_string());
     }
   }
 
