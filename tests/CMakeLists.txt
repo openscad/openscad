@@ -876,9 +876,12 @@ add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${RENDERFO
 add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${TEST_SCAD_DIR}/3D/misc/polyhedron-inside-out.scad EXPECTEDDIR render ARGS --render=force --backend=manifold)
 # color(undef) must leave colors alone, like in preview (#5853).
 add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${TEST_SCAD_DIR}/3D/misc/color-undef.scad EXPECTEDDIR render ARGS --render=force --backend=manifold)
+# color(alpha=...) without RGB must preserve alpha and use default front color.
+add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${TEST_SCAD_DIR}/3D/misc/color-partial.scad EXPECTEDDIR render ARGS --render=force --backend=manifold)
 add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${TEST_SCAD_DIR}/3D/misc/minkowski-unused-points.scad EXPECTEDDIR render ARGS --render=force --backend=manifold)
 # This tests that no warnings are issued when using Manifold for converting or processing geometry
 add_cmdline_test(render-force-manifold-hardwarnings OPENSCAD SUFFIX png FILES ${MANIFOLDHARDWARNING_FILES} EXPECTEDDIR render ARGS --render=force --backend=manifold --hardwarnings)
+add_failing_test(hardwarnings-manifold SUFFIX stl FILES ${TEST_SCAD_DIR}/3D/misc/minkowski-cubes-touch-edge.scad ARGS --retval=1 --backend=manifold --hardwarnings)
 endif()
 
 add_cmdline_test(preview-cgal    OPENSCAD FILES ${PREVIEW_COMMON_FILES} EXPECTEDDIR preview SUFFIX png ARGS --backend=cgal)
@@ -1010,6 +1013,10 @@ if (ENABLE_MANIFOLD_TESTS)
 file(GLOB LINEAR_EXTRUDE_SEGMENTS_FILES ${TEST_SCAD_DIR}/linear_extrude/linear_extrude-segments-*.scad)
 add_cmdline_test(linear_extrude-segments OPENSCAD SUFFIX obj FILES ${LINEAR_EXTRUDE_SEGMENTS_FILES})
 endif()
+# A 3MF file with an empty mesh object still imports its other objects.
+if (ENABLE_LIB3MF_TESTS)
+  add_cmdline_test(import-3mf-empty-mesh OPENSCAD SUFFIX obj FILES ${TEST_SCAD_DIR}/3mf/3mf-import-empty-mesh.scad)
+endif()
 if (ENABLE_LIB3MF_TESTS)
 add_cmdline_test(export-3mf              OPENSCAD SUFFIX 3mf FILES ${EXPORT_3MF_TEST_FILES})
 add_cmdline_test(export-3mf              EXPERIMENTAL OPENSCAD SUFFIX 3mf FILES ${EXPORT_3MF_LAZY_UNION_TEST_FILES} ARGS --enable=lazy-union)
@@ -1116,6 +1123,7 @@ add_failing_test(offfailedtest         SUFFIX off  FILES ${TEST_SCAD_DIR}/misc/e
 add_failing_test(parsererrors          SUFFIX stl  FILES ${FAILING_FILES} ARGS --retval=1)
 # Hardwarning Test
 add_failing_test(hardwarnings          SUFFIX echo FILES ${TEST_SCAD_DIR}/misc/errors-warnings.scad ARGS --retval=1 --hardwarnings)
+add_failing_test(hardwarnings-cgal     SUFFIX stl  FILES ${TEST_SCAD_DIR}/3D/misc/minkowski-quantize-warning.scad ARGS --retval=1 --backend=cgal --hardwarnings)
 
 # Verify that test framework is paying attention to alpha channel, issue 1492
 #add_cmdline_test(openscad-colorscheme-cornfield-alphafail  ARGS --colorscheme=Cornfield SUFFIX png FILES ${EXAMPLES_DIR}/Basics/logo.scad)
@@ -1307,6 +1315,10 @@ add_cmdline_test(dump-discretization-by-error EXPERIMENTAL OPENSCAD FILES ${EXPE
 add_test(NAME multiple-outputs_echo-stl_run CONFIGURATIONS Default COMMAND ${OPENSCAD_BINPATH} ${TEST_SCAD_DIR}/3D/features/cube-tests.scad -o multiple-outputs.echo -o multiple-outputs.stl)
 add_test(NAME multiple-outputs_echo-stl_check CONFIGURATIONS Default COMMAND ${CMAKE_COMMAND} -E cat multiple-outputs.stl)
 set_tests_properties(multiple-outputs_echo-stl_check PROPERTIES DEPENDS multiple-outputs_echo-stl_run)
+# stdin can only be read once, but each output file needs the input.
+add_test(NAME multiple-outputs_stdin_run CONFIGURATIONS Default COMMAND ${CMAKE_COMMAND} -DOPENSCAD=${OPENSCAD_BINPATH} -DINPUT=${TEST_SCAD_DIR}/3D/features/cube-tests.scad "-DARGS=-o multiple-outputs-stdin.stl -o multiple-outputs-stdin.off" -P ${CMAKE_CURRENT_SOURCE_DIR}/stdin_multiple_outputs.cmake)
+add_test(NAME multiple-outputs_stdin_check CONFIGURATIONS Default COMMAND ${CMAKE_COMMAND} -E cat multiple-outputs-stdin.off)
+set_tests_properties(multiple-outputs_stdin_check PROPERTIES DEPENDS multiple-outputs_stdin_run)
 
 ############################
 # Relative filenames tests #
