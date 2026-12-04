@@ -3,6 +3,8 @@
 #ifdef ENABLE_OCCT
 
 #include <array>
+#include <functional>
+#include <iosfwd>
 #include <memory>
 #include <string>
 #include <vector>
@@ -134,6 +136,45 @@ struct Triangulation {
  */
 bool triangulate(const TopoDS_Shape& shape, double linearDeflection, double angularDeflection,
                  Triangulation& result);
+
+// --- STEP files -------------------------------------------------------------------
+// These keep all OpenCASCADE headers inside ExactShape.cc. Newer OCCT versions pull
+// in OCCT's class Message from many headers, which clashes with OpenSCAD's struct
+// Message (utils/printutils.h); no file may see both.
+
+struct StepImport {
+  std::shared_ptr<const ExactShape> exact;  ///< the solids, if the file holds any
+  Triangulation mesh;                       ///< triangles of all faces (not welded)
+  std::string error;                        ///< why the import failed
+};
+
+/**
+ * Read a STEP file and triangulate it. segmentsFor(r) gives the number of segments
+ * of a full circle of radius r; the mesh is as fine as such a circle the size of the
+ * model. Returns false with result.error set if the file cannot be read or meshed.
+ */
+bool importStep(const std::string& filename, const std::function<int(double)>& segmentsFor,
+                StepImport& result);
+
+struct StepWriteOptions {
+  std::string title;       ///< product name
+  std::string sourceFile;  ///< FILE_NAME in the header
+  std::string creator;     ///< originating system
+};
+
+struct StepWriteResult {
+  bool ok = false;      ///< the file was written to the stream and passed the self check
+  std::string report;   ///< e.g. "1 solid, 4 faces (3 planar, 1 spherical)"
+  std::string warning;  ///< why nothing was written
+};
+
+/**
+ * Write solids (all of them computed) as one STEP file to output. The file is read
+ * back and its volume compared with the solids; on a mismatch it is written again
+ * with closed faces split, and if that fails too nothing is written.
+ */
+StepWriteResult writeStep(const std::vector<std::shared_ptr<const ExactShape>>& solids,
+                          std::ostream& output, const StepWriteOptions& options);
 }  // namespace ExactShapeUtils
 
 #endif  // ENABLE_OCCT

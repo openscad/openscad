@@ -3,6 +3,12 @@
 #include "geometry/brep/ExactShape.h"
 
 #include <algorithm>
+#include <atomic>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <ostream>
+#include <system_error>
 #include <cmath>
 #include <functional>
 #include <mutex>
@@ -41,7 +47,11 @@
 #include <BRepPrimAPI_MakeCone.hxx>
 #include <BRepPrimAPI_MakeCylinder.hxx>
 #include <BRepPrimAPI_MakeSphere.hxx>
+#include <APIHeaderSection_MakeHeader.hxx>
 #include <BRepAdaptor_Surface.hxx>
+#include <Interface_Static.hxx>
+#include <STEPControl_Writer.hxx>
+#include <TCollection_HAsciiString.hxx>
 #include <BRepBndLib.hxx>
 #include <GeomAbs_SurfaceType.hxx>
 #include <BRepGProp.hxx>
@@ -74,6 +84,11 @@
 namespace BRepUtils {
 void logWarning(const std::string& msg);
 }
+
+// OpenSCAD's utils/printutils.h must never be included here (see ExactShape.h).
+#ifdef PRINTB_NOCACHE
+#error "ExactShape.cc must not include utils/printutils.h: its struct Message clashes with OCCT's"
+#endif
 
 using ShapePtr = std::shared_ptr<const TopoDS_Shape>;
 
@@ -692,6 +707,162 @@ bool ExactShapeUtils::triangulate(const TopoDS_Shape& shape, double linearDeflec
     }
   }
   return !result.triangles.empty();
+}
+
+namespace {
+
+double volumeOf(const TopoDS_Shape& shape)
+{
+  GProp_GProps props;
+  BRepGProp::VolumeProperties(shape, props);
+  return props.Mass();
+}
+
+enum class Roundtrip { Ok, Mismatch, Unreadable };
+
+/// Read the written file back and compare its volume with the solid it was made
+/// from. OCCT's STEP translation can silently keep the wrong side of a face in
+/// degenerate configurations (see splitClosedFaces()).
+Roundtrip checkRoundtrip(const TopoDS_Shape& shape, const std::string& file, double& actual)
+{
+  STEPControl_Reader reader;
+  if (reader.ReadFile(file.c_str()) != IFSelect_RetDone || reader.TransferRoots() == 0) {
+    return Roundtrip::Unreadable;
+  }
+  const double expected = volumeOf(shape);
+  actual = volumeOf(reader.OneShape());
+  return std::abs(actual - expected) <= 1e-6 * std::max(1.0, std::abs(expected)) ? Roundtrip::Ok
+                                                                                 : Roundtrip::Mismatch;
+}
+
+bool writeStepFile(const TopoDS_Shape& shape, const std::string& file,
+                   const ExactShapeUtils::StepWriteOptions& options)
+{
+  STEPControl_Writer writer;
+  Interface_Static::SetCVal("write.step.schema", "AP214IS");
+  Interface_Static::SetCVal("write.step.unit", "MM");
+  if (!options.title.empty()) {
+    Interface_Static::SetCVal("write.step.product.name", options.title.c_str());
+  }
+  if (writer.Transfer(shape, STEPControl_AsIs) != IFSelect_RetDone) return false;
+
+  // Same header as the faceted exporter instead of OCCT's "Open CASCADE Model"
+  APIHeaderSection_MakeHeader header(writer.Model());
+  header.SetDescriptionValue(1, new TCollection_HAsciiString("PythonSCAD Model"));
+  header.SetName(new TCollection_HAsciiString(options.sourceFile.c_str()));
+  header.SetAuthorValue(1, new TCollection_HAsciiString(""));
+  header.SetOrganizationValue(1, new TCollection_HAsciiString(""));
+  header.SetOriginatingSystem(new TCollection_HAsciiString(options.creator.c_str()));
+
+  return writer.Write(file.c_str()) == IFSelect_RetDone;
+}
+
+std::string plural(int n, const char *word)
+{
+  return std::to_string(n) + " " + word + (n == 1 ? "" : "s");
+}
+
+}  // namespace
+
+bool ExactShapeUtils::importStep(const std::string& filename,
+                                 const std::function<int(double)>& segmentsFor, StepImport& result)
+{
+  TopoDS_Shape shape;
+  if (!readStep(filename, shape, result.error)) return false;
+
+  // Mesh as fine as OpenSCAD would make a circle of the model's size: the angle
+  // between segments (curvature) and the chord error that goes with it.
+  const double r = std::max(boundingDiagonal(shape) / 2, 1e-6);
+  const int segments = std::max(3, segmentsFor(r));
+  const double angular = 2 * M_PI / segments;
+  const double linear = std::max(r * (1 - std::cos(M_PI / segments)), 1e-4 * r);
+  if (!triangulate(shape, linear, angular, result.mesh)) {
+    result.error = "triangulation failed";
+    return false;
+  }
+
+  int solids = 0;
+  double volume = 0;
+  solidInfo(shape, solids, volume);
+  if (solids > 0 && volume > 0) result.exact = ExactShape::fromShape(shape);
+  return true;
+}
+
+// Write shape as STEP and verify the file by reading it back. If the check fails,
+// retry once with closed faces split. OCCT's STEP writer only writes to a file name
+// (stream output appeared in 7.7), so go through a temporary file to stay
+// compatible with older distro packages.
+ExactShapeUtils::StepWriteResult ExactShapeUtils::writeStep(
+  const std::vector<std::shared_ptr<const ExactShape>>& solids, std::ostream& output,
+  const StepWriteOptions& options)
+{
+  StepWriteResult result;
+  std::vector<TopoDS_Shape> shapes;
+  for (const auto& solid : solids) {
+    const TopoDS_Shape *s = solid ? solid->shape() : nullptr;
+    if (!s) {
+      result.warning = "exact geometry could not be computed";
+      return result;
+    }
+    shapes.push_back(*s);
+  }
+  if (shapes.empty()) {
+    result.warning = "nothing to export";
+    return result;
+  }
+  const TopoDS_Shape shape = compoundOf(shapes);
+
+  static std::atomic<unsigned> counter{0};
+  std::error_code ec;
+  const auto tmpdir = std::filesystem::temp_directory_path(ec);
+  if (ec) {
+    result.warning = "no temporary directory";
+    return result;
+  }
+  const auto tmpfile =
+    tmpdir / ("pythonscad-" + std::to_string(std::hash<std::string>{}(options.sourceFile)) + "-" +
+              std::to_string(counter++) + ".step");
+  try {
+    const double expected = volumeOf(shape);
+    double actual = expected;
+    Roundtrip check = Roundtrip::Unreadable;
+    TopoDS_Shape written;
+    bool split = false;
+    for (int attempt = 0; attempt < 2 && check != Roundtrip::Ok; ++attempt) {
+      const TopoDS_Shape candidate = attempt == 0 ? shape : splitClosedFaces(shape);
+      if (!writeStepFile(candidate, tmpfile.string(), options)) break;
+      check = checkRoundtrip(candidate, tmpfile.string(), actual);
+      written = candidate;
+      split = attempt > 0;
+    }
+    if (check == Roundtrip::Ok) {
+      std::ifstream in(tmpfile, std::ios::binary);
+      output << in.rdbuf();
+      result.ok = in.good() || in.eof();
+      if (result.ok) {
+        int count = 0;
+        double volume = 0;
+        solidInfo(written, count, volume);
+        result.report = plural(count, "solid") + ", " + plural(faceCount(written), "face") + " (" +
+                        faceTypeSummary(written) + ")" + (split ? ", closed faces split" : "");
+      } else {
+        result.warning = "the written file could not be copied";
+      }
+    } else if (check == Roundtrip::Mismatch) {
+      char buf[160];
+      std::snprintf(buf, sizeof(buf), "exact file failed the self check (volume %.6g instead of %.6g)",
+                    actual, expected);
+      result.warning = buf;
+    } else {
+      result.warning = "exact file could not be written or read back";
+    }
+  } catch (const Standard_Failure& e) {
+    result.ok = false;
+    result.warning = std::string("OpenCASCADE failed: ") +
+                     (e.GetMessageString() ? e.GetMessageString() : "unknown error");
+  }
+  std::filesystem::remove(tmpfile, ec);
+  return result;
 }
 
 #endif  // ENABLE_OCCT

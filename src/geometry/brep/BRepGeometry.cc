@@ -19,19 +19,6 @@
 
 #include <boost/functional/hash.hpp>
 
-#include <BRep_Builder.hxx>
-#include <IFSelect_ReturnStatus.hxx>
-#include <Interface_Static.hxx>
-#include <APIHeaderSection_MakeHeader.hxx>
-#include <BRepGProp.hxx>
-#include <GProp_GProps.hxx>
-#include <STEPControl_Reader.hxx>
-#include <STEPControl_Writer.hxx>
-#include <Standard_Failure.hxx>
-#include <TCollection_HAsciiString.hxx>
-#include <TopoDS_Compound.hxx>
-#include <TopoDS_Shape.hxx>
-
 #include "Feature.h"
 #include "core/AST.h"
 #include "core/CurveDiscretizer.h"
@@ -46,12 +33,18 @@
 #include "geometry/brep/BRepManifoldGeometry.h"
 #endif
 
+// OpenCASCADE headers must stay in ExactShape.cc: newer OCCT versions pull in OCCT's
+// class Message from many headers, which clashes with printutils.h's struct Message.
+#ifdef _Standard_HeaderFile
+#error "BRepGeometry.cc must not include OpenCASCADE headers, put OCCT code into ExactShape.cc"
+#endif
+
 namespace {
 
-/// Collect the exact shapes of geom (evaluating them). Fails if any non-empty part
-/// has no exact solid, or if OpenCASCADE could not compute it.
+/// Collect the exact solids of geom. Fails if any non-empty part has no exact
+/// solid, or if OpenCASCADE could not compute it.
 bool collectShapes(const std::shared_ptr<const Geometry>& geom,
-                   std::vector<const TopoDS_Shape *>& shapes, bool& anyExact)
+                   std::vector<std::shared_ptr<const ExactShape>>& shapes, bool& anyExact)
 {
   if (!geom || geom->isEmpty()) return true;
   if (const auto list = std::dynamic_pointer_cast<const GeometryList>(geom)) {
@@ -61,124 +54,14 @@ bool collectShapes(const std::shared_ptr<const Geometry>& geom,
     }
     return ok;
   }
-  if (const auto exact = BRepUtils::exactOf(geom.get())) {
+  if (auto exact = BRepUtils::exactOf(geom.get())) {
     anyExact = true;
-    if (const TopoDS_Shape *s = exact->shape()) {
-      shapes.push_back(s);
+    if (exact->shape() != nullptr) {
+      shapes.push_back(std::move(exact));
       return true;
     }
   }
   return false;
-}
-
-double volumeOf(const TopoDS_Shape& shape)
-{
-  GProp_GProps props;
-  BRepGProp::VolumeProperties(shape, props);
-  return props.Mass();
-}
-
-/// Read the written file back and compare its volume with the solid it was made
-/// from. OCCT's STEP writer can silently drop parts of a solid in degenerate
-/// configurations (see ExactShape::genericAxes()); a mesh export is better than
-/// an exact file that is wrong.
-enum class Roundtrip { Ok, Mismatch, Unreadable };
-
-/// Read the written file back and compare its volume with the solid it was made
-/// from. OCCT's STEP translation can silently keep the wrong side of a face in
-/// degenerate configurations (see ExactShapeUtils::splitClosedFaces()).
-Roundtrip checkRoundtrip(const TopoDS_Shape& shape, const std::string& file, double& actual)
-{
-  STEPControl_Reader reader;
-  if (reader.ReadFile(file.c_str()) != IFSelect_RetDone || reader.TransferRoots() == 0) {
-    return Roundtrip::Unreadable;
-  }
-  const double expected = volumeOf(shape);
-  actual = volumeOf(reader.OneShape());
-  return std::abs(actual - expected) <= 1e-6 * std::max(1.0, std::abs(expected)) ? Roundtrip::Ok
-                                                                                 : Roundtrip::Mismatch;
-}
-
-bool writeStepFile(const TopoDS_Shape& shape, const std::string& file, const ExportInfo& exportInfo)
-{
-  STEPControl_Writer writer;
-  Interface_Static::SetCVal("write.step.schema", "AP214IS");
-  Interface_Static::SetCVal("write.step.unit", "MM");
-  if (!exportInfo.title.empty()) {
-    Interface_Static::SetCVal("write.step.product.name", exportInfo.title.c_str());
-  }
-  if (writer.Transfer(shape, STEPControl_AsIs) != IFSelect_RetDone) return false;
-
-  // Same header as the faceted exporter instead of OCCT's "Open CASCADE Model"
-  APIHeaderSection_MakeHeader header(writer.Model());
-  header.SetDescriptionValue(1, new TCollection_HAsciiString("PythonSCAD Model"));
-  header.SetName(new TCollection_HAsciiString(exportInfo.sourceFilePath.c_str()));
-  header.SetAuthorValue(1, new TCollection_HAsciiString(""));
-  header.SetOrganizationValue(1, new TCollection_HAsciiString(""));
-  header.SetOriginatingSystem(new TCollection_HAsciiString(EXPORT_CREATOR));
-
-  return writer.Write(file.c_str()) == IFSelect_RetDone;
-}
-
-/// Write shape as STEP and verify the file by reading it back. If the check fails,
-/// retry once with closed faces split; if that fails too, return false so the
-/// caller exports the mesh instead of an exact file that is wrong.
-/// OCCT's STEP writer only writes to a file name (stream output appeared in 7.7),
-/// so go through a temporary file to stay compatible with older distro packages.
-bool writeStepToStream(const TopoDS_Shape& shape, std::ostream& output, const ExportInfo& exportInfo)
-{
-  static std::atomic<unsigned> counter{0};
-  std::error_code ec;
-  const auto tmpdir = std::filesystem::temp_directory_path(ec);
-  if (ec) return false;
-  const auto tmpfile =
-    tmpdir / ("pythonscad-" + std::to_string(std::hash<std::string>{}(exportInfo.sourceFilePath)) + "-" +
-              std::to_string(counter++) + ".step");
-
-  bool ok = false;
-  try {
-    const double expected = volumeOf(shape);
-    double actual = expected;
-    Roundtrip result = Roundtrip::Unreadable;
-    TopoDS_Shape written;
-    bool split = false;
-    for (int attempt = 0; attempt < 2 && result != Roundtrip::Ok; ++attempt) {
-      const TopoDS_Shape candidate = attempt == 0 ? shape : ExactShapeUtils::splitClosedFaces(shape);
-      if (!writeStepFile(candidate, tmpfile.string(), exportInfo)) break;
-      result = checkRoundtrip(candidate, tmpfile.string(), actual);
-      written = candidate;
-      split = attempt > 0;
-    }
-    if (result == Roundtrip::Ok) {
-      std::ifstream in(tmpfile, std::ios::binary);
-      output << in.rdbuf();
-      ok = in.good() || in.eof();
-      if (ok) {
-        int solids = 0;
-        double volume = 0;
-        ExactShapeUtils::solidInfo(written, solids, volume);
-        const int faces = ExactShapeUtils::faceCount(written);
-        LOG("STEP export: exact (B-Rep): %1$d solid%2$s, %3$d face%4$s (%5$s)%6$s", solids,
-            solids == 1 ? "" : "s", faces, faces == 1 ? "" : "s",
-            ExactShapeUtils::faceTypeSummary(written), split ? ", closed faces split" : "");
-      }
-    } else if (result == Roundtrip::Mismatch) {
-      LOG(
-        message_group::Warning,
-        "STEP export: exact file failed the self check (volume %1$.6g instead of %2$.6g), exporting as "
-        "mesh",
-        actual, expected);
-    } else {
-      LOG(message_group::Warning,
-          "STEP export: exact file could not be written or read back, exporting as mesh");
-    }
-  } catch (const Standard_Failure& e) {
-    LOG(message_group::Error, "STEP export failed: %1$s",
-        e.GetMessageString() ? e.GetMessageString() : "unknown error");
-    ok = false;
-  }
-  std::filesystem::remove(tmpfile, ec);
-  return ok;
 }
 
 }  // namespace
@@ -585,28 +468,25 @@ std::unique_ptr<Geometry> importStep(const std::string& filename, const CurveDis
                                      const Location& loc)
 {
   if (!enabled()) return nullptr;  // silently use the built-in importer
-  TopoDS_Shape shape;
-  std::string error;
-  if (!ExactShapeUtils::readStep(filename, shape, error)) {
+  ExactShapeUtils::StepImport imported;
+  const auto segmentsFor = [&discretizer](double r) {
+    return discretizer.getCircularSegmentCount(r).value_or(30);
+  };
+  if (!ExactShapeUtils::importStep(filename, segmentsFor, imported)) {
     LOG(message_group::Warning, loc, "",
         "OpenCASCADE could not import STEP file '%1$s' (%2$s), trying the built-in importer", filename,
-        error);
+        imported.error);
     return nullptr;
   }
-
-  // Mesh as fine as OpenSCAD would make a circle of the model's size: the angle
-  // between segments (curvature) and the chord error that goes with it.
-  const double diag = ExactShapeUtils::boundingDiagonal(shape);
-  const double r = std::max(diag / 2, 1e-6);
-  const int segments = std::max(3, discretizer.getCircularSegmentCount(r).value_or(30));
-  const double angular = 2 * M_PI / segments;
-  const double linear = std::max(r * (1 - std::cos(M_PI / segments)), 1e-4 * r);
-
-  ExactShapeUtils::Triangulation tri;
-  if (!ExactShapeUtils::triangulate(shape, linear, angular, tri)) {
-    LOG(message_group::Warning, loc, "",
-        "OpenCASCADE could not triangulate STEP file '%1$s', trying the built-in importer", filename);
-    return nullptr;
+  const ExactShapeUtils::Triangulation& tri = imported.mesh;
+  double diag = 0;
+  if (!tri.vertices.empty()) {
+    Vector3d lo = tri.vertices.front(), hi = lo;
+    for (const auto& v : tri.vertices) {
+      lo = lo.cwiseMin(v);
+      hi = hi.cwiseMax(v);
+    }
+    diag = (hi - lo).norm();
   }
 
   // Faces are meshed separately; weld the vertices they share along their edges.
@@ -631,23 +511,20 @@ std::unique_ptr<Geometry> importStep(const std::string& filename, const CurveDis
   std::unique_ptr<PolySet> mesh = builder.build();
   mesh->setTriangular(true);
 
-  int solids = 0;
-  double volume = 0;
-  ExactShapeUtils::solidInfo(shape, solids, volume);
-  if (solids == 0 || volume <= 0) {
+  if (!imported.exact) {
     LOG(message_group::Warning, loc, "",
         "STEP file '%1$s' contains no solids, imported as surface mesh without exact geometry",
         filename);
     return mesh;
   }
-  return std::make_unique<BRepGeometry>(std::move(*mesh), ExactShape::fromShape(shape));
+  return std::make_unique<BRepGeometry>(std::move(*mesh), std::move(imported.exact));
 }
 
 bool exportStepExact(const std::shared_ptr<const Geometry>& geom, std::ostream& output,
                      const ExportInfo& exportInfo)
 {
   if (!enabled()) return false;
-  std::vector<const TopoDS_Shape *> shapes;
+  std::vector<std::shared_ptr<const ExactShape>> shapes;
   bool anyExact = false;
   if (!collectShapes(geom, shapes, anyExact) || shapes.empty()) {
     if (anyExact) {
@@ -658,13 +535,15 @@ bool exportStepExact(const std::shared_ptr<const Geometry>& geom, std::ostream& 
     return false;
   }
 
-  if (shapes.size() == 1) return writeStepToStream(*shapes.front(), output, exportInfo);
-
-  TopoDS_Compound compound;
-  BRep_Builder builder;
-  builder.MakeCompound(compound);
-  for (const auto *s : shapes) builder.Add(compound, *s);
-  return writeStepToStream(compound, output, exportInfo);
+  const ExactShapeUtils::StepWriteOptions options{exportInfo.title, exportInfo.sourceFilePath,
+                                                  EXPORT_CREATOR};
+  const auto result = ExactShapeUtils::writeStep(shapes, output, options);
+  if (result.ok) {
+    LOG("STEP export: exact (B-Rep): %1$s", result.report);
+  } else {
+    LOG(message_group::Warning, "STEP export: %1$s, exporting as mesh", result.warning);
+  }
+  return result.ok;
 }
 
 }  // namespace BRepUtils
