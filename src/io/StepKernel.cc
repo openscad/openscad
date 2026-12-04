@@ -1,3 +1,4 @@
+
 /*Copyright(c) 2018, slugdev
 All rights reserved.
 
@@ -56,8 +57,8 @@ StepKernel::EdgeCurve *StepKernel::create_line_edge_curve(StepKernel::Vertex *ve
 }
 
 void StepKernel::build_tri_body(const char *name, std::vector<Vector3d> vertices,
-                                std::vector<IndexedFace> faces,
-                                const std::vector<int>& faceParents, double tol)
+                                std::vector<IndexedFace> faces, const std::vector<int>& faceParents,
+                                double tol)
 {
   //	auto base_axis = new Axis2Placement(entities, dir_1, dir_2, point);
   std::vector<Face *> sfaces;

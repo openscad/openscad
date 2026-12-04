@@ -16,19 +16,27 @@
     },
     "fedora": {
       "extends": null,
-      "packages": ["opencascade-devel"]
+      "packages": [
+        "opencascade-devel"
+      ]
     },
     "arch": {
       "extends": null,
-      "packages": ["opencascade"]
+      "packages": [
+        "opencascade"
+      ]
     },
     "macos": {
       "extends": null,
-      "packages": ["opencascade"]
+      "packages": [
+        "opencascade"
+      ]
     },
     "msys2": {
       "extends": null,
-      "packages": ["opencascade:p"]
+      "packages": [
+        "opencascade:p"
+      ]
     }
   }
 }

@@ -1,3 +1,4 @@
+
 #include "io/import.h"
 #include "geometry/PolySet.h"
 #include "geometry/PolySetBuilder.h"
@@ -76,7 +77,6 @@ void import_shell(PolySetBuilder& builder, StepKernel& sk, StepKernel::Shell *sh
           //
           double r = circ->r;
           Vector3d cent = circ->axis->point->pt;
-
 
         } else if (scurve != nullptr) {
           stub.push_back(builder.vertexIndex(pt1->pt));
