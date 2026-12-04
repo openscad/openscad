@@ -51,6 +51,10 @@ def main() -> int:
         with open(out, encoding="utf-8") as f:
             text = f.read()
 
+    report_ok = "STEP export: segmented (PolySet):" in proc.stdout + proc.stderr
+    print("ok   console reports a segmented export" if report_ok else "FAIL: console does not report a segmented export",
+          file=sys.stdout if report_ok else sys.stderr)
+
     numbers = []
     for _, values in NUMERIC_ENTITY.findall(text):
         numbers += [v.strip() for v in values.split(",")]
@@ -60,7 +64,7 @@ def main() -> int:
         return 1
 
     bad = sorted({n for n in numbers if not STEP_REAL.match(n)})
-    failures = 0
+    failures = 0 if report_ok else 1
     if bad:
         failures += 1
         print(f"FAIL: {len(bad)} values are not STEP REALs, e.g. {bad[:5]}", file=sys.stderr)

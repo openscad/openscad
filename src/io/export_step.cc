@@ -58,8 +58,14 @@ void export_step(const std::shared_ptr<const Geometry>& geom, std::ostream& outp
 
   StepKernel sk;
 
-  sk.build_tri_body(exportInfo.title.c_str(), ps->vertices, indicesNew, 
-                    faceParents, 1e-5);
+  sk.build_tri_body(exportInfo.title.c_str(), ps->vertices, indicesNew, faceParents, 1e-5);
+
+  std::string hint;
+#ifdef ENABLE_OCCT
+  if (!BRepUtils::enabled()) hint = " (enable the experimental feature \"occt\" for exact geometry)";
+#endif
+  LOG("STEP export: segmented (PolySet): %1$d face%2$s%3$s", indicesNew.size(),
+      indicesNew.size() == 1 ? "" : "s", hint);
   std::time_t tt = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
   struct std::tm *ptm = std::localtime(&tt);
   std::stringstream iso_time;

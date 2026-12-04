@@ -41,7 +41,9 @@
 #include <BRepPrimAPI_MakeCone.hxx>
 #include <BRepPrimAPI_MakeCylinder.hxx>
 #include <BRepPrimAPI_MakeSphere.hxx>
+#include <BRepAdaptor_Surface.hxx>
 #include <BRepBndLib.hxx>
+#include <GeomAbs_SurfaceType.hxx>
 #include <BRepGProp.hxx>
 #include <Bnd_Box.hxx>
 #include <BRepMesh_IncrementalMesh.hxx>
@@ -601,6 +603,45 @@ double ExactShapeUtils::boundingDiagonal(const TopoDS_Shape& shape)
   double x0, y0, z0, x1, y1, z1;
   box.Get(x0, y0, z0, x1, y1, z1);
   return std::sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0));
+}
+
+int ExactShapeUtils::faceCount(const TopoDS_Shape& shape)
+{
+  int faces = 0;
+  for (TopExp_Explorer ex(shape, TopAbs_FACE); ex.More(); ex.Next()) ++faces;
+  return faces;
+}
+
+std::string ExactShapeUtils::faceTypeSummary(const TopoDS_Shape& shape)
+{
+  // Report order and names; B-spline and Bezier patches are counted together.
+  static const std::vector<std::pair<GeomAbs_SurfaceType, const char *>> kinds = {
+    {GeomAbs_Plane, "planar"},
+    {GeomAbs_Cylinder, "cylindrical"},
+    {GeomAbs_Cone, "conical"},
+    {GeomAbs_Sphere, "spherical"},
+    {GeomAbs_Torus, "toroidal"},
+    {GeomAbs_BSplineSurface, "B-spline"},
+    {GeomAbs_SurfaceOfRevolution, "revolved"},
+    {GeomAbs_SurfaceOfExtrusion, "extruded"},
+    {GeomAbs_OffsetSurface, "offset"},
+    {GeomAbs_OtherSurface, "other"},
+  };
+  std::vector<int> counts(kinds.size(), 0);
+  for (TopExp_Explorer ex(shape, TopAbs_FACE); ex.More(); ex.Next()) {
+    GeomAbs_SurfaceType type = BRepAdaptor_Surface(TopoDS::Face(ex.Current())).GetType();
+    if (type == GeomAbs_BezierSurface) type = GeomAbs_BSplineSurface;
+    size_t i = 0;
+    while (i + 1 < kinds.size() && kinds[i].first != type) ++i;
+    ++counts[i];
+  }
+  std::string summary;
+  for (size_t i = 0; i < kinds.size(); ++i) {
+    if (counts[i] == 0) continue;
+    if (!summary.empty()) summary += ", ";
+    summary += std::to_string(counts[i]) + " " + kinds[i].second;
+  }
+  return summary;
 }
 
 void ExactShapeUtils::solidInfo(const TopoDS_Shape& shape, int& solids, double& volume)

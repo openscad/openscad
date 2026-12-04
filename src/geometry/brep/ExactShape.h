@@ -111,6 +111,13 @@ bool readStep(const std::string& filename, TopoDS_Shape& shape, std::string& err
 /// Length of the diagonal of the bounding box of shape (0 if empty)
 double boundingDiagonal(const TopoDS_Shape& shape);
 
+/// Number of faces in shape
+int faceCount(const TopoDS_Shape& shape);
+
+/// Faces of shape counted by surface type, e.g. "9 planar, 3 cylindrical, 1 spherical"
+/// (types in a fixed order, absent types left out)
+std::string faceTypeSummary(const TopoDS_Shape& shape);
+
 /// Number of solids in shape and their total volume
 void solidInfo(const TopoDS_Shape& shape, int& solids, double& volume);
 

@@ -139,15 +139,28 @@ bool writeStepToStream(const TopoDS_Shape& shape, std::ostream& output, const Ex
     const double expected = volumeOf(shape);
     double actual = expected;
     Roundtrip result = Roundtrip::Unreadable;
+    TopoDS_Shape written;
+    bool split = false;
     for (int attempt = 0; attempt < 2 && result != Roundtrip::Ok; ++attempt) {
       const TopoDS_Shape candidate = attempt == 0 ? shape : ExactShapeUtils::splitClosedFaces(shape);
       if (!writeStepFile(candidate, tmpfile.string(), exportInfo)) break;
       result = checkRoundtrip(candidate, tmpfile.string(), actual);
+      written = candidate;
+      split = attempt > 0;
     }
     if (result == Roundtrip::Ok) {
       std::ifstream in(tmpfile, std::ios::binary);
       output << in.rdbuf();
       ok = in.good() || in.eof();
+      if (ok) {
+        int solids = 0;
+        double volume = 0;
+        ExactShapeUtils::solidInfo(written, solids, volume);
+        const int faces = ExactShapeUtils::faceCount(written);
+        LOG("STEP export: exact (B-Rep): %1$d solid%2$s, %3$d face%4$s (%5$s)%6$s", solids,
+            solids == 1 ? "" : "s", faces, faces == 1 ? "" : "s",
+            ExactShapeUtils::faceTypeSummary(written), split ? ", closed faces split" : "");
+      }
     } else if (result == Roundtrip::Mismatch) {
       LOG(
         message_group::Warning,

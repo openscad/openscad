@@ -240,6 +240,39 @@ EXPORT_CASES = [
 ]
 
 
+EXACT_REPORT = "STEP export: exact (B-Rep):"
+SEGMENTED_REPORT = "STEP export: segmented (PolySet):"
+OCCT_HINT = 'enable the experimental feature "occt"'
+
+
+# Exact report including the face types, for cases whose faces are known exactly
+EXPECTED_REPORTS = {
+    "sphere": "exact (B-Rep): 1 solid, 1 face (1 spherical)",
+    "cube": "exact (B-Rep): 1 solid, 6 faces (6 planar)",
+    "cylinder": "exact (B-Rep): 1 solid, 3 faces (2 planar, 1 cylindrical)",
+    "cone": "exact (B-Rep): 1 solid, 3 faces (2 planar, 1 conical)",
+    "difference": "exact (B-Rep): 1 solid, 4 faces (3 planar, 1 spherical)",
+    "drilled-plate": "exact (B-Rep): 1 solid, 7 faces (6 planar, 1 cylindrical)",
+    "cylinder-explicit-fn-is-prism": "exact (B-Rep): 1 solid, 8 faces (8 planar)",
+    "rotate-torus": "exact (B-Rep): 1 solid, 1 face (1 toroidal)",
+    "nonuniform-scale": "exact (B-Rep): 1 solid, 1 face (1 B-spline)",
+}
+
+
+def report_error(log: str, segmented: bool, hint: bool = False, name: str = "") -> str | None:
+    """The console must say whether the file was written exactly or segmented."""
+    want, other = (SEGMENTED_REPORT, EXACT_REPORT) if segmented else (EXACT_REPORT, SEGMENTED_REPORT)
+    if want not in log or other in log:
+        return f"console does not report '{want}'"
+    if hint and OCCT_HINT not in log:
+        return "segmented report does not mention the occt feature"
+    expected = EXPECTED_REPORTS.get(name)
+    if expected and f"STEP export: {expected}\n" not in log:
+        found = [line for line in log.splitlines() if line.startswith("STEP export:")]
+        return f"expected report '{expected}', got {found}"
+    return None
+
+
 def stl_volume(text: str) -> tuple[float, int]:
     """Volume and triangle count of an ASCII STL."""
     v = [tuple(map(float, m)) for m in re.findall(r"vertex\s+(\S+)\s+(\S+)\s+(\S+)", text)]
@@ -327,6 +360,8 @@ def main() -> int:
             out = os.path.join(workdir, f"{name}-render.step")
             text, log = run(pythonscad, workdir, name, f"from pythonscad import *\n{body}\n", out, occt=False)
             error = "export failed" if text is None else MESH(text)
+            if not error:
+                error = report_error(log, segmented=True, hint=True)
             if error:
                 failures += 1
                 print(f"FAIL {name}: {error}\n{log}", file=sys.stderr)
@@ -348,6 +383,8 @@ def main() -> int:
             error = "export failed" if text is None else check(text)
             if not error and "FILE_DESCRIPTION(('PythonSCAD Model')" not in text:
                 error = "header does not describe the file as 'PythonSCAD Model'"
+            if not error:
+                error = report_error(log, segmented=check is MESH, name=name)
             if error:
                 failures += 1
                 print(f"FAIL {name}: {error}\n{log}", file=sys.stderr)
