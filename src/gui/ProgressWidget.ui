@@ -50,9 +50,6 @@
        <height>16</height>
       </size>
      </property>
-     <property name="styleSheet">
-      <string notr="true">QToolButton { border: none; padding: 0px; }</string>
-     </property>
      <property name="text">
       <string/>
      </property>
