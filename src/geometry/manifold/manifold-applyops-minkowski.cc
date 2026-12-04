@@ -9,6 +9,7 @@
 #include <iterator>
 #include <list>
 #include <memory>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -37,19 +38,16 @@ std::shared_ptr<const Geometry> applyMinkowski(const Geometry::Geometries& child
 
   auto surfaceMeshFromGeometry = [](const std::shared_ptr<const Geometry>& geom,
                                     bool *pIsConvexOut) -> std::shared_ptr<CGAL_Kernel3Mesh> {
-    auto ps = std::dynamic_pointer_cast<const PolySet>(geom);
-    if (ps) {
+    if (auto ps = std::dynamic_pointer_cast<const PolySet>(geom)) {
       auto mesh = CGALUtils::createSurfaceMeshFromPolySet<CGAL_Kernel3Mesh>(*ps);
       if (pIsConvexOut) *pIsConvexOut = ps->isConvex();
       return mesh;
-    } else {
-      if (auto mani = std::dynamic_pointer_cast<const ManifoldGeometry>(geom)) {
-        auto mesh = ManifoldUtils::createSurfaceMeshFromManifold<CGAL_Kernel3Mesh>(mani->getManifold());
-        if (pIsConvexOut) *pIsConvexOut = CGALUtils::is_weakly_convex(*mesh);
-        return mesh;
-      } else throw 0;
+    } else if (auto mani = std::dynamic_pointer_cast<const ManifoldGeometry>(geom)) {
+      auto mesh = ManifoldUtils::createSurfaceMeshFromManifold<CGAL_Kernel3Mesh>(mani->getManifold());
+      if (pIsConvexOut) *pIsConvexOut = CGALUtils::is_weakly_convex(*mesh);
+      return mesh;
     }
-    throw 0;
+    throw std::runtime_error("Unsupported geometry type for Minkowski operand");
   };
 
   CGAL::Cartesian_converter<CGAL_Kernel3, Hull_kernel> conv;
@@ -94,22 +92,24 @@ std::shared_ptr<const Geometry> applyMinkowski(const Geometry::Geometries& child
 
           bool is_convex;
           auto mesh = surfaceMeshFromGeometry(operand, &is_convex);
-          if (!mesh) throw 0;
+          if (!mesh) throw std::runtime_error("Failed to create surface mesh for Minkowski operand");
           if (mesh->is_empty()) {
-            throw 0;
+            throw std::runtime_error("Empty surface mesh for Minkowski operand");
           }
 
           if (is_convex) {
             part_points.emplace_back(getHullPointsFromMesh(*mesh));
           } else {
             // The CGAL_Nef_polyhedron3 constructor can crash on bad polyhedron, so don't try
-            if (!mesh->is_valid()) throw 0;
+            if (!mesh->is_valid()) {
+              throw std::runtime_error("Invalid surface mesh for Minkowski operand");
+            }
             CGAL::Timer convert_timer;
             convert_timer.start();
             CGAL_Nef_polyhedron3 decomposed_nef = CGALUtils::convertSurfaceMeshToNef(*mesh);
             if (!decomposed_nef.is_valid()) {
               LOG(message_group::Warning, "Minkowski: Nef polyhedron converted from mesh is invalid!");
-              throw 0;
+              throw std::runtime_error("Nef polyhedron converted from mesh is invalid");
             }
             convert_timer.stop();
             PRINTDB("Minkowski: Nef conversion took %.2f s", convert_timer.time());
@@ -228,7 +228,7 @@ std::shared_ptr<const Geometry> applyMinkowski(const Geometry::Geometries& child
 
       // FIXME: This should really never throw.
       // Assert once we figured out what went wrong with issue #1069?
-      if (!N) throw 0;
+      if (!N) throw std::runtime_error("Union of Minkowski parts failed");
       t.stop();
       PRINTDB("Minkowski: Union done: %f s", t.time());
       t.reset();
@@ -244,8 +244,6 @@ std::shared_ptr<const Geometry> applyMinkowski(const Geometry::Geometries& child
   } catch (const std::exception& e) {
     LOG(message_group::Warning,
         "[manifold] Minkowski failed with error, falling back to Nef operation: %1$s\n", e.what());
-  } catch (...) {
-    LOG(message_group::Warning, "[manifold] Minkowski hard-crashed, falling back to Nef operation.");
   }
   return ManifoldUtils::applyOperator3DManifold(children, OpenSCADOperator::MINKOWSKI);
 }
