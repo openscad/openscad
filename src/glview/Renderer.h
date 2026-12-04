@@ -42,7 +42,9 @@ public:
   {
     draw(showedges, shaderinfo);
   }
-  virtual void drawTransparent(bool /*showedges*/, const ShaderUtils::ShaderInfo * /*shaderinfo*/) const {}
+  virtual void drawTransparent(bool /*showedges*/, const ShaderUtils::ShaderInfo * /*shaderinfo*/) const
+  {
+  }
   virtual void drawTransparentOverlay(bool /*showedges*/,
                                       const ShaderUtils::ShaderInfo * /*shaderinfo*/) const
   {
