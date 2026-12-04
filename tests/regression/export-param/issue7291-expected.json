@@ -1,0 +1,19 @@
+{
+  "parameters": [
+    {
+      "group": "Parameters",
+      "initial": 1.0,
+      "name": "param1",
+      "step": 1.0,
+      "type": "number"
+    },
+    {
+      "group": "Shown",
+      "initial": 4.0,
+      "name": "param4",
+      "step": 1.0,
+      "type": "number"
+    }
+  ],
+  "title": "issue7291"
+}

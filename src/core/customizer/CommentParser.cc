@@ -260,7 +260,12 @@ static GroupList collectGroups(const std::string& fulltext)
         i++;
       }
 
-      if (isGroup) groupList.push_back(createGroup(comment, lineNo));
+      // Only a single-line comment containing [Name] starts a group. Other
+      // comments like /* note */ must not end the current group.
+      const auto open = comment.find('[');
+      if (isGroup && open != std::string::npos && comment.find(']', open) != std::string::npos) {
+        groupList.push_back(createGroup(comment, lineNo));
+      }
     }
   }
   return groupList;
