@@ -22,12 +22,13 @@ struct GroupInfo {
 using GroupList = std::vector<GroupInfo>;
 
 /*
-   Returns true if text[pos] is a backslash that escapes the next character in a string. Not for
-   a line ending (LF or the CR of CRLF), so that line handling still sees it.
+   Returns true if text[pos] starts an escaped quote or backslash in a string. These are the only
+   escapes that matter for finding the end of the string; any other character after a backslash is
+   scanned as usual, which also leaves line endings to the line handling.
  */
 static bool isEscape(const std::string& text, std::size_t pos)
 {
-  return text[pos] == '\\' && pos + 1 < text.length() && text[pos + 1] != '\n' && text[pos + 1] != '\r';
+  return text[pos] == '\\' && pos + 1 < text.length() && (text[pos + 1] == '"' || text[pos + 1] == '\\');
 }
 
 /*
