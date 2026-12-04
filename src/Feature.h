@@ -21,7 +21,6 @@ public:
   static const Feature ExperimentalVectorSwizzle;
   static const Feature ExperimentalDiscretizationByError;
   static const Feature ExperimentalAiFeatures;
-  static const Feature ExperimentalUnicodeIdentifiers;
 #ifdef ENABLE_OCCT
   static const Feature ExperimentalOcct;
 #endif

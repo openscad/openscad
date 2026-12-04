@@ -48,8 +48,9 @@ const Feature Feature::ExperimentalAiFeatures("ai-features",
 #ifdef ENABLE_OCCT
 const Feature Feature::ExperimentalOcct(
   "occt",
-  "Exact B-Rep geometry with OpenCASCADE: sphere, cube, cylinder and their booleans are exported as "
-  "exact STEP, and STEP files are imported through OpenCASCADE (changing it flushes the caches).");
+  "Exact B-Rep geometry with OpenCASCADE: primitives, polyhedra, extrusions and their booleans are "
+  "exported as exact STEP, and STEP files are imported through OpenCASCADE (changing it flushes the "
+  "caches).");
 #endif
 #ifdef ENABLE_PYTHON
 const Feature Feature::ExperimentalPythonEngine(
