@@ -375,7 +375,7 @@ public:
   {
     PRINTD("getVertexColor");
     CGAL::IO::Color c = v->mark() ? colors[CGALColorIndex::UNMARKED_VERTEX_COLOR]
-                              : colors[CGALColorIndex::MARKED_VERTEX_COLOR];
+                                  : colors[CGALColorIndex::MARKED_VERTEX_COLOR];
     return c;
   }
 
@@ -384,7 +384,7 @@ public:
   {
     PRINTD("getEdgeColor");
     CGAL::IO::Color c = e->mark() ? colors[CGALColorIndex::UNMARKED_EDGE_COLOR]
-                              : colors[CGALColorIndex::MARKED_EDGE_COLOR];
+                                  : colors[CGALColorIndex::MARKED_EDGE_COLOR];
     return c;
   }
 
@@ -392,7 +392,7 @@ public:
   [[nodiscard]] CGAL::IO::Color getFacetColor(Halffacet_iterator f) const override
   {
     CGAL::IO::Color c = f->mark() ? colors[CGALColorIndex::UNMARKED_FACET_COLOR]
-                              : colors[CGALColorIndex::MARKED_FACET_COLOR];
+                                  : colors[CGALColorIndex::MARKED_FACET_COLOR];
     return c;
   }
 
