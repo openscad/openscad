@@ -37,6 +37,11 @@ public:
    * i.e. the user did not ask for a specific resolution.
    */
   bool isDefault() const { return fn == 0.0 && fe == 0.0 && fa == 12.0 && fs == 2.0; }
+  /**
+   * Returns true if $fn fixes the number of segments, i.e. the outline is a
+   * regular polygon by intent rather than an approximation of a curve.
+   */
+  bool hasFixedSegmentCount() const { return fn > 0.0; }
 
   /**
    * Calculate segments for a circle or circular arc.

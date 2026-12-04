@@ -638,6 +638,8 @@ std::unique_ptr<const Geometry> CylinderNode::createGeometry() const
   }
 
 #ifdef ENABLE_OCCT
+  // An explicit $fn asks for this polygonal prism/pyramid: its exact solid is the mesh itself.
+  if (faceted()) return BRepUtils::attachFacetedExact(std::move(polyset));
   return BRepUtils::attachExact(std::move(polyset), ExactShape::cylinder(r1, r2, z1, z2, this->angle));
 #else
   return polyset;
@@ -753,6 +755,16 @@ std::shared_ptr<const Geometry> CylinderNode::dragPoint(const Vector3d& pt, cons
   return createGeometry();
 }
 
+/// True if the module call names the argument itself, e.g. cylinder(5, $fn = 6),
+/// rather than inheriting it from an enclosing scope.
+static bool hasCallArgument(const ModuleInstantiation& inst, const std::string& name)
+{
+  for (const auto& arg : inst.arguments) {
+    if (arg && arg->getName() == name) return true;
+  }
+  return false;
+}
+
 static std::shared_ptr<AbstractNode> builtin_cylinder(
   const std::shared_ptr<const ModuleInstantiation>& inst, Arguments arguments)
 {
@@ -762,6 +774,7 @@ static std::shared_ptr<AbstractNode> builtin_cylinder(
   parameters.set_caller("cylinder");
 
   auto node = std::make_shared<CylinderNode>(inst, CurveDiscretizer(parameters, inst->location()));
+  node->explicitSegments = hasCallArgument(*inst, "$fn");
   if (parameters["h"].type() == Value::Type::NUMBER) {
     node->h = parameters["h"].toDouble();
   }
@@ -1122,6 +1135,8 @@ std::unique_ptr<const Geometry> CircleNode::createGeometry() const
   }
   o.color = *OpenSCAD::parse_color("#f9d72c");
 #ifdef ENABLE_OCCT
+  // An explicit $fn asks for this polygon; without an exact disk the outline is used as profile.
+  if (faceted()) return std::make_unique<Polygon2d>(o);
   return BRepUtils::attachExact2D(std::make_unique<Polygon2d>(o),
                                   ExactShape::circle2d(this->r, this->angle));
 #else
@@ -1136,6 +1151,7 @@ static std::shared_ptr<AbstractNode> builtin_circle(
     Parameters::parse(std::move(arguments), inst->location(), {"r"}, {"d", "angle"});
   parameters.set_caller("circle");
   auto node = std::make_shared<CircleNode>(inst, CurveDiscretizer(parameters, inst->location()));
+  node->explicitSegments = hasCallArgument(*inst, "$fn");
 
   std::string dr_var;
   const auto r = parameters.lookupRadius(dr_var, "d", "r");

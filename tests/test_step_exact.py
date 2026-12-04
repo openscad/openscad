@@ -62,7 +62,35 @@ CASES = [
     ),
     ("cube", "show(cube([10, 20, 30]))", expect(PLANE=6, ADVANCED_FACE=6, MANIFOLD_SOLID_BREP=1)),
     ("cube-center", "show(cube(10, center=True))", expect(PLANE=6, ADVANCED_FACE=6)),
-    ("cylinder", "show(cylinder(h=10, r=3, fn=5))", expect(CYLINDRICAL_SURFACE=1, PLANE=2)),
+    ("cylinder", "show(cylinder(h=10, r=3))", expect(CYLINDRICAL_SURFACE=1, PLANE=2)),
+    # fn given at the call: the polygon is intended, so the STEP solid is faceted too
+    (
+        "cylinder-explicit-fn-is-prism",
+        "show(cylinder(h=10, r=3, fn=6))",
+        expect(CYLINDRICAL_SURFACE=NONE, PLANE=8, MANIFOLD_SOLID_BREP=1),
+    ),
+    (
+        "cone-explicit-fn-is-pyramid",
+        "show(cylinder(h=10, r1=4, r2=0, fn=4))",
+        expect(CONICAL_SURFACE=NONE, PLANE=5, MANIFOLD_SOLID_BREP=1),
+    ),
+    (
+        "frustum-explicit-fn",
+        "show(cylinder(h=10, r1=4, r2=2, fn=6, center=True))",
+        expect(CONICAL_SURFACE=NONE, PLANE=8, MANIFOLD_SOLID_BREP=1),
+    ),
+    (
+        "sector-explicit-fn",
+        "show(cylinder(h=10, r=5, angle=90, fn=8))",
+        expect(CYLINDRICAL_SURFACE=NONE, PLANE=(5, None), MANIFOLD_SOLID_BREP=1),
+    ),
+    # a global fn only sets the render resolution: still a round cylinder
+    ("cylinder-global-fn-stays-round", "fn = 6\nshow(cylinder(h=10, r=3))", expect(CYLINDRICAL_SURFACE=1, PLANE=2)),
+    (
+        "explicit-fn-boolean-stays-exact",
+        "show(cube([20, 20, 5]) - cylinder(h=20, r=3, fn=6, center=True).translate([10, 10, 0]))",
+        expect(CYLINDRICAL_SURFACE=NONE, PLANE=12, MANIFOLD_SOLID_BREP=1),
+    ),
     ("cone", "show(cylinder(h=10, r1=4, r2=2))", expect(CONICAL_SURFACE=1, PLANE=2)),
     ("pointed-cone", "show(cylinder(h=10, r1=4, r2=0))", expect(CONICAL_SURFACE=1, PLANE=1)),
     (
@@ -112,6 +140,11 @@ CASES = [
     ),
     # --- linear_extrude / rotate_extrude ---
     ("extrude-circle", "show(linear_extrude(circle(5), height=10))", expect(CYLINDRICAL_SURFACE=1, PLANE=2)),
+    (
+        "extrude-circle-explicit-fn-is-prism",
+        "show(linear_extrude(circle(5, fn=6), height=10))",
+        expect(CYLINDRICAL_SURFACE=NONE, PLANE=8, MANIFOLD_SOLID_BREP=1),
+    ),
     (
         "extrude-ring-centered",
         "show(linear_extrude(circle(5) - circle(3), height=4, center=True))",
@@ -168,6 +201,19 @@ CASES = [
     ),
 ]
 
+# The same rules in the OpenSCAD language: (name, .scad source, checker)
+SCAD_CASES = [
+    ("scad-cylinder-explicit-fn", "cylinder(r=5, h=10, $fn=6);", expect(CYLINDRICAL_SURFACE=NONE, PLANE=8)),
+    ("scad-cylinder-global-fn", "$fn = 6;\ncylinder(r=5, h=10);", expect(CYLINDRICAL_SURFACE=1, PLANE=2)),
+    ("scad-circle-explicit-fn", "linear_extrude(10) circle(r=5, $fn=6);", expect(CYLINDRICAL_SURFACE=NONE, PLANE=8)),
+    (
+        # Same mesh twice, once intended as hexagon: the geometry cache must keep them apart
+        "scad-same-mesh-both-kinds",
+        "$fn = 6;\ncylinder(r=5, h=10);\ntranslate([20, 0, 0]) cylinder(r=5, h=10, $fn=6);",
+        expect(CYLINDRICAL_SURFACE=1, PLANE=10, MANIFOLD_SOLID_BREP=2),
+    ),
+]
+
 # STEP import through OpenCASCADE: (name, model written to STEP first, script using it as {src}, checker)
 IMPORT_CASES = [
     ("import-reexport", "sphere(10) - cube(10)", "show(osimport({src}))", expect(SPHERICAL_SURFACE=EXACT, PLANE=3)),
@@ -207,9 +253,9 @@ def stl_volume(text: str) -> tuple[float, int]:
 
 
 def run(
-    pythonscad: str, workdir: str, name: str, script_text: str, out: str, occt: bool = True
+    pythonscad: str, workdir: str, name: str, script_text: str, out: str, occt: bool = True, suffix: str = ".py"
 ) -> tuple[str | None, str]:
-    script = os.path.join(workdir, f"{name}.py")
+    script = os.path.join(workdir, f"{name}{suffix}")
     with open(script, "w", encoding="utf-8") as f:
         f.write(script_text)
     target = os.path.join(workdir, f"{name}-render.step")
@@ -281,6 +327,16 @@ def main() -> int:
             out = os.path.join(workdir, f"{name}-render.step")
             text, log = run(pythonscad, workdir, name, f"from pythonscad import *\n{body}\n", out, occt=False)
             error = "export failed" if text is None else MESH(text)
+            if error:
+                failures += 1
+                print(f"FAIL {name}: {error}\n{log}", file=sys.stderr)
+            else:
+                print(f"ok   {name}")
+
+        for name, source, check in SCAD_CASES:
+            out = os.path.join(workdir, f"{name}-render.step")
+            text, log = run(pythonscad, workdir, name, source + "\n", out, suffix=".scad")
+            error = "export failed" if text is None else check(text)
             if error:
                 failures += 1
                 print(f"FAIL {name}: {error}\n{log}", file=sys.stderr)

@@ -63,6 +63,15 @@ public:
   static std::shared_ptr<const ExactShape> revolve(std::shared_ptr<const ExactShape> profile,
                                                    double start, double angle);
 
+  /**
+   * Closed solid bounded by planar polygons, e.g. a mesh whose faces are planar by
+   * construction (a cylinder with explicit $fn). faces index into vertices; the
+   * solid is oriented outwards whatever the winding. Fails if a face is not planar
+   * or the faces do not close up.
+   */
+  static std::shared_ptr<const ExactShape> faceted(std::vector<Vector3d> vertices,
+                                                   std::vector<std::vector<int>> faces);
+
   /// An already computed solid, e.g. read from a STEP file
   static std::shared_ptr<const ExactShape> fromShape(const TopoDS_Shape& shape);
   /// child transformed by mat

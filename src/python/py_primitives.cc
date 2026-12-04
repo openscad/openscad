@@ -572,6 +572,9 @@ PyObject *python_cylinder(PyObject *self, PyObject *args, PyObject *kwargs)
   PyObject *center = NULL;
   double vr1 = 1, vr2 = 1, vh = 1;
 
+  // fn given at the call (not the global one) means the polygon is intended
+  const bool explicitSegments =
+    kwargs != nullptr && PyDict_Check(kwargs) && PyDict_GetItemString(kwargs, "fn") != nullptr;
   auto discretizer = CreateCurveDiscretizer(kwargs);
   if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|OOOOOOOOO", kwlist, &h_, &r1_, &r2_, &center, &r_,
                                    &d_, &d1_, &d2_, &angle_)) {
@@ -582,6 +585,7 @@ PyObject *python_cylinder(PyObject *self, PyObject *args, PyObject *kwargs)
   double h = NAN;
 
   auto node = std::make_shared<CylinderNode>(instance, discretizer);
+  node->explicitSegments = explicitSegments;
   python_numberval(r_, &r, &(node->dragflags), CYL_DRAG_R);
   python_numberval(h_, &h, &(node->dragflags), CYL_DRAG_H);
   // These used to be parsed as plain doubles; as objects they may also be
@@ -936,6 +940,9 @@ PyObject *python_circle(PyObject *self, PyObject *args, PyObject *kwargs)
   double angle = NAN;
   double vr = 1;
 
+  // fn given at the call (not the global one) means the polygon is intended
+  const bool explicitSegments =
+    kwargs != nullptr && PyDict_Check(kwargs) && PyDict_GetItemString(kwargs, "fn") != nullptr;
   auto discretizer = CreateCurveDiscretizer(kwargs);
   if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|ddd", kwlist, &r, &d, &angle)) {
     PyErr_SetString(PyExc_TypeError, "Error during parsing circle(r|d)");
@@ -962,6 +969,7 @@ PyObject *python_circle(PyObject *self, PyObject *args, PyObject *kwargs)
   }
 
   auto node = std::make_shared<CircleNode>(instance, discretizer);
+  node->explicitSegments = explicitSegments;
 
   if (!isnan(angle)) node->angle = angle;
 

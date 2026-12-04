@@ -19,7 +19,10 @@
 #include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepBuilderAPI_MakePolygon.hxx>
 #include <BRepBuilderAPI_MakeVertex.hxx>
+#include <BRepBuilderAPI_MakeSolid.hxx>
 #include <BRepBuilderAPI_MakeWire.hxx>
+#include <BRepBuilderAPI_Sewing.hxx>
+#include <TopoDS_Shell.hxx>
 #include <BRepOffsetAPI_ThruSections.hxx>
 #include <BRepPrimAPI_MakePrism.hxx>
 #include <BRepPrimAPI_MakeRevol.hxx>
@@ -452,6 +455,43 @@ std::shared_ptr<const ExactShape> ExactShape::revolve(std::shared_ptr<const Exac
       gp_Trsf turn;
       turn.SetRotation(gp::OZ(), start * M_PI / 180);
       return checkedSolid(BRepBuilderAPI_Transform(revol.Shape(), turn, true).Shape());
+    });
+  });
+}
+
+std::shared_ptr<const ExactShape> ExactShape::faceted(std::vector<Vector3d> vertices,
+                                                      std::vector<std::vector<int>> faces)
+{
+  return makeNode("faceted solid", [vertices = std::move(vertices), faces = std::move(faces)] {
+    return guarded("faceted solid", [&]() -> TopoDS_Shape {
+      double size = 1;
+      for (const auto& v : vertices) size = std::max(size, v.cwiseAbs().maxCoeff());
+      BRepBuilderAPI_Sewing sewing(1e-7 * size);
+      for (const auto& face : faces) {
+        if (face.size() < 3) continue;
+        BRepBuilderAPI_MakePolygon poly;
+        for (int idx : face) {
+          if (idx < 0 || idx >= static_cast<int>(vertices.size())) return {};
+          const auto& v = vertices[idx];
+          poly.Add(gp_Pnt(v[0], v[1], v[2]));
+        }
+        poly.Close();
+        if (!poly.IsDone()) continue;  // degenerate face (all points equal)
+        BRepBuilderAPI_MakeFace planar(poly.Wire(), /*OnlyPlane*/ Standard_True);
+        if (!planar.IsDone()) return {};  // not planar: no exact faceted solid
+        sewing.Add(planar.Face());
+      }
+      sewing.Perform();
+      std::vector<TopoDS_Shape> solids;
+      for (TopExp_Explorer ex(sewing.SewedShape(), TopAbs_SHELL); ex.More(); ex.Next()) {
+        const TopoDS_Shell& shell = TopoDS::Shell(ex.Current());
+        if (!BRep_Tool::IsClosed(shell)) return {};
+        BRepBuilderAPI_MakeSolid solid(shell);
+        if (!solid.IsDone()) return {};
+        solids.push_back(orientOutwards(solid.Solid()));
+      }
+      if (solids.empty()) return {};
+      return checkedSolid(compoundOf(solids));
     });
   });
 }

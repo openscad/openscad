@@ -98,6 +98,10 @@ bool enabled();
 std::unique_ptr<const Geometry> attachExact(std::unique_ptr<PolySet> mesh,
                                             std::shared_ptr<const ExactShape> exact);
 
+/// Attach the mesh itself as exact solid: for primitives whose planar faces are
+/// intended, e.g. a cylinder with explicit $fn. The exact solid is built lazily.
+std::unique_ptr<const Geometry> attachFacetedExact(std::unique_ptr<PolySet> mesh);
+
 /// The exact solid of geom, if it has a trustworthy one.
 std::shared_ptr<const ExactShape> exactOf(const Geometry *geom);
 

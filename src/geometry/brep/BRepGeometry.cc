@@ -282,6 +282,16 @@ std::unique_ptr<const Geometry> attachExact(std::unique_ptr<PolySet> mesh,
   return std::make_unique<BRepGeometry>(std::move(*mesh), std::move(exact));
 }
 
+std::unique_ptr<const Geometry> attachFacetedExact(std::unique_ptr<PolySet> mesh)
+{
+  if (!enabled() || !mesh || mesh->isEmpty()) return mesh;
+  std::vector<std::vector<int>> faces;
+  faces.reserve(mesh->indices.size());
+  for (const auto& face : mesh->indices) faces.emplace_back(face.begin(), face.end());
+  auto exact = ExactShape::faceted(mesh->vertices, std::move(faces));
+  return attachExact(std::move(mesh), std::move(exact));
+}
+
 std::shared_ptr<const ExactShape> exactOf(const Geometry *geom)
 {
   const auto *carrier = dynamic_cast<const ExactCarrier *>(geom);
