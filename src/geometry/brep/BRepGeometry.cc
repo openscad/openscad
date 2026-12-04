@@ -39,6 +39,7 @@
 #include "core/RotateExtrudeNode.h"
 #include "geometry/Geometry.h"
 #include "geometry/PolySetBuilder.h"
+#include "geometry/PolySetUtils.h"
 #include "io/export.h"
 #include "utils/printutils.h"
 #ifdef ENABLE_MANIFOLD
@@ -295,12 +296,74 @@ std::unique_ptr<const Geometry> attachExact(std::unique_ptr<PolySet> mesh,
   return std::make_unique<BRepGeometry>(std::move(*mesh), std::move(exact));
 }
 
+namespace {
+
+/// Faces with more corners than this make an exact solid too slow to build (sewing);
+/// such meshes stay mesh-only and are exported segmented.
+constexpr size_t kMaxFacetedFaces = 20000;
+
+bool isPlanar(const PolySet& mesh, const IndexedFace& face, double tolerance)
+{
+  if (face.size() <= 3) return true;
+  // Newell normal: robust for concave polygons
+  Vector3d normal = Vector3d::Zero();
+  for (size_t i = 0; i < face.size(); ++i) {
+    const Vector3d& a = mesh.vertices[face[i]];
+    const Vector3d& b = mesh.vertices[face[(i + 1) % face.size()]];
+    normal += Vector3d((a[1] - b[1]) * (a[2] + b[2]), (a[2] - b[2]) * (a[0] + b[0]),
+                       (a[0] - b[0]) * (a[1] + b[1]));
+  }
+  if (normal.norm() == 0) return false;
+  normal.normalize();
+  const Vector3d& origin = mesh.vertices[face[0]];
+  for (const int idx : face) {
+    if (std::fabs(normal.dot(mesh.vertices[idx] - origin)) > tolerance) return false;
+  }
+  return true;
+}
+
+}  // namespace
+
 std::unique_ptr<const Geometry> attachFacetedExact(std::unique_ptr<PolySet> mesh)
 {
-  if (!enabled() || !mesh || mesh->isEmpty()) return mesh;
+  if (!enabled() || !mesh || mesh->isEmpty() || mesh->indices.size() > kMaxFacetedFaces) return mesh;
+  for (const auto& face : mesh->indices) {
+    for (const int idx : face) {
+      if (idx < 0 || idx >= static_cast<int>(mesh->vertices.size())) return mesh;
+    }
+  }
+  double size = 1;
+  for (const auto& v : mesh->vertices) size = std::max(size, v.cwiseAbs().maxCoeff());
+
+  // Planar faces stay whole; a non-planar face (e.g. a twisted quad) has no unique
+  // surface, so it is split into triangles exactly like the mesh tessellation does.
   std::vector<std::vector<int>> faces;
   faces.reserve(mesh->indices.size());
-  for (const auto& face : mesh->indices) faces.emplace_back(face.begin(), face.end());
+  PolySet nonPlanar(3);
+  nonPlanar.vertices = mesh->vertices;
+  for (const auto& face : mesh->indices) {
+    if (isPlanar(*mesh, face, 1e-7 * size)) faces.emplace_back(face.begin(), face.end());
+    else nonPlanar.indices.push_back(face);
+  }
+  if (!nonPlanar.indices.empty()) {
+    const auto triangles = PolySetUtils::tessellate_faces(nonPlanar);
+    // tessellate_faces may renumber vertices: map them back by position
+    std::map<std::array<double, 3>, int> index;
+    for (size_t i = 0; i < mesh->vertices.size(); ++i) {
+      const auto& v = mesh->vertices[i];
+      index.emplace(std::array<double, 3>{v[0], v[1], v[2]}, static_cast<int>(i));
+    }
+    for (const auto& tri : triangles->indices) {
+      std::vector<int> face;
+      for (const int idx : tri) {
+        const auto& v = triangles->vertices[idx];
+        const auto it = index.find({v[0], v[1], v[2]});
+        if (it == index.end()) return mesh;  // tessellation added a vertex: give up on exact
+        face.push_back(it->second);
+      }
+      faces.push_back(std::move(face));
+    }
+  }
   auto exact = ExactShape::faceted(mesh->vertices, std::move(faces));
   return attachExact(std::move(mesh), std::move(exact));
 }

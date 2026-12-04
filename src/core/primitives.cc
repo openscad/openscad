@@ -902,7 +902,13 @@ std::unique_ptr<const Geometry> PolyhedronNode::createGeometry() const
   p->setTriangular(is_triangular);
   p->colors = this->colors;
   p->color_indices = this->color_indices;
+#ifdef ENABLE_OCCT
+  // Every face becomes an exact planar face, so a polyhedron does not turn a
+  // model with round parts back into a mesh.
+  return BRepUtils::attachFacetedExact(std::move(p));
+#else
   return p;
+#endif
 }
 
 std::shared_ptr<const Geometry> PolyhedronNode::dragPoint(const Vector3d& pt, const Vector3d& newpt,

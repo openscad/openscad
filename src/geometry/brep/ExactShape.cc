@@ -493,7 +493,15 @@ std::shared_ptr<const ExactShape> ExactShape::faceted(std::vector<Vector3d> vert
         solids.push_back(orientOutwards(solid.Solid()));
       }
       if (solids.empty()) return {};
-      return checkedSolid(compoundOf(solids));
+      const TopoDS_Shape raw = checkedSolid(compoundOf(solids));
+      if (raw.IsNull()) return {};
+      // Coplanar neighbours (e.g. a cube given as 12 triangles) become one face,
+      // as if the solid had been modelled that way.
+      ShapeUpgrade_UnifySameDomain unify(raw, /*UnifyEdges*/ false, /*UnifyFaces*/ true,
+                                         /*ConcatBSplines*/ false);
+      unify.Build();
+      const TopoDS_Shape merged = checkedSolid(unify.Shape());
+      return merged.IsNull() ? raw : merged;
     });
   });
 }

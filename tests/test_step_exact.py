@@ -42,9 +42,27 @@ EXACT = (1, None)  # at least one
 NONE = 0
 
 # Faceted fallback marker: the mesh writer emits lots of planar faces and no curved surfaces.
+# a segmented export of a mesh that is too small for the MESH face count
+OPEN_MESH = expect(SPHERICAL_SURFACE=NONE, CYLINDRICAL_SURFACE=NONE)
 MESH = expect(SPHERICAL_SURFACE=NONE, CYLINDRICAL_SURFACE=NONE, ADVANCED_FACE=(10, None))
 
 TETRA = "polyhedron([[0,0,0],[4,0,0],[0,4,0],[0,0,4]], [[0,1,2],[0,3,1],[0,2,3],[1,3,2]])"
+# hull() has no exact counterpart yet: the standard mesh-only part
+MESH_ONLY = "hull(cube(3), cube(3).translate([5, 5, 5]))"
+# cube given as 12 triangles
+CUBE_TRIANGLES = (
+    "polyhedron([[0,0,0],[10,0,0],[10,10,0],[0,10,0],[0,0,10],[10,0,10],[10,10,10],[0,10,10]], "
+    "[[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,4,5],[0,5,1],[1,5,6],[1,6,2],[2,6,7],[2,7,3],[3,7,4],[3,4,0]])"
+)
+# box whose top square is turned by 30 degrees: the four side quads are not planar
+_TOP = [
+    [round(5 + 7.0710678 * math.cos(math.radians(a)), 6), round(5 + 7.0710678 * math.sin(math.radians(a)), 6), 10]
+    for a in (255, 345, 75, 165)
+]
+TWISTED_BOX = (
+    f"polyhedron([[0,0,0],[10,0,0],[10,10,0],[0,10,0],{','.join(map(str, _TOP))}], "
+    "[[0,1,2,3],[7,6,5,4],[4,5,1,0],[5,6,2,1],[6,7,3,2],[7,4,0,3]])"
+)
 
 CASES = [
     # name, script body, checker
@@ -193,10 +211,33 @@ CASES = [
         "show(rotate_extrude(circle(5, angle=180).rotate([0, 0, -90])))",
         expect(SPHERICAL_SURFACE=1, MANIFOLD_SOLID_BREP=1),
     ),
-    ("mixed-falls-back-to-mesh", f"show(sphere(5) | {TETRA})", MESH),
+    # --- polyhedron: every face an exact planar face ---
+    ("polyhedron-tetra", f"show({TETRA})", expect(PLANE=4, MANIFOLD_SOLID_BREP=1)),
+    ("polyhedron-coplanar-triangles-merge", f"show({CUBE_TRIANGLES})", expect(PLANE=6, ADVANCED_FACE=6)),
+    (
+        "polyhedron-nonplanar-faces-split",
+        f"show({TWISTED_BOX})",
+        expect(PLANE=(10, None), MANIFOLD_SOLID_BREP=1),
+    ),
+    (
+        "polyhedron-keeps-sphere-round",
+        f"show(sphere(3).translate([1, 1, 5]) | {TETRA})",
+        expect(SPHERICAL_SURFACE=EXACT, PLANE=(3, None), MANIFOLD_SOLID_BREP=1),
+    ),
+    (
+        "polyhedron-boolean",
+        f"show({CUBE_TRIANGLES} - cylinder(h=30, r=3, center=True).translate([5, 5, 0]))",
+        expect(CYLINDRICAL_SURFACE=1, PLANE=6, MANIFOLD_SOLID_BREP=1),
+    ),
+    (
+        "polyhedron-open-falls-back",
+        "show(polyhedron([[0,0,0],[4,0,0],[0,4,0],[0,0,4]], [[0,1,2],[0,3,1],[0,2,3]]))",
+        OPEN_MESH,
+    ),
+    ("mixed-falls-back-to-mesh", f"show(sphere(5) | {MESH_ONLY})", MESH),
     (
         "mixed-boolean-poisons-parent",
-        f"show((sphere(5) | {TETRA}) - cube(2))",
+        f"show((sphere(5) | {MESH_ONLY}) - cube(2))",
         MESH,
     ),
 ]
@@ -256,6 +297,9 @@ EXPECTED_REPORTS = {
     "cylinder-explicit-fn-is-prism": "exact (B-Rep): 1 solid, 8 faces (8 planar)",
     "rotate-torus": "exact (B-Rep): 1 solid, 1 face (1 toroidal)",
     "nonuniform-scale": "exact (B-Rep): 1 solid, 1 face (1 B-spline)",
+    "polyhedron-tetra": "exact (B-Rep): 1 solid, 4 faces (4 planar)",
+    "polyhedron-coplanar-triangles-merge": "exact (B-Rep): 1 solid, 6 faces (6 planar)",
+    "polyhedron-boolean": "exact (B-Rep): 1 solid, 7 faces (6 planar, 1 cylindrical)",
 }
 
 
@@ -384,7 +428,7 @@ def main() -> int:
             if not error and "FILE_DESCRIPTION(('PythonSCAD Model')" not in text:
                 error = "header does not describe the file as 'PythonSCAD Model'"
             if not error:
-                error = report_error(log, segmented=check is MESH, name=name)
+                error = report_error(log, segmented=check in (MESH, OPEN_MESH), name=name)
             if error:
                 failures += 1
                 print(f"FAIL {name}: {error}\n{log}", file=sys.stderr)
