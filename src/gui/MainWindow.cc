@@ -3047,7 +3047,7 @@ void MainWindow::onExperimentalChanged()
     }
     if (this->menuWindow) {
       for (auto *action : this->menuWindow->actions()) {
-        if (action->objectName() == "windowActionToggleAIChat") {
+        if (action->objectName() == "windowActionToggle" + getDockBaseName(this->aiDock->windowTitle())) {
           action->setVisible(aiEnabled);
         }
       }
