@@ -6,7 +6,9 @@
 #include <QStringList>
 #include <boost/algorithm/string.hpp>
 #include <boost/algorithm/string/split.hpp>
+#include <cctype>
 #include <cstddef>
+#include <cstring>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -215,14 +217,44 @@ void Lex::lex_results(const std::string& input, int start, LexInterface *const o
   int isstyle = obj->getStyleAt(start - 1);
   if (isstyle == ecomment) results.state = rules_.state("COMMENT");
 
-  char *styles = new char[input.size()];
+  struct Token {
+    size_t start, len;
+    int id;
+  };
+  std::vector<Token> tokens;
   lexertl::lookup(sm, results);
   while (results.id != eEOF) {
-    size_t s = std::distance(input.begin(), results.first);
-    size_t len = std::distance(results.first, results.second);
-    memset(styles + s, results.id, len);
+    tokens.push_back({static_cast<size_t>(std::distance(input.begin(), results.first)),
+                      static_cast<size_t>(std::distance(results.first, results.second)),
+                      static_cast<int>(results.id)});
     lexertl::lookup(sm, results);
   }
+
+  // A $name is a special variable, unless it names a function or module:
+  // right after the "module"/"function" keyword, or right before "(".
+  // Style those like any other function or module name.
+  const auto skippable = [&](const Token& t) {
+    return t.id == ecomment ||
+           (t.id == etext && std::isspace(static_cast<unsigned char>(input[t.start])));
+  };
+  for (size_t i = 0; i < tokens.size(); ++i) {
+    if (tokens[i].id != especialVariable) continue;
+    size_t prev = i;
+    while (prev > 0 && skippable(tokens[prev - 1])) --prev;
+    size_t next = i + 1;
+    while (next < tokens.size() && skippable(tokens[next])) ++next;
+
+    bool declared = false;
+    if (prev > 0 && tokens[prev - 1].id == ekeyword) {
+      const auto word = input.substr(tokens[prev - 1].start, tokens[prev - 1].len);
+      declared = word == "module" || word == "function";
+    }
+    const bool called = next < tokens.size() && input[tokens[next].start] == '(';
+    if (declared || called) tokens[i].id = evariable;
+  }
+
+  char *styles = new char[input.size()];
+  for (const auto& t : tokens) memset(styles + t.start, t.id, t.len);
   obj->highlightingMultiple(start, input.size(), styles);
   delete[] styles;
 }
