@@ -7,7 +7,6 @@
 #include <CGAL/Triangulation_face_base_with_info_2.h>
 #include <CGAL/exceptions.h>
 
-#include <cassert>
 #include <cstddef>
 #include <list>
 #include <memory>
@@ -129,28 +128,38 @@ std::unique_ptr<PolySet> createTriangulatedPolySetFromPolygon2d(const Polygon2d&
       }
     }
 
-  } catch (const CGAL::Precondition_exception& e) {
-    LOG("CGAL error in Polygon2d::tesselate(): %1$s", e.what());
-    return nullptr;
+  } catch (const CGAL::Failure_exception& e) {
+    LOG(message_group::Warning, "CGAL error in Polygon2d::tessellate(): %1$s", e.what());
+    return std::make_unique<PolySet>(2);
   }
 
   // To extract triangles which is part of our polygon, we need to filter away
   // triangles inside holes.
   mark_domains(cdt);
+  size_t skipped = 0;
   for (auto fit = cdt.finite_faces_begin(); fit != cdt.finite_faces_end(); ++fit) {
     if (fit->info().in_domain()) {
-      // If this assert hits, it means that the polygon2d somehow contains
-      // self-intersecting or intersecting constraints. This shouldn't happen
-      // since Clipper guarantees no overlaps, but could happen if we lose
+      // A vertex without an id was created by the triangulator where two constraints
+      // intersect, i.e. the polygon2d contains self-intersecting or intersecting outlines.
+      // This shouldn't happen since Clipper guarantees no overlaps, but could happen if we lose
       // precision from converting from Clipper's coordinate space (int64) to Polygon2's (double).
       // One possible workaround is to reduce Clipper's precision further,
       // see https://github.com/openscad/openscad/issues/5253.
-      assert(fit->vertex(0)->info().id != -1);
-      assert(fit->vertex(1)->info().id != -1);
-      assert(fit->vertex(2)->info().id != -1);
-      polyset->indices.push_back(
-        {fit->vertex(0)->info().id, fit->vertex(1)->info().id, fit->vertex(2)->info().id});
+      // Callers rely on the vertices matching the outlines, so such triangles are skipped
+      // instead of adding vertices.
+      const int id0 = fit->vertex(0)->info().id;
+      const int id1 = fit->vertex(1)->info().id;
+      const int id2 = fit->vertex(2)->info().id;
+      if (id0 == -1 || id1 == -1 || id2 == -1) {
+        ++skipped;
+        continue;
+      }
+      polyset->indices.push_back({id0, id1, id2});
     }
+  }
+  if (skipped > 0) {
+    LOG(message_group::Warning,
+        "Polygon2d::tessellate(): skipped %1$d triangle(s) at intersecting outlines", skipped);
   }
   return polyset;
 }
