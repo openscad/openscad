@@ -36,6 +36,7 @@
 #endif
 #include <libintl.h>
 
+#include <algorithm>
 #include <array>
 #include <boost/algorithm/string/case_conv.hpp>
 #include <boost/algorithm/string/classification.hpp>
@@ -855,6 +856,31 @@ void localization_init()
   }
 }
 
+/*
+   --render and --preview take an optional value, and boost would take the next argument as that
+   value, e.g. the input file in "--render file.scad". Unless the next argument is one of their
+   known values, pass their (empty) implicit value explicitly as the next argument.
+ */
+static std::vector<std::string> optionalValuesAdjacent(int argc, char **argv)
+{
+  // Note: "cgal" is here for backwards compatibility, can probably be removed soon
+  const std::map<std::string, std::vector<std::string>> knownValues = {
+    {"--render", {"force", "cgal"}},
+    {"--preview", {"throwntogether"}},
+  };
+  std::vector<std::string> args(argv + 1, argv + argc);
+  for (size_t i = 0; i < args.size(); ++i) {
+    auto it = knownValues.find(args[i]);
+    if (it == knownValues.end()) continue;
+    const auto& values = it->second;
+    if (i + 1 == args.size() || std::find(values.begin(), values.end(), args[i + 1]) == values.end()) {
+      args.insert(args.begin() + i + 1, "");
+    }
+    ++i;  // Skip the value
+  }
+  return args;
+}
+
 #ifdef Q_OS_MACOS
 std::pair<std::string, std::string> customSyntax(const std::string& s)
 {
@@ -1054,7 +1080,7 @@ int openscad_main(int argc, char **argv)
 
   po::variables_map vm;
   try {
-    po::store(po::command_line_parser(argc, argv)
+    po::store(po::command_line_parser(optionalValuesAdjacent(argc, argv))
                 .options(all_options)
                 .positional(p)
                 .extra_parser(customSyntax)
