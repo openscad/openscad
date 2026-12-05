@@ -16,6 +16,7 @@ public:
   [[nodiscard]] QString getName() const;
 
   QAction *getToggleAction();
+  QAction *getNavigationAction();
 
   void setNameSuffix(const QString& namesuffix_);
   void setTitleBarVisibility(bool isVisible);
@@ -29,6 +30,7 @@ private:
 
   QString name;
   QString namesuffix;
+  QAction *dockNavigationAction;
   QAction *dockToggleAction;
   QWidget *dockTitleWidget;
 };

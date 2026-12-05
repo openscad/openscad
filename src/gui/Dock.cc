@@ -34,6 +34,9 @@ Dock::Dock(QWidget *parent) : QDockWidget(parent)
 
   dockTitleWidget = new QWidget();
 
+  dockNavigationAction = new QAction();
+  dockNavigationAction->setProperty("id", QVariant::fromValue(this));
+
   // An action which, unlike toggleViewAction, does not include the filename in its text
   dockToggleAction = new QAction();
   dockToggleAction->setCheckable(true);
@@ -44,6 +47,7 @@ Dock::Dock(QWidget *parent) : QDockWidget(parent)
 Dock::~Dock()
 {
   delete dockTitleWidget;
+  delete dockNavigationAction;
   delete dockToggleAction;
 }
 
@@ -84,6 +88,7 @@ QString Dock::getBaseName(const QString& title) const
 void Dock::setName(const QString& name_)
 {
   name = name_;
+  dockNavigationAction->setText(name);
   dockToggleAction->setText(name);
   // Set an objectName for DBus accessibility
   dockToggleAction->setObjectName("windowActionToggle" + getBaseName(name));
@@ -97,6 +102,11 @@ void Dock::setName(const QString& name_)
 QString Dock::getName() const
 {
   return name;
+}
+
+QAction *Dock::getNavigationAction()
+{
+  return dockNavigationAction;
 }
 
 QAction *Dock::getToggleAction()

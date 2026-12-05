@@ -3041,16 +3041,10 @@ void MainWindow::onExperimentalChanged()
 {
   bool aiEnabled = Feature::ExperimentalAiFeatures.is_enabled();
   if (this->aiDock) {
+    this->aiDock->getNavigationAction()->setVisible(aiEnabled);
     this->aiDock->getToggleAction()->setVisible(aiEnabled);
     if (!aiEnabled) {
       this->aiDock->hide();
-    }
-    if (this->navigationMenu) {
-      for (auto *action : this->navigationMenu->actions()) {
-        if (action->text() == _("&AI Chat")) {
-          action->setVisible(aiEnabled);
-        }
-      }
     }
   }
 }
@@ -3849,8 +3843,8 @@ void MainWindow::setupDocks()
 
     menuWindow->addAction(dock->getToggleAction());
 
-    auto dockAction = navigationMenu->addAction(title);
-    dockAction->setProperty("id", QVariant::fromValue(dock));
+    QAction *dockAction = dock->getNavigationAction();
+    navigationMenu->addAction(dockAction);
     connect(dockAction, &QAction::triggered, this, &MainWindow::onNavigationTriggerContextMenuEntry);
     connect(dockAction, &QAction::hovered, this, &MainWindow::onNavigationHoveredContextMenuEntry);
   }
