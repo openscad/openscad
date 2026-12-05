@@ -1506,6 +1506,22 @@ Vector3d createFilletRound(Vector3d pt)
 
 namespace {
 
+#ifdef ENABLE_CGAL
+// CGALUtils::applyUnion3D()/applyOperator3D() take a CsgOpNode by reference
+// but don't read it. Implicit unions (group, transform, for, root, ...) are no
+// CsgOpNode, and binding *nullptr to that reference is undefined behaviour:
+// clang (-O2) then assumes the pointer is non-null and drops later
+// "csgOpNode == nullptr" checks. Pass this placeholder instead.
+const CsgOpNode& cgalOpNode(const CsgOpNode *node)
+{
+  if (node != nullptr) return *node;
+  static const CsgOpNode placeholder(
+    std::make_shared<ModuleInstantiation>("", AssignmentList{}, Location::NONE),
+    OpenSCADOperator::UNION);
+  return placeholder;
+}
+#endif
+
 // Boolean triangulation can leave seam edges too short for a stable fillet
 // patch. Treat edges below 5% of the requested radius as numerical slivers.
 constexpr double FILLET_SLIVER_EDGE_RATIO = 0.05;
@@ -1877,7 +1893,7 @@ GeometryEvaluator::ResultObject GeometryEvaluator::applyToChildren3D(const Abstr
 #endif
 #ifdef ENABLE_CGAL
     std::shared_ptr<const Geometry> cgalResult(
-      CGALUtils::applyUnion3D(*csgOpNode, actualchildren.begin(), actualchildren.end()));
+      CGALUtils::applyUnion3D(cgalOpNode(csgOpNode), actualchildren.begin(), actualchildren.end()));
 #ifdef ENABLE_OCCT
     if (csgOpNode == nullptr || csgOpNode->r == 0) {
       cgalResult = BRepUtils::attachBoolean(op, actualchildren, cgalResult);
@@ -1944,7 +1960,8 @@ GeometryEvaluator::ResultObject GeometryEvaluator::applyToChildren3D(const Abstr
 #endif
 #ifdef ENABLE_CGAL
     const CsgOpNode *csgOpNode = dynamic_cast<const CsgOpNode *>(&node);
-    std::shared_ptr<const Geometry> cgalResult = CGALUtils::applyOperator3D(*csgOpNode, children, op);
+    std::shared_ptr<const Geometry> cgalResult =
+      CGALUtils::applyOperator3D(cgalOpNode(csgOpNode), children, op);
 #ifdef ENABLE_OCCT
     if (csgOpNode == nullptr || csgOpNode->r == 0) {
       cgalResult = BRepUtils::attachBoolean(op, children, cgalResult);
