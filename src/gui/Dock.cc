@@ -33,11 +33,18 @@ Dock::Dock(QWidget *parent) : QDockWidget(parent)
   connect(this, &QDockWidget::topLevelChanged, this, &Dock::onTopLevelStatusChanged);
 
   dockTitleWidget = new QWidget();
+
+  // An action which, unlike toggleViewAction, does not include the filename in its text
+  dockToggleAction = new QAction();
+  dockToggleAction->setCheckable(true);
+  connect(dockToggleAction, &QAction::toggled, this, &QDockWidget::setVisible);
+  connect(this, &QDockWidget::visibilityChanged, dockToggleAction, &QAction::setChecked);
 }
 
 Dock::~Dock()
 {
   delete dockTitleWidget;
+  delete dockToggleAction;
 }
 
 // When moving docked panes around is allowed (reorderMode/reorderWindows), enable a title bar.
@@ -60,6 +67,7 @@ void Dock::updateTitle()
 void Dock::setName(const QString& name_)
 {
   name = name_;
+  dockToggleAction->setText(name);
   // On Linux and Qt6.10 this is not needed, but older Qt versions
   // show the & mnemonic marker in the dock title. Allow keeping
   // single & characters not directly followed by a letter.
@@ -70,6 +78,11 @@ void Dock::setName(const QString& name_)
 QString Dock::getName() const
 {
   return name;
+}
+
+QAction *Dock::getToggleAction()
+{
+  return dockToggleAction;
 }
 
 void Dock::setNameSuffix(const QString& namesuffix_)

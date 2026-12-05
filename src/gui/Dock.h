@@ -15,6 +15,8 @@ public:
   void setName(const QString& name_);
   [[nodiscard]] QString getName() const;
 
+  QAction *getToggleAction();
+
   void setNameSuffix(const QString& namesuffix_);
   void setTitleBarVisibility(bool isVisible);
   void updateTitle();
@@ -25,5 +27,6 @@ public slots:
 private:
   QString name;
   QString namesuffix;
+  QAction *dockToggleAction;
   QWidget *dockTitleWidget;
 };

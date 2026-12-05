@@ -3041,7 +3041,7 @@ void MainWindow::onExperimentalChanged()
 {
   bool aiEnabled = Feature::ExperimentalAiFeatures.is_enabled();
   if (this->aiDock) {
-    this->aiDock->toggleViewAction()->setVisible(aiEnabled);
+    this->aiDock->getToggleAction()->setVisible(aiEnabled);
     if (!aiEnabled) {
       this->aiDock->hide();
     }
@@ -3864,8 +3864,8 @@ void MainWindow::setupDocks()
     // correctly processed when the dock are floating (is in a different window that the mainwindow)
     dock->installEventFilter(this);
 
-    // Get the toggle action from Qt and set an objectName for DBus accessibility
-    QAction *toggleAction = dock->toggleViewAction();
+    // Get the toggle action from the dock and set an objectName for DBus accessibility
+    QAction *toggleAction = dock->getToggleAction();
     QString baseName = getDockBaseName(title);
     toggleAction->setObjectName("windowActionToggle" + baseName);
     menuWindow->addAction(toggleAction);
