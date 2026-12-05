@@ -205,8 +205,8 @@ static ContextFrame parse_without_defaults(Arguments arguments, const Location& 
           }
         }
         if (!found) {
-          LOG(message_group::Warning, loc, arguments.documentRoot(),
-              "variable %1$s not specified as parameter", quoteVar(name));
+          LOG(message_group::Warning, loc, arguments.documentRoot(), "unexpected argument %1$s",
+              quoteVar(name));
         }
       }
       named_arguments.insert(name);

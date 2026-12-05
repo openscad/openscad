@@ -110,25 +110,25 @@ ECHO: "f($d=4,1,2,3)", [1, 2, 3]
 ECHO: "f(1,$d=4,2,3)", [1, 2, 3]
 ECHO: "f(1,2,$d=4,3)", [1, 2, 3]
 ECHO: "f(1,2,3,$d=4)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 87
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 87
 ECHO: "f(d=4,1,2,3)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 88
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 88
 ECHO: "f(1,d=4,2,3)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 89
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 89
 ECHO: "f(1,2,d=4,3)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 90
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 90
 ECHO: "f(1,2,3,d=4)", [1, 2, 3]
 ECHO: "f($d=4,a=1,b=2,c=3)", [1, 2, 3]
 ECHO: "f(a=1,$d=4,b=2,c=3)", [1, 2, 3]
 ECHO: "f(a=1,b=2,$d=4,c=3)", [1, 2, 3]
 ECHO: "f(a=1,b=2,c=3,$d=4)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 95
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 95
 ECHO: "f(d=4,a=1,b=2,c=3)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 96
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 96
 ECHO: "f(a=1,d=4,b=2,c=3)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 97
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 97
 ECHO: "f(a=1,b=2,d=4,c=3)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 98
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 98
 ECHO: "f(a=1,b=2,c=3,d=4)", [1, 2, 3]
 ECHO: "5 args (2 extra)"
 WARNING: Too many unnamed arguments supplied in file arg-permutations.scad, line 100
@@ -153,33 +153,33 @@ WARNING: argument "$d" supplied more than once in file arg-permutations.scad, li
 ECHO: "f(a=1,b=2,$d=4,c=3,$d=4)", [1, 2, 3]
 WARNING: argument "$d" supplied more than once in file arg-permutations.scad, line 110
 ECHO: "f(a=1,b=2,c=3,$d=4,$d=4)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 111
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 111
 WARNING: argument "d" supplied more than once in file arg-permutations.scad, line 111
 ECHO: "f(d=4,d=4,a=1,b=2,c=3)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 112
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 112
 WARNING: argument "d" supplied more than once in file arg-permutations.scad, line 112
 ECHO: "f(d=4,a=1,d=4,b=2,c=3)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 113
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 113
 WARNING: argument "d" supplied more than once in file arg-permutations.scad, line 113
 ECHO: "f(d=4,a=1,b=2,d=4,c=3)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 114
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 114
 WARNING: argument "d" supplied more than once in file arg-permutations.scad, line 114
 ECHO: "f(d=4,a=1,b=2,c=3,d=4)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 115
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 115
 WARNING: argument "d" supplied more than once in file arg-permutations.scad, line 115
 ECHO: "f(a=1,d=4,d=4,b=2,c=3)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 116
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 116
 WARNING: argument "d" supplied more than once in file arg-permutations.scad, line 116
 ECHO: "f(a=1,d=4,b=2,d=4,c=3)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 117
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 117
 WARNING: argument "d" supplied more than once in file arg-permutations.scad, line 117
 ECHO: "f(a=1,d=4,b=2,c=3,d=4)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 118
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 118
 WARNING: argument "d" supplied more than once in file arg-permutations.scad, line 118
 ECHO: "f(a=1,b=2,d=4,d=4,c=3)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 119
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 119
 WARNING: argument "d" supplied more than once in file arg-permutations.scad, line 119
 ECHO: "f(a=1,b=2,d=4,c=3,d=4)", [1, 2, 3]
-WARNING: variable "d" not specified as parameter in file arg-permutations.scad, line 120
+WARNING: unexpected argument "d" in file arg-permutations.scad, line 120
 WARNING: argument "d" supplied more than once in file arg-permutations.scad, line 120
 ECHO: "f(a=1,b=2,c=3,d=4,d=4)", [1, 2, 3]
