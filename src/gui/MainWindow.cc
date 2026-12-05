@@ -3167,23 +3167,6 @@ QString MainWindow::getCurrentFileName() const
   return fname.replace("&", "&&");
 }
 
-/**
- * Convert a dock title to a base name for action naming.
- * Removes mnemonic markers (&) and hyphens, creating a camelCase name.
- * Examples: "&Editor" -> "Editor", "Error-&Log" -> "ErrorLog"
- */
-QString MainWindow::getDockBaseName(const QString& title) const
-{
-  QString baseName = title;
-  // Remove mnemonic marker
-  baseName.remove('&');
-  // Remove hyphens
-  baseName.remove('-');
-  // Remove spaces
-  baseName.remove(' ');
-  return baseName;
-}
-
 void MainWindow::onTabManagerAboutToCloseEditor(EditorInterface *closingEditor)
 {
   // Don't offer to export the last render once its tab is gone
@@ -3864,11 +3847,7 @@ void MainWindow::setupDocks()
     // correctly processed when the dock are floating (is in a different window that the mainwindow)
     dock->installEventFilter(this);
 
-    // Get the toggle action from the dock and set an objectName for DBus accessibility
-    QAction *toggleAction = dock->getToggleAction();
-    QString baseName = getDockBaseName(title);
-    toggleAction->setObjectName("windowActionToggle" + baseName);
-    menuWindow->addAction(toggleAction);
+    menuWindow->addAction(dock->getToggleAction());
 
     auto dockAction = navigationMenu->addAction(title);
     dockAction->setProperty("id", QVariant::fromValue(dock));

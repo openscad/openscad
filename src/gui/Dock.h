@@ -25,6 +25,8 @@ public slots:
   void onTopLevelStatusChanged(bool);
 
 private:
+  QString getBaseName(const QString& title) const;
+
   QString name;
   QString namesuffix;
   QAction *dockToggleAction;

@@ -64,10 +64,29 @@ void Dock::updateTitle()
   setWindowTitle(title);
 }
 
+/**
+ * Convert a dock title to a base name for action naming.
+ * Removes mnemonic markers (&) and hyphens, creating a camelCase name.
+ * Examples: "&Editor" -> "Editor", "Error-&Log" -> "ErrorLog"
+ */
+QString Dock::getBaseName(const QString& title) const
+{
+  QString baseName = title;
+  // Remove mnemonic marker
+  baseName.remove('&');
+  // Remove hyphens
+  baseName.remove('-');
+  // Remove spaces
+  baseName.remove(' ');
+  return baseName;
+}
+
 void Dock::setName(const QString& name_)
 {
   name = name_;
   dockToggleAction->setText(name);
+  // Set an objectName for DBus accessibility
+  dockToggleAction->setObjectName("windowActionToggle" + getBaseName(name));
   // On Linux and Qt6.10 this is not needed, but older Qt versions
   // show the & mnemonic marker in the dock title. Allow keeping
   // single & characters not directly followed by a letter.
