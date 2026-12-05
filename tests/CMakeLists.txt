@@ -1452,11 +1452,6 @@ disable_tests_safe(
   preview-manifold_issue1165
   preview-manifold_issue1215
 
-  # Manifold triangle order not stable, causes transparent
-  # objects to render differently on different machines
-  render-manifold_color-tests
-  render-manifold_hex-colors-tests
-
   # https://github.com/openscad/openscad/issues/2841
   render-manifold_issue2841b
   preview-manifold_issue2841b
@@ -1476,10 +1471,6 @@ disable_tests_safe(
   # OpenCSG z fighting
   preview-manifold_surface_image
   throwntogether-manifold_surface_image
-
-  # Manifold triangle order not stable, causes transparent
-  # objects to render differently on different machines
-  render-manifold_projection
 
   # https://github.com/openscad/openscad/issues/5218
   throwntogether-manifold_example016
