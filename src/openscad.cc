@@ -349,7 +349,8 @@ Camera get_camera(const po::variables_map& vm)
         }
         camera.setup(cam_parameters);
       } catch (boost::bad_lexical_cast&) {
-        LOG("Camera setup requires numbers as parameters");
+        LOG(message_group::Error, "Camera setup requires numbers as parameters");
+        exit(1);
       }
     } else {
       LOG(message_group::Error,
@@ -394,7 +395,8 @@ Camera get_camera(const po::variables_map& vm)
         camera.pixel_width = w;
         camera.pixel_height = h;
       } catch (boost::bad_lexical_cast&) {
-        LOG("Need 2 numbers for imgsize");
+        LOG(message_group::Error, "Need 2 numbers for imgsize");
+        exit(1);
       }
     }
   }
@@ -1134,7 +1136,8 @@ int openscad_main(int argc, char **argv)
       try {
         (*(flag.second) = flagConvert(opt));
       } catch (const std::runtime_error& e) {
-        LOG("Could not parse '--%1$s %2$s' as flag", name, opt);
+        LOG(message_group::Error, "Could not parse '--%1$s %2$s' as flag", name, opt);
+        return 1;
       }
     }
   }
