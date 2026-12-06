@@ -25,6 +25,8 @@
  */
 #include <boost/property_tree/ptree.hpp>
 #include <catch2/catch_all.hpp>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -96,7 +98,9 @@ TEST_CASE("ParameterTableModel layout", "[parameter][table]")
     }
     REQUIRE_FALSE(model.flags(model.index(1, ParameterTableModel::kFirstParamColumn)) &
                   Qt::ItemIsUserCheckable);
-    REQUIRE_FALSE(model.flags(model.index(0, ParameterTableModel::kFirstParamColumn)) &
+    REQUIRE(model.flags(model.index(0, ParameterTableModel::kFirstParamColumn)) &
+            Qt::ItemIsEditable);
+    REQUIRE_FALSE(model.flags(model.index(0, ParameterTableModel::kConfigurationColumn)) &
                   Qt::ItemIsEditable);
   }
 }
@@ -177,8 +181,12 @@ TEST_CASE("ParameterTableModel rejects invalid edits", "[parameter][table]")
   REQUIRE(model.setData(widthIdx, "5.5"));
   REQUIRE(model.data(widthIdx).toString() == "5.5");
 
-  // Row 0 (script defaults) is read-only.
-  REQUIRE_FALSE(model.setData(model.index(0, ParameterTableModel::kFirstParamColumn), "4"));
+  // Row 0 (script defaults) does not store edits itself: it requests a source
+  // rewrite, and still shows the script default until the source is re-parsed.
+  const QModelIndex defaultIdx = model.index(0, ParameterTableModel::kFirstParamColumn);
+  REQUIRE(model.setData(defaultIdx, "4"));
+  REQUIRE(model.data(defaultIdx).toString() != "4");
+  REQUIRE_FALSE(model.setData(model.index(0, ParameterTableModel::kConfigurationColumn), "X"));
   // Duplicate or reserved names are refused.
   sets.push_back(makeSet("B", 3.0));
   model.refresh();
@@ -196,4 +204,54 @@ TEST_CASE("ParameterTableModel sanitizes configuration names for file names", "[
   REQUIRE(ParameterTableModel::sanitizeFileComponent("trailing.") == "trailing");
   REQUIRE(ParameterTableModel::sanitizeFileComponent("  ") == "config");
   REQUIRE(ParameterTableModel::sanitizeFileComponent("Größe 2") == "Größe_2");
+}
+
+TEST_CASE("ParameterTableModel ignores edits that keep the value", "[parameter][table]")
+{
+  ParameterObjects params = makeParameters();
+  ParameterSets sets;
+  sets.push_back(makeSet("A", 5.0));
+  ParameterTableModel model;
+  model.setSourceData(&params, &sets);
+
+  int edited = 0;
+  QObject::connect(&model, &ParameterTableModel::parameterCellEdited, [&] { ++edited; });
+  const QModelIndex widthIdx = model.index(1, ParameterTableModel::kFirstParamColumn);
+  REQUIRE_FALSE(model.setData(widthIdx, "5.00"));
+  REQUIRE_FALSE(model.setData(widthIdx, "5"));
+  // A parameter the set doesn't store shows the script default; typing that default is a no-op too.
+  const QModelIndex flangeIdx = model.index(1, ParameterTableModel::kFirstParamColumn + 1);
+  REQUIRE_FALSE(model.setData(flangeIdx, "true"));
+  CHECK(edited == 0);
+  CHECK(sets[0].find("include_flange") == sets[0].end());
+
+  REQUIRE(model.setData(widthIdx, "6"));
+  CHECK(edited == 1);
+}
+
+TEST_CASE("ParameterSets keeps extra top-level entries such as the viewport", "[parameter][table]")
+{
+  const auto path =
+    (std::filesystem::temp_directory_path() / "openscad_paramsets_extra_test.json").string();
+  {
+    std::ofstream out(path);
+    out << R"({"fileFormatVersion": "1", "parameterSets": {"A": {"downspout_w": "3"}},)"
+        << R"( "viewport": {"vpt": "1, 2, 3", "vpd": "140"}})";
+  }
+  ParameterSets sets;
+  REQUIRE(sets.readFile(path));
+  REQUIRE(sets.size() == 1);
+  CHECK(sets.extra.get<std::string>("viewport.vpt") == "1, 2, 3");
+
+  sets.extra.put("viewport.vpd", "200");
+  sets.writeFile(path);
+
+  ParameterSets reread;
+  REQUIRE(reread.readFile(path));
+  REQUIRE(reread.size() == 1);
+  CHECK(reread[0].name() == "A");
+  CHECK(reread.extra.get<std::string>("viewport.vpt") == "1, 2, 3");
+  CHECK(reread.extra.get<std::string>("viewport.vpd") == "200");
+  CHECK(reread.extra.count("parameterSets") == 0);
+  std::filesystem::remove(path);
 }

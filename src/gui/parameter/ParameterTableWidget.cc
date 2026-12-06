@@ -31,17 +31,128 @@
 #include <QColor>
 #include <QFont>
 #include <QHeaderView>
+#include <QInputDialog>
 #include <QItemSelectionModel>
+#include <QKeyEvent>
+#include <QLineEdit>
+#include <QMenu>
+#include <QMouseEvent>
+#include <QPainter>
 #include <QPalette>
 #include <QRegularExpression>
 #include <QSignalBlocker>
+#include <QStyle>
+#include <QStyleOptionButton>
+#include <QStyleOptionHeader>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cstddef>
+#include <functional>
 #include <string>
+#include <utility>
 
 #include "gui/parameter/ParameterCsvCodec.h"
 #include "utils/printutils.h"
+
+namespace {
+
+// Horizontal header that draws a tri-state "select all" checkbox in the Export
+// column header and toggles all rows when that section is clicked.
+class ExportHeaderView : public QHeaderView
+{
+public:
+  ExportHeaderView(ParameterTableModel *model, std::function<void()> onToggleAll, QWidget *parent)
+    : QHeaderView(Qt::Horizontal, parent), model_(model), onToggleAll_(std::move(onToggleAll))
+  {
+    setSectionsClickable(true);
+  }
+
+protected:
+  void paintSection(QPainter *painter, const QRect& rect, int logicalIndex) const override
+  {
+    if (logicalIndex != ParameterTableModel::kExportColumn) {
+      QHeaderView::paintSection(painter, rect, logicalIndex);
+      return;
+    }
+
+    QStyleOptionHeader headerOpt;
+    initStyleOption(&headerOpt);
+    headerOpt.rect = rect;
+    headerOpt.section = logicalIndex;
+    headerOpt.position = QStyleOptionHeader::Beginning;
+    painter->save();
+    style()->drawControl(QStyle::CE_HeaderSection, &headerOpt, painter, this);
+
+    const QRect boxRect = checkBoxRect(rect);
+    QStyleOptionButton boxOpt;
+    boxOpt.initFrom(this);
+    boxOpt.rect = boxRect;
+    boxOpt.state |= QStyle::State_Enabled;
+    switch (checkState()) {
+    case Qt::Checked:   boxOpt.state |= QStyle::State_On; break;
+    case Qt::PartiallyChecked: boxOpt.state |= QStyle::State_NoChange; break;
+    default:            boxOpt.state |= QStyle::State_Off; break;
+    }
+    style()->drawPrimitive(QStyle::PE_IndicatorCheckBox, &boxOpt, painter, this);
+
+    headerOpt.rect = rect.adjusted(boxRect.right() - rect.left() + kSpacing, 0, 0, 0);
+    headerOpt.text = model()->headerData(logicalIndex, Qt::Horizontal).toString();
+    headerOpt.textAlignment = Qt::AlignLeft | Qt::AlignVCenter;
+    style()->drawControl(QStyle::CE_HeaderLabel, &headerOpt, painter, this);
+    painter->restore();
+  }
+
+  QSize sectionSizeFromContents(int logicalIndex) const override
+  {
+    QSize size = QHeaderView::sectionSizeFromContents(logicalIndex);
+    if (logicalIndex == ParameterTableModel::kExportColumn) {
+      size.rwidth() += indicatorSize().width() + 2 * kSpacing;
+    }
+    return size;
+  }
+
+  void mousePressEvent(QMouseEvent *event) override
+  {
+    // Handle the Export section ourselves so the click toggles the checkboxes
+    // instead of trying to select the column.
+    if (event->button() == Qt::LeftButton &&
+        logicalIndexAt(event->pos()) == ParameterTableModel::kExportColumn) {
+      if (onToggleAll_) onToggleAll_();
+      event->accept();
+      return;
+    }
+    QHeaderView::mousePressEvent(event);
+  }
+
+private:
+  static constexpr int kSpacing = 4;
+
+  QSize indicatorSize() const
+  {
+    return {style()->pixelMetric(QStyle::PM_IndicatorWidth, nullptr, this),
+            style()->pixelMetric(QStyle::PM_IndicatorHeight, nullptr, this)};
+  }
+
+  QRect checkBoxRect(const QRect& section) const
+  {
+    const QSize ind = indicatorSize();
+    return {section.left() + kSpacing, section.center().y() - ind.height() / 2 + 1, ind.width(),
+            ind.height()};
+  }
+
+  Qt::CheckState checkState() const
+  {
+    const int checked = model_->checkedRowCount();
+    if (checked == 0) return Qt::Unchecked;
+    if (checked >= model_->rowCount()) return Qt::Checked;
+    return Qt::PartiallyChecked;
+  }
+
+  ParameterTableModel *model_;
+  std::function<void()> onToggleAll_;
+};
+
+}  // namespace
 
 ParameterTableModel::ParameterTableModel(QObject *parent) : QAbstractTableModel(parent)
 {
@@ -211,9 +322,33 @@ bool ParameterTableModel::setData(const QModelIndex& index, const QVariant& valu
     return true;
   }
 
-  if (role != Qt::EditRole || !index.isValid() || !sets_ || index.row() < 1 ||
+  if (role != Qt::EditRole || !index.isValid() || !sets_ || index.row() < 0 ||
       index.row() >= rowCount() || index.column() < 0 || index.column() >= columnCount()) {
     return false;
+  }
+
+  if (index.row() == 0) {
+    // The <design default> row mirrors the script; an edit is forwarded so the
+    // owner can rewrite the literal in the .scad source. The cell refreshes
+    // once the source is re-parsed.
+    if (index.column() < kFirstParamColumn || !parameters_) {
+      return false;
+    }
+    const ParameterObject *parameter =
+      (*parameters_)[static_cast<size_t>(index.column() - kFirstParamColumn)].get();
+    const QString input = value.toString();
+    boost::property_tree::ptree parsedValue;
+    QString errorReason;
+    if (!parseAndValidateValue(parameter, input, parsedValue, errorReason)) {
+      LOG(message_group::Warning, "Invalid value '%1$s' for parameter '%2$s': %3$s",
+          input.toStdString(), parameter->name(), errorReason.toStdString());
+      return false;
+    }
+    if (formatPropertyTreeValue(parameter, parsedValue) == formatDefaultValue(parameter)) {
+      return false;
+    }
+    emit designDefaultEdited(QString::fromStdString(parameter->name()), input);
+    return true;
   }
 
   const size_t setIndex = static_cast<size_t>(index.row() - 1);
@@ -264,6 +399,12 @@ bool ParameterTableModel::setData(const QModelIndex& index, const QVariant& valu
         input.toStdString(), parameter->name(), errorReason.toStdString());
     return false;
   }
+  // An edit that leaves the value as it was (e.g. `5` -> `5.00`) changes nothing
+  // and must not trigger a preview.
+  if (formatPropertyTreeValue(parameter, parsedValue) ==
+      formatSetValue(parameter, (*sets_)[setIndex])) {
+    return false;
+  }
 
   (*sets_)[setIndex][parameter->name()] = parsedValue;
   emit dataChanged(index, index,
@@ -283,7 +424,7 @@ QVariant ParameterTableModel::headerData(int section, Qt::Orientation orientatio
       return QString(_("Export"));
     }
     if (role == Qt::ToolTipRole) {
-      return QString(_("Include in Batch Export (click header to toggle all)"));
+      return QString(_("Include in Batch Export (click to check or uncheck all)"));
     }
     return {};
   }
@@ -329,7 +470,7 @@ Qt::ItemFlags ParameterTableModel::flags(const QModelIndex& index) const
   if (index.column() == kExportColumn) {
     return f | Qt::ItemIsUserCheckable;
   }
-  if (index.row() >= 1) {
+  if (index.row() >= 1 || index.column() >= kFirstParamColumn) {
     f |= Qt::ItemIsEditable;
   }
   return f;
@@ -520,6 +661,11 @@ ParameterTableWidget::ParameterTableWidget(QWidget *parent) : QWidget(parent)
   deleteConfigButton_->setEnabled(false);
   toolbarLayout_->addWidget(deleteConfigButton_);
 
+  addParameterButton_ = new QPushButton(QString(_("Add Parameter...")), this);
+  addParameterButton_->setToolTip(
+    QString(_("Add a customizable parameter (a column) to the .scad source")));
+  toolbarLayout_->addWidget(addParameterButton_);
+
   importCsvButton_ = new QPushButton(QString(_("Import CSV...")), this);
   importCsvButton_->setToolTip(QString(_("Import parameter configurations from a CSV file")));
   toolbarLayout_->addWidget(importCsvButton_);
@@ -540,25 +686,40 @@ ParameterTableWidget::ParameterTableWidget(QWidget *parent) : QWidget(parent)
   mainLayout->addLayout(toolbarLayout_);
 
   tableView_ = new QTableView(this);
+  tableView_->setHorizontalHeader(
+    new ExportHeaderView(model_, [this]() { onHeaderSectionClicked(ParameterTableModel::kExportColumn); },
+                         tableView_));
   tableView_->setModel(model_);
   tableView_->setSelectionBehavior(QAbstractItemView::SelectRows);
   tableView_->setSelectionMode(QAbstractItemView::SingleSelection);
   tableView_->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed |
                               QAbstractItemView::AnyKeyPressed);
   tableView_->setAlternatingRowColors(true);
+  // F2 is also the main window's "Jump to Next Bookmark" shortcut; claim it here.
+  tableView_->installEventFilter(this);
   tableView_->setWordWrap(false);
   tableView_->verticalHeader()->hide();
   tableView_->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
   tableView_->horizontalHeader()->setStretchLastSection(false);
+  tableView_->horizontalHeader()->setContextMenuPolicy(Qt::CustomContextMenu);
   mainLayout->addWidget(tableView_);
+
+  connect(tableView_->horizontalHeader(), &QHeaderView::sectionDoubleClicked, this,
+          &ParameterTableWidget::onRenameParameterRequested);
+  connect(tableView_->horizontalHeader(), &QWidget::customContextMenuRequested, this,
+          &ParameterTableWidget::onHeaderContextMenu);
 
   connect(model_, &ParameterTableModel::configurationRenamed, this,
           &ParameterTableWidget::configurationRenamed);
   connect(model_, &ParameterTableModel::parameterCellEdited, this,
           &ParameterTableWidget::parameterCellEdited);
+  connect(model_, &ParameterTableModel::designDefaultEdited, this,
+          &ParameterTableWidget::designDefaultEdited);
   connect(tableView_->selectionModel(), &QItemSelectionModel::currentRowChanged, this,
           &ParameterTableWidget::onCurrentRowChanged);
   connect(addConfigButton_, &QPushButton::clicked, this, &ParameterTableWidget::onAddConfigClicked);
+  connect(addParameterButton_, &QPushButton::clicked, this,
+          &ParameterTableWidget::parameterAddRequested);
   connect(duplicateConfigButton_, &QPushButton::clicked, this,
           &ParameterTableWidget::onDuplicateConfigClicked);
   connect(deleteConfigButton_, &QPushButton::clicked, this,
@@ -571,8 +732,6 @@ ParameterTableWidget::ParameterTableWidget(QWidget *parent) : QWidget(parent)
           &ParameterTableWidget::onBatchExportClicked);
   connect(model_, &ParameterTableModel::exportSelectionChanged, this,
           &ParameterTableWidget::onExportSelectionChanged);
-  connect(tableView_->horizontalHeader(), &QHeaderView::sectionClicked, this,
-          &ParameterTableWidget::onHeaderSectionClicked);
 
   updateSummary();
   updateToolbarButtons(0);
@@ -618,6 +777,22 @@ void ParameterTableWidget::setCurrentPresetRow(int presetIndex)
   tableView_->selectionModel()->setCurrentIndex(
     idx, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
   updateToolbarButtons(presetIndex);
+}
+
+int ParameterTableWidget::revealParameter(const std::string& paramName)
+{
+  const int column = model_->columnForParameter(paramName);
+  if (column < 0 || !tableView_->selectionModel()) return column;
+  const int row = std::max(0, currentSelectedRow());
+  const QModelIndex idx = model_->index(row, column);
+  {
+    // Same row, so no preset switch: keep the change silent.
+    const QSignalBlocker blocker(tableView_->selectionModel());
+    tableView_->selectionModel()->setCurrentIndex(
+      idx, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+  }
+  tableView_->scrollTo(idx, QAbstractItemView::PositionAtCenter);
+  return column;
 }
 
 void ParameterTableWidget::notifyRowInserted(int presetIndex)
@@ -704,11 +879,71 @@ void ParameterTableWidget::onHeaderSectionClicked(int section)
   model_->setAllRowsChecked(model_->checkedRowCount() < model_->rowCount());
 }
 
+bool ParameterTableWidget::eventFilter(QObject *watched, QEvent *event)
+{
+  if (watched == tableView_ && event->type() == QEvent::ShortcutOverride) {
+    const auto *keyEvent = static_cast<QKeyEvent *>(event);
+    if (keyEvent->key() == Qt::Key_F2 && keyEvent->modifiers() == Qt::NoModifier) {
+      // Accepting the override delivers F2 to the view as a key press, which
+      // starts editing the current cell (QAbstractItemView::EditKeyPressed).
+      event->accept();
+      return true;
+    }
+  }
+  return QWidget::eventFilter(watched, event);
+}
+
+void ParameterTableWidget::onHeaderContextMenu(const QPoint& pos)
+{
+  QHeaderView *header = tableView_->horizontalHeader();
+  const int section = header->logicalIndexAt(pos);
+  const bool isParam = section >= ParameterTableModel::kFirstParamColumn;
+  const QString name =
+    isParam ? model_->headerData(section, Qt::Horizontal, Qt::DisplayRole).toString() : QString();
+  QMenu menu(this);
+  QAction *addAction = menu.addAction(_("Add Parameter..."));
+  QAction *editAction = nullptr;
+  QAction *renameAction = nullptr;
+  QAction *deleteAction = nullptr;
+  if (isParam) {
+    editAction = menu.addAction(_("Edit Parameter..."));
+    renameAction = menu.addAction(_("Rename Parameter..."));
+    menu.addSeparator();
+    deleteAction = menu.addAction(_("Delete Parameter..."));
+  }
+  QAction *chosen = menu.exec(header->viewport()->mapToGlobal(pos));
+  if (!chosen) return;
+  if (chosen == addAction) emit parameterAddRequested();
+  else if (chosen == editAction) emit parameterEditRequested(name);
+  else if (chosen == renameAction) onRenameParameterRequested(section);
+  else if (chosen == deleteAction) emit parameterDeleteRequested(name);
+}
+
+void ParameterTableWidget::onRenameParameterRequested(int section)
+{
+  if (section < ParameterTableModel::kFirstParamColumn || section >= model_->columnCount()) {
+    return;
+  }
+  const QString oldName = model_->headerData(section, Qt::Horizontal, Qt::DisplayRole).toString();
+  bool ok = false;
+  const QString newName =
+    QInputDialog::getText(this, _("Rename Parameter"),
+                          _("New name for the parameter (renamed throughout the .scad source):"),
+                          QLineEdit::Normal, oldName, &ok)
+      .trimmed();
+  if (!ok || newName.isEmpty() || newName == oldName) {
+    return;
+  }
+  emit parameterRenameRequested(oldName, newName);
+}
+
 void ParameterTableWidget::onExportSelectionChanged(int checkedCount)
 {
   if (batchExportButton_) {
     batchExportButton_->setEnabled(checkedCount > 0);
   }
+  // Refresh the tri-state "select all" box in the Export header.
+  tableView_->horizontalHeader()->viewport()->update();
 }
 
 int ParameterTableWidget::currentSelectedRow() const

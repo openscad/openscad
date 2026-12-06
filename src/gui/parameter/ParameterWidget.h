@@ -54,20 +54,55 @@ private:
   QTimer autoPreviewTimer;
   bool modified = false;
   ParameterTableWidget *tableWidget = nullptr;
+  ParameterSet pendingDesignDefaults;
+  // Live sync: the editor text is re-parsed quietly shortly after typing stops,
+  // so renamed/added/removed parameters show in the table without a preview.
+  QTimer sourceSyncTimer;
+  std::string pendingSourceText;
+  std::string pendingSourceName;
+  bool inSourceSync = false;
+  // Renames typed in the editor whose uses still need renaming: original name -> new name.
+  // Keyed by the original name so a rename typed in steps (a -> ab -> abc) is followed.
+  std::map<std::string, std::string> typedRenames;
+  bool typedRenameNeedsPreview = false;
+  std::string pendingRevealName;  // see revealParameterWhenParsed()
+  void revealPendingParameter();
 
 public:
   ParameterWidget(QWidget *parent = nullptr);
   // Copies of the parameter sets for the given preset rows; row 0 yields an
   // empty set named "default", which applies the script defaults.
   std::vector<ParameterSet> configurationsForPresets(const std::vector<int>& presetIndices) const;
+  // Script default values changed in the table or imported from CSV, waiting to be
+  // written into the .scad source. Returns an empty set if there are none.
+  ParameterSet takePendingDesignDefaults();
   void readFile(const QString& scadFile);
   void saveFile(const QString& scadFile);
   void saveBackupFile(const QString& scadFile);
   void removeBackupFile(const QString& scadFile);
   void setParameters(const SourceFile *sourceFile, const std::string& source);
   void applyParameters(SourceFile *sourceFile);
+  // Called on every editor change; parses after a short pause.
+  void scheduleSourceSync(const QString& text, const QString& filename);
+  // Renames the remaining uses of parameters renamed by typing in the editor.
+  // Returns `text` unchanged if there is nothing to do; `log` gets one line per
+  // rename applied, `preview` is set if a preview already ran on the old text.
+  QString finishTypedRenames(const QString& text, std::vector<std::string>& log, bool& preview);
+  // After a parameter was added to the source: once the source is re-parsed, scroll the
+  // table to its column. Logs a warning if it hasn't shown up a few seconds later.
+  void revealParameterWhenParsed(const std::string& name);
   bool childHasFocus();
   bool isModified() const { return modified; }
+  // The viewport saved with the model in its .json ("viewport" entry), if any.
+  boost::optional<const boost::property_tree::ptree&> savedViewport() const
+  {
+    return sets.extra.get_child_optional("viewport");
+  }
+  // Written to the .json on the next saveFile().
+  void setSavedViewport(const boost::property_tree::ptree& viewport)
+  {
+    sets.extra.put_child("viewport", viewport);
+  }
 
 public slots:
   void setModified(bool modified = true);
@@ -76,6 +111,7 @@ public slots:
 protected slots:
   void autoPreview(bool immediate = false);
   void emitParametersChanged();
+  void syncFromPendingSource();
   void on_comboBoxPreset_activated(int index);
   void onSetNameChanged();
   void on_addButton_clicked();
@@ -92,6 +128,7 @@ protected slots:
   void onTablePresetSelected(int presetIndex);
   void onTableConfigurationRenamed(int presetIndex, const QString& newName);
   void onTableParameterEdited(int presetIndex, const QString& paramName);
+  void onTableDesignDefaultEdited(const QString& paramName, const QString& value);
   void onTableAddConfig();
   void onTableDuplicateConfig(int presetIndex);
   void onTableDeleteConfig(int presetIndex);
@@ -109,6 +146,21 @@ signals:
   // emitted when the user asks to render and export several configurations.
   // Each index is a preset row: 0 = script defaults, i = sets[i - 1].
   void batchExportRequested(const std::vector<int>& presetIndices);
+  // emitted when script defaults were changed from the table, either by editing a
+  // `<design default>` cell or by a CSV import with that row; the owner of the editor
+  // should call takePendingDesignDefaults() and rewrite the script defaults.
+  void designDefaultsChanged();
+  // emitted when the user renames a parameter from the table; the owner of the editor
+  // should rename the variable in the .scad source.
+  void parameterRenameRequested(const QString& oldName, const QString& newName);
+  // emitted when the user adds, edits or deletes a parameter from the table; the owner
+  // of the editor should rewrite the .scad source.
+  void parameterAddRequested();
+  void parameterEditRequested(const QString& name);
+  void parameterDeleteRequested(const QString& name);
+  // emitted (queued) when a parameter was renamed by typing in the editor; the owner
+  // should call finishTypedRenames() with the current editor text.
+  void typedRenameDetected();
 
 protected:
   struct ParameterGroup {

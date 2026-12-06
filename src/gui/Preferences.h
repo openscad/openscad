@@ -63,6 +63,7 @@ public slots:
   void on_snapshotCheckBox_toggled(bool);
   void on_reorderCheckBox_toggled(bool);
   void on_undockCheckBox_toggled(bool);
+  void on_saveViewportCheckBox_toggled(bool);
   void on_checkNowButton_clicked();
   void on_launcherBox_toggled(bool);
   void on_enableSoundOnRenderCompleteCheckBox_toggled(bool);

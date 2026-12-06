@@ -54,10 +54,12 @@
 #include <QMessageBox>
 #include <QMetaObject>
 #include <QMimeData>
+#include <QMoveEvent>
 #include <QMutexLocker>
 #include <QPoint>
 #include <QProcess>
 #include <QProgressDialog>
+#include <QResizeEvent>
 #include <QScreen>
 #include <QSettings>  //Include QSettings for direct operations on settings arrays
 #include <QSignalMapper>
@@ -91,6 +93,7 @@
 #include <iostream>
 #include <memory>
 #include <set>
+#include <cmath>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -142,6 +145,8 @@
 #include "Feature.h"
 #include "gui/PrintInitDialog.h"
 #include "gui/ProgressWidget.h"
+#include "gui/parameter/ParameterDefinitionDialog.h"
+#include "gui/parameter/ParameterSourceRewriter.h"
 #include "gui/parameter/ParameterTableWidget.h"
 #include "gui/QGLView.h"
 #include "gui/QSettingsCached.h"
@@ -317,10 +322,15 @@ MainWindow::MainWindow(const QStringList& filenames) : rubberBandManager(this)
   setupPreferences();
 
   restoreWindowState();
+  // A file given on the command line was opened before the 3D view was set up.
+  restoreViewportFromModel(activeEditor);
 
   this->hideFind();
   show();
   openRemainingFiles(filenames);
+
+  // From now on, dock and window changes come from the user: keep them saved.
+  windowStateRestored = true;
 }
 
 void MainWindow::setAllMouseViewActions()
@@ -652,7 +662,9 @@ void MainWindow::closeEvent(QCloseEvent *event)
     saveWindowState();
   }
 
+  // The docks closed below must not overwrite the layout just saved.
   isClosing = true;
+  if (windowStateSaveTimer) windowStateSaveTimer->stop();
   progress_report_fin();
 
   // Log to stdout from now on
@@ -686,6 +698,48 @@ void MainWindow::saveWindowState()
   auto windowState = saveState();
   UIUtils::dumpSaveState(windowState);
   settings.setValue("window/state", windowState);
+}
+
+/**
+  Save the window layout soon after the user changes it.
+
+  closeEvent() saves it too, but is skipped when OpenSCAD is killed, crashes or
+  is ended by the OS; the next start then restored an older layout and, for
+  example, forgot that the Customizer was open. Changes come in bursts (a dock
+  move emits several signals), so the save is debounced.
+ */
+void MainWindow::scheduleWindowStateSave()
+{
+  if (!windowStateRestored || isClosing) return;
+  if (!windowStateSaveTimer) {
+    windowStateSaveTimer = new QTimer(this);
+    windowStateSaveTimer->setSingleShot(true);
+    windowStateSaveTimer->setInterval(1000);
+    connect(windowStateSaveTimer, &QTimer::timeout, this, &MainWindow::saveWindowStateIfIdle);
+  }
+  windowStateSaveTimer->start();
+}
+
+void MainWindow::saveWindowStateIfIdle()
+{
+  if (isClosing) return;
+  // Minimizing hides the floating docks; that is not a layout the user chose.
+  if (isMinimized()) return;
+  // With several windows, closeEvent() keeps the last one's layout; do the same.
+  if (scadApp->windowManager.getWindows().size() != 1) return;
+  saveWindowState();
+}
+
+void MainWindow::moveEvent(QMoveEvent *event)
+{
+  QMainWindow::moveEvent(event);
+  scheduleWindowStateSave();
+}
+
+void MainWindow::resizeEvent(QResizeEvent *event)
+{
+  QMainWindow::resizeEvent(event);
+  scheduleWindowStateSave();
 }
 
 void MainWindow::showProgress()
@@ -2738,6 +2792,319 @@ void MainWindow::batchExportConfigurations(const std::vector<int>& presetIndices
   statusBar()->showMessage(summary, 10000);
 }
 
+// Writes the values of an imported CSV `<design default>` row into the literal
+// defaults of the editor's .scad source. The change is one undoable edit and
+// leaves the document modified, so the user reviews and saves it.
+void MainWindow::applyImportedDesignDefaults(EditorInterface *editor)
+{
+  if (!editor || !editor->parameterWidget) return;
+  const ParameterSet defaults = editor->parameterWidget->takePendingDesignDefaults();
+  if (defaults.empty()) return;
+  auto guard = scopedSetCurrentOutput();
+
+  const std::string fname = editor->filepath.isEmpty() ? "" : editor->filepath.toStdString();
+  const std::string source = std::string(editor->toPlainText().toUtf8().constData());
+  const ParameterSourceRewriter::Result result =
+    ParameterSourceRewriter::rewriteDefaults(source, fname, defaults);
+
+  for (const auto& warning : result.warnings) {
+    LOG(message_group::Warning, "Design default not updated: %1$s", warning);
+  }
+  if (!result.ok) {
+    LOG(message_group::Error, "Can't parse the design; script defaults were not updated.");
+    return;
+  }
+  if (result.changed.empty()) {
+    LOG("The design defaults already match the script.");
+    return;
+  }
+
+  editor->setText(QString::fromUtf8(result.text.c_str()));
+  std::string names;
+  for (const auto& name : result.changed) names += (names.empty() ? "" : ", ") + name;
+  LOG("Updated %1$d script default(s) in the source: %2$s. Review and save the file to keep them.",
+      static_cast<int>(result.changed.size()), names);
+
+  // Re-parse so the Customizer and the table's default row pick up the new values.
+  if (editor == activeEditor) actionRenderPreview();
+}
+
+void MainWindow::renameParameterInSource(EditorInterface *editor, const QString& oldName,
+                                         const QString& newName)
+{
+  if (!editor) return;
+  auto guard = scopedSetCurrentOutput();
+
+  const std::string source = std::string(editor->toPlainText().toUtf8().constData());
+  const ParameterSourceRewriter::RenameResult result = ParameterSourceRewriter::renameParameter(
+    source, oldName.toStdString(), newName.toStdString());
+
+  if (!result.ok) {
+    QString details;
+    for (const auto& error : result.errors) {
+      LOG(message_group::Warning, "Can't rename '%1$s' to '%2$s': %3$s", oldName.toStdString(),
+          newName.toStdString(), error);
+      details += QString::fromStdString(error) + "\n";
+    }
+    QMessageBox::warning(this, _("Rename Parameter"),
+                         QString(_("Can't rename '%1' to '%2':")).arg(oldName, newName) + "\n\n" +
+                           details);
+    return;
+  }
+  if (result.replacements == 0) return;
+
+  const auto answer = QMessageBox::question(
+    this, _("Rename Parameter"),
+    QString(_("Rename '%1' to '%2' (%3 occurrence(s)) in this file?\n\n"
+              "Only this file is changed: files that include or use it are not updated. "
+              "Saved configurations follow the new name."))
+      .arg(oldName, newName)
+      .arg(result.replacements),
+    QMessageBox::Ok | QMessageBox::Cancel, QMessageBox::Ok);
+  if (answer != QMessageBox::Ok) return;
+
+  editor->setText(QString::fromUtf8(result.text.c_str()));
+  LOG("Renamed parameter '%1$s' to '%2$s' (%3$d occurrence(s)). Review and save the file to keep "
+      "the change.",
+      oldName.toStdString(), newName.toStdString(), result.replacements);
+
+  // Re-parse: the Customizer picks up the new name and moves saved values to it.
+  if (editor == activeEditor) actionRenderPreview();
+}
+
+namespace {
+
+QString joinErrors(const std::vector<std::string>& errors)
+{
+  QStringList lines;
+  for (const auto& error : errors) lines << QString::fromStdString(error);
+  return lines.join("\n");
+}
+
+QStringList customizerGroups(const std::string& source)
+{
+  QStringList groups;
+  for (const auto& group : ParameterSourceRewriter::groupNames(source)) {
+    groups << QString::fromStdString(group);
+  }
+  return groups;
+}
+
+}  // namespace
+
+// Applies a rewritten source as one undoable edit, logs it, and re-parses.
+void MainWindow::applyParameterSourceEdit(EditorInterface *editor, const std::string& text,
+                                          const std::string& message)
+{
+  editor->setText(QString::fromUtf8(text.c_str()));
+  LOG("%1$s Review and save the file to keep the change.", message);
+  if (editor == activeEditor) actionRenderPreview();
+}
+
+namespace {
+
+bool saveViewportWithModel()
+{
+  return GlobalPreferences::inst()->getValue("advanced/saveViewportWithModel").toBool();
+}
+
+std::string formatVec3(const Eigen::Vector3d& v)
+{
+  return QString("%1, %2, %3")
+    .arg(v.x(), 0, 'g', 10)
+    .arg(v.y(), 0, 'g', 10)
+    .arg(v.z(), 0, 'g', 10)
+    .toStdString();
+}
+
+bool parseVec3(const std::string& text, Eigen::Vector3d& out)
+{
+  const QStringList parts = QString::fromStdString(text).split(',');
+  if (parts.size() != 3) return false;
+  for (int i = 0; i < 3; ++i) {
+    bool ok = false;
+    out[i] = parts[i].trimmed().toDouble(&ok);
+    if (!ok || !std::isfinite(out[i])) return false;
+  }
+  return true;
+}
+
+bool parseNumber(const std::string& text, double& out)
+{
+  bool ok = false;
+  out = QString::fromStdString(text).trimmed().toDouble(&ok);
+  return ok && std::isfinite(out);
+}
+
+}  // namespace
+
+void MainWindow::storeViewportInModel(EditorInterface *editor)
+{
+  if (!editor || !editor->parameterWidget || !qglview || editor != activeEditor) return;
+  if (!saveViewportWithModel()) return;
+  boost::property_tree::ptree viewport;
+  viewport.put("vpt", formatVec3(qglview->cam.getVpt()));
+  viewport.put("vpr", formatVec3(qglview->cam.getVpr()));
+  viewport.put("vpd", QString::number(qglview->cam.zoomValue(), 'g', 10).toStdString());
+  viewport.put("vpf", QString::number(qglview->cam.fovValue(), 'g', 10).toStdString());
+  editor->parameterWidget->setSavedViewport(viewport);
+}
+
+void MainWindow::restoreViewportFromModel(EditorInterface *editor)
+{
+  if (!editor || !editor->parameterWidget || !qglview || editor != activeEditor) return;
+  if (!saveViewportWithModel()) return;
+  const auto viewport = editor->parameterWidget->savedViewport();
+  if (!viewport) return;
+
+  // Apply whatever is valid; a missing or malformed value keeps the current one.
+  Eigen::Vector3d v;
+  double d = 0;
+  if (parseVec3(viewport->get<std::string>("vpt", ""), v)) qglview->cam.setVpt(v.x(), v.y(), v.z());
+  if (parseVec3(viewport->get<std::string>("vpr", ""), v)) qglview->cam.setVpr(v.x(), v.y(), v.z());
+  if (parseNumber(viewport->get<std::string>("vpd", ""), d) && d > 0) qglview->cam.setVpd(d);
+  if (parseNumber(viewport->get<std::string>("vpf", ""), d) && d > 0 && d < 180) {
+    qglview->cam.setVpf(d);
+  }
+  qglview->update();
+}
+
+// A parameter was renamed by typing its definition in the editor: rename its
+// remaining uses too, so the design keeps working.
+void MainWindow::finishTypedRenames(EditorInterface *editor)
+{
+  if (!editor || !editor->parameterWidget) return;
+  auto guard = scopedSetCurrentOutput();
+  const QString current = editor->toPlainText();
+  std::vector<std::string> log;
+  bool preview = false;
+  const QString rewritten = editor->parameterWidget->finishTypedRenames(current, log, preview);
+  if (rewritten == current) return;
+
+  editor->setText(rewritten);
+  for (const auto& line : log) LOG("%1$s", line);
+  LOG("Undo (Ctrl+Z) reverts the renamed uses. Review and save the file to keep the change.");
+  // A preview that ran before the uses were renamed evaluated undefined variables.
+  if (preview && editor == activeEditor) actionRenderPreview();
+}
+
+void MainWindow::addParameterToSource(EditorInterface *editor)
+{
+  if (!editor) return;
+  auto guard = scopedSetCurrentOutput();
+  const std::string fname = editor->filepath.isEmpty() ? "" : editor->filepath.toStdString();
+
+  ParameterSourceRewriter::ParameterDefinition initial;
+  ParameterDefinitionDialog dialog(ParameterDefinitionDialog::Mode::Add, initial,
+                                   customizerGroups(editor->toPlainText().toStdString()), this);
+  // Try the insertion before the dialog closes, so a refusal (e.g. a name that is
+  // already used) is shown in the dialog and the user's input is kept.
+  dialog.setValidator([editor, &fname](const ParameterSourceRewriter::ParameterDefinition& def) {
+    const std::string source = std::string(editor->toPlainText().toUtf8().constData());
+    const auto result = ParameterSourceRewriter::insertParameter(source, fname, def);
+    return result.ok ? std::string() : joinErrors(result.errors).toStdString();
+  });
+  while (dialog.exec() == QDialog::Accepted) {
+    // Re-read: the source may have changed while the dialog was open.
+    const std::string source = std::string(editor->toPlainText().toUtf8().constData());
+    const auto def = dialog.definition();
+    const auto result = ParameterSourceRewriter::insertParameter(source, fname, def);
+    if (result.ok) {
+      // Registered first: the re-preview below re-parses, which reveals the new column.
+      if (editor->parameterWidget) editor->parameterWidget->revealParameterWhenParsed(def.name);
+      applyParameterSourceEdit(editor, result.text, "Added parameter '" + def.name + "'.");
+      return;
+    }
+    for (const auto& error : result.errors) {
+      LOG(message_group::Warning, "Can't add parameter '%1$s': %2$s", def.name, error);
+    }
+    QMessageBox::warning(this, _("Add Parameter"),
+                         QString(_("Can't add the parameter:")) + "\n\n" + joinErrors(result.errors));
+  }
+}
+
+void MainWindow::editParameterInSource(EditorInterface *editor, const QString& name)
+{
+  if (!editor) return;
+  auto guard = scopedSetCurrentOutput();
+  const std::string fname = editor->filepath.isEmpty() ? "" : editor->filepath.toStdString();
+  const std::string oldName = name.toStdString();
+
+  const std::string original = std::string(editor->toPlainText().toUtf8().constData());
+  const auto parameter = ParameterSourceRewriter::findParameter(original, fname, oldName);
+  if (!parameter) {
+    QMessageBox::warning(this, _("Edit Parameter"),
+                         QString(_("'%1' is not a customizable parameter of this file.")).arg(name));
+    return;
+  }
+  const auto initial = ParameterSourceRewriter::definitionFromParameter(*parameter);
+  ParameterDefinitionDialog dialog(ParameterDefinitionDialog::Mode::Edit, initial,
+                                   customizerGroups(original), this);
+  dialog.setNote(_("Changing the name renames the variable throughout this file. Changing the "
+                   "type keeps saved configuration values only if they fit the new type."));
+  dialog.setValidator(
+    [editor, &fname, &oldName](const ParameterSourceRewriter::ParameterDefinition& def) {
+      const std::string source = std::string(editor->toPlainText().toUtf8().constData());
+      const auto result = ParameterSourceRewriter::editParameter(source, fname, oldName, def);
+      return result.ok ? std::string() : joinErrors(result.errors).toStdString();
+    });
+  while (dialog.exec() == QDialog::Accepted) {
+    const auto def = dialog.definition();
+    if (def.type != initial.type) {
+      const auto answer = QMessageBox::question(
+        this, _("Edit Parameter"),
+        QString(_("Change the type of '%1'?\n\nSaved configuration values that are not valid "
+                  "for the new type are dropped when the configurations are next saved."))
+          .arg(name),
+        QMessageBox::Ok | QMessageBox::Cancel, QMessageBox::Ok);
+      if (answer != QMessageBox::Ok) continue;
+    }
+    const std::string source = std::string(editor->toPlainText().toUtf8().constData());
+    const auto result = ParameterSourceRewriter::editParameter(source, fname, oldName, def);
+    if (result.ok) {
+      if (result.text == source) return;
+      const std::string renamed = def.name != oldName ? " (renamed to '" + def.name + "')" : "";
+      applyParameterSourceEdit(editor, result.text,
+                               "Updated parameter '" + oldName + "'" + renamed + ".");
+      return;
+    }
+    for (const auto& error : result.errors) {
+      LOG(message_group::Warning, "Can't edit parameter '%1$s': %2$s", oldName, error);
+    }
+    QMessageBox::warning(this, _("Edit Parameter"),
+                         QString(_("Can't change '%1':")).arg(name) + "\n\n" +
+                           joinErrors(result.errors));
+  }
+}
+
+void MainWindow::deleteParameterFromSource(EditorInterface *editor, const QString& name)
+{
+  if (!editor) return;
+  auto guard = scopedSetCurrentOutput();
+  const std::string fname = editor->filepath.isEmpty() ? "" : editor->filepath.toStdString();
+  const std::string source = std::string(editor->toPlainText().toUtf8().constData());
+
+  const auto result = ParameterSourceRewriter::deleteParameter(source, fname, name.toStdString());
+  if (!result.ok) {
+    for (const auto& error : result.errors) {
+      LOG(message_group::Warning, "Can't delete parameter '%1$s': %2$s", name.toStdString(), error);
+    }
+    QMessageBox::warning(this, _("Delete Parameter"),
+                         QString(_("Can't delete '%1':")).arg(name) + "\n\n" +
+                           joinErrors(result.errors));
+    return;
+  }
+  const auto answer = QMessageBox::question(
+    this, _("Delete Parameter"),
+    QString(_("Delete the parameter '%1' from this file?\n\nIts assignment and description are "
+              "removed from the source. Saved configuration values for it are dropped when the "
+              "configurations are next saved."))
+      .arg(name),
+    QMessageBox::Ok | QMessageBox::Cancel, QMessageBox::Cancel);
+  if (answer != QMessageBox::Ok) return;
+  applyParameterSourceEdit(editor, result.text, "Deleted parameter '" + name.toStdString() + "'.");
+}
+
 bool MainWindow::batchExportConfiguration(const std::string& fulltext, const std::string& fname,
                                           const ParameterSet& configuration,
                                           const ExportInfo& exportInfo, const std::string& outputPath)
@@ -4063,6 +4430,11 @@ void MainWindow::setupDocks()
     // It is neede to have the event filter installed in each dock so that the events are
     // correctly processed when the dock are floating (is in a different window that the mainwindow)
     dock->installEventFilter(this);
+
+    // Remember which docks are open, floating and where, as soon as that changes.
+    connect(dock, &QDockWidget::visibilityChanged, this, &MainWindow::scheduleWindowStateSave);
+    connect(dock, &QDockWidget::topLevelChanged, this, &MainWindow::scheduleWindowStateSave);
+    connect(dock, &QDockWidget::dockLocationChanged, this, &MainWindow::scheduleWindowStateSave);
 
     // Get the toggle action from Qt and set an objectName for DBus accessibility
     QAction *toggleAction = dock->toggleViewAction();

@@ -29,6 +29,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QModelIndex>
+#include <QPoint>
 #include <QPushButton>
 #include <QString>
 #include <QTableView>
@@ -94,6 +95,8 @@ signals:
   void configurationRenamed(int presetIndex, const QString& newName);
   void parameterCellEdited(int presetIndex, const QString& paramName);
   void exportSelectionChanged(int checkedCount);
+  // A cell of the <design default> row was edited; `value` is validated input.
+  void designDefaultEdited(const QString& paramName, const QString& value);
 
 private:
   void pruneCheckedNames();
@@ -116,6 +119,9 @@ public:
   void setModelData(const ParameterObjects *parameters, ParameterSets *sets);
   void refresh();
   void setCurrentPresetRow(int presetIndex);
+  // Scrolls to the parameter's column and makes its cell in the current row current.
+  // Returns the column, or -1 if the table has no such parameter.
+  int revealParameter(const std::string& paramName);
 
   void notifyRowInserted(int presetIndex);
   void notifyRowRemoved(int presetIndex);
@@ -129,12 +135,22 @@ signals:
   void presetSelected(int presetIndex);
   void configurationRenamed(int presetIndex, const QString& newName);
   void parameterCellEdited(int presetIndex, const QString& paramName);
+  void designDefaultEdited(const QString& paramName, const QString& value);
   void addConfigRequested();
   void duplicateConfigRequested(int presetIndex);
   void deleteConfigRequested(int presetIndex);
   void importCsvRequested();
   void exportCsvRequested();
   void batchExportRequested(const std::vector<int>& presetIndices);
+  // The user asked to rename a parameter (a column); the .scad source must be rewritten.
+  void parameterRenameRequested(const QString& oldName, const QString& newName);
+  // Add (D1), edit (D4) or delete (D2) a parameter: the owner edits the .scad source.
+  void parameterAddRequested();
+  void parameterEditRequested(const QString& name);
+  void parameterDeleteRequested(const QString& name);
+
+protected:
+  bool eventFilter(QObject *watched, QEvent *event) override;
 
 private slots:
   void onCurrentRowChanged(const QModelIndex& current, const QModelIndex& previous);
@@ -146,6 +162,8 @@ private slots:
   void onBatchExportClicked();
   void onHeaderSectionClicked(int section);
   void onExportSelectionChanged(int checkedCount);
+  void onHeaderContextMenu(const QPoint& pos);
+  void onRenameParameterRequested(int section);
 
 private:
   void updateSummary();
@@ -161,6 +179,7 @@ private:
   QPushButton *importCsvButton_ = nullptr;
   QPushButton *exportCsvButton_ = nullptr;
   QPushButton *batchExportButton_ = nullptr;
+  QPushButton *addParameterButton_ = nullptr;
   QLabel *summaryLabel_ = nullptr;
   QTableView *tableView_ = nullptr;
   const ParameterObjects *parameters_ = nullptr;

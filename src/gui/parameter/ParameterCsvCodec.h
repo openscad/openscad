@@ -44,7 +44,16 @@ public:
     int rowsSkipped = 0;
     QStringList unknownColumns;
     QStringList validationWarnings;
+    // Values from a `<design default>` row, if the CSV had one. Only valid cells are
+    // included; the caller decides how to apply them (they live in the .scad source).
+    bool hasDesignDefaults = false;
+    ParameterSet designDefaults;
   };
+
+  // Configuration name used for the script-defaults row. Not translated, so CSV files
+  // are portable between locales; imports also accept the translated label.
+  static QString designDefaultName();
+  static bool isDesignDefaultName(const QString& name);
 
   // Low-level RFC-4180 CSV helpers
   static QString escapeField(const QString& field);

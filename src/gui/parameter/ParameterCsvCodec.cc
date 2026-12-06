@@ -428,11 +428,21 @@ bool ParameterCsvCodec::parseAndValidateValue(const ParameterObject *parameter,
   return false;
 }
 
+QString ParameterCsvCodec::designDefaultName()
+{
+  return QStringLiteral("<design default>");
+}
+
+bool ParameterCsvCodec::isDesignDefaultName(const QString& name)
+{
+  return name == designDefaultName() || name == QString(_("<design default>"));
+}
+
 QString ParameterCsvCodec::exportToString(const ParameterObjects& parameters,
                                           const ParameterSets& sets)
 {
   QStringList lines;
-  lines.reserve(1 + static_cast<int>(sets.size()));
+  lines.reserve(2 + static_cast<int>(sets.size()));
 
   QStringList header;
   header.reserve(1 + static_cast<int>(parameters.size()));
@@ -441,6 +451,14 @@ QString ParameterCsvCodec::exportToString(const ParameterObjects& parameters,
     header.append(QString::fromStdString(param->name()));
   }
   lines.append(encodeRow(header));
+
+  QStringList defaultsRow;
+  defaultsRow.reserve(1 + static_cast<int>(parameters.size()));
+  defaultsRow.append(designDefaultName());
+  for (const auto& param : parameters) {
+    defaultsRow.append(formatDefaultValue(param.get()));
+  }
+  lines.append(encodeRow(defaultsRow));
 
   for (const ParameterSet& set : sets) {
     QStringList row;
@@ -530,13 +548,14 @@ ParameterCsvCodec::ImportResult ParameterCsvCodec::importFromString(
     }
 
     const QString configName = row[0].trimmed();
-    if (configName.isEmpty() || configName == QString(_("<design default>"))) {
+    if (configName.isEmpty()) {
       ++result.rowsSkipped;
       continue;
     }
+    const bool isDefaultsRow = isDesignDefaultName(configName);
 
     ParameterSet importedSet;
-    importedSet.setName(configName.toStdString());
+    importedSet.setName(isDefaultsRow ? designDefaultName().toStdString() : configName.toStdString());
 
     const int maxCol = std::min<int>(row.size(), header.size());
     for (int col = 1; col < maxCol; ++col) {
@@ -558,6 +577,13 @@ ParameterCsvCodec::ImportResult ParameterCsvCodec::importFromString(
         result.validationWarnings.append(warning);
         LOG(message_group::Warning, "CSV import skipped invalid cell: %1$s", warning.toStdString());
       }
+    }
+
+    if (isDefaultsRow) {
+      // Script defaults are not a parameter set; hand them back to the caller.
+      result.hasDesignDefaults = true;
+      result.designDefaults = std::move(importedSet);
+      continue;
     }
 
     const auto existingIt = existingByName.find(importedSet.name());
