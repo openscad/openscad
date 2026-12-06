@@ -35,6 +35,7 @@
 
 #include "core/customizer/ParameterObject.h"
 #include "core/customizer/ParameterSet.h"
+#include "gui/parameter/ParameterTableWidget.h"
 #include "gui/parameter/ParameterVirtualWidget.h"
 #include "gui/qtgettext.h"  // IWYU pragma: keep
 #include "ui_ParameterWidget.h"
@@ -49,11 +50,16 @@ private:
   std::map<ParameterObject *, std::vector<ParameterVirtualWidget *>> widgets;
 
   QString invalidJsonFile;  // set if a json file was read that could not be parsed
+  QString currentScadFile;
   QTimer autoPreviewTimer;
   bool modified = false;
+  ParameterTableWidget *tableWidget = nullptr;
 
 public:
   ParameterWidget(QWidget *parent = nullptr);
+  // Copies of the parameter sets for the given preset rows; row 0 yields an
+  // empty set named "default", which applies the script defaults.
+  std::vector<ParameterSet> configurationsForPresets(const std::vector<int>& presetIndices) const;
   void readFile(const QString& scadFile);
   void saveFile(const QString& scadFile);
   void saveBackupFile(const QString& scadFile);
@@ -83,6 +89,15 @@ protected slots:
   void rebuildWidgets();
   void on_checkBoxAutoPreview_toggled(bool);
   void on_comboBoxDetails_currentIndexChanged(int);
+  void onTablePresetSelected(int presetIndex);
+  void onTableConfigurationRenamed(int presetIndex, const QString& newName);
+  void onTableParameterEdited(int presetIndex, const QString& paramName);
+  void onTableAddConfig();
+  void onTableDuplicateConfig(int presetIndex);
+  void onTableDeleteConfig(int presetIndex);
+  void onTableImportCsv();
+  void onTableExportCsv();
+  void onTableBatchExport(const std::vector<int>& presetIndices);
 
 signals:
   // emitted when the effective values of the parameters have changed,
@@ -91,6 +106,9 @@ signals:
   // emitted when the sets that would be saved to the json file have changed,
   // and the parameter sets should be saved before closing
   void modificationChanged();
+  // emitted when the user asks to render and export several configurations.
+  // Each index is a preset row: 0 = script defaults, i = sets[i - 1].
+  void batchExportRequested(const std::vector<int>& presetIndices);
 
 protected:
   struct ParameterGroup {
@@ -102,4 +120,6 @@ protected:
                                                 DescriptionStyle descriptionStyle);
   QString getJsonFile(const QString& scadFile);
   void cleanSets();
+  void deleteSetAt(int index);
+  QString makeUniqueSetName(const QString& prefix, bool alwaysNumber = false) const;
 };

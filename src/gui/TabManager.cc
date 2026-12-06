@@ -187,6 +187,8 @@ void TabManager::createTab(const QString& filename)
   editor->parameterWidget = new ParameterWidget(parent->parameterDock);
   connect(editor->parameterWidget, &ParameterWidget::parametersChanged, parent,
           &MainWindow::actionRenderPreview);
+  connect(editor->parameterWidget, &ParameterWidget::batchExportRequested, parent,
+          &MainWindow::batchExportConfigurations);
   parent->parameterDock->setWidget(editor->parameterWidget);
 
   // clearing default mapping of keyboard shortcut for font size

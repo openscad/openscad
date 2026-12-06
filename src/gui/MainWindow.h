@@ -55,6 +55,7 @@ class AIDock;
 
 #include "RenderStatistic.h"
 #include "core/Tree.h"
+#include "core/customizer/ParameterSet.h"
 #include "geometry/Geometry.h"
 #include "gui/Editor.h"
 #include "gui/Measurement.h"
@@ -260,6 +261,7 @@ public slots:
   void updateDockTitles();
   void updateRecentFileActions();
   void handleFileDrop(const QUrl& url);
+  void batchExportConfigurations(const std::vector<int>& presetIndices);
 
 private slots:
   void on_fileActionOpen_triggered();
@@ -444,6 +446,9 @@ public slots:
 
 private:
   bool network_progress_func(const double permille);
+  bool batchExportConfiguration(const std::string& fulltext, const std::string& fname,
+                                const ParameterSet& configuration, const ExportInfo& exportInfo,
+                                const std::string& outputPath);
   static void report_func(const std::shared_ptr<const AbstractNode>&, void *vp, int mark);
   static bool undockMode;
   static bool reorderMode;

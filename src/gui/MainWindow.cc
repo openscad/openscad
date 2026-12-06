@@ -37,7 +37,9 @@
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QFileDialog>
+#include <QDir>
 #include <QFileInfo>
+#include <QInputDialog>
 #include <QFont>
 #include <QFontMetrics>
 #include <QHBoxLayout>
@@ -88,6 +90,7 @@
 #include <functional>
 #include <iostream>
 #include <memory>
+#include <set>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -106,6 +109,8 @@
 #include "core/Settings.h"
 #include "core/SourceFileCache.h"
 #include "core/customizer/CommentParser.h"
+#include "core/customizer/ParameterObject.h"
+#include "core/customizer/ParameterSet.h"
 #include "core/node.h"
 #include "core/parsersettings.h"
 #include "core/progress.h"
@@ -137,6 +142,7 @@
 #include "Feature.h"
 #include "gui/PrintInitDialog.h"
 #include "gui/ProgressWidget.h"
+#include "gui/parameter/ParameterTableWidget.h"
 #include "gui/QGLView.h"
 #include "gui/QSettingsCached.h"
 #include "gui/QWordSearchField.h"
@@ -2596,6 +2602,200 @@ void MainWindow::actionExport(unsigned int dim, ExportInfo& exportInfo)
   const bool exportResult = exportFileByName(rootGeom, exportFilename.toStdString(), exportInfo);
 
   if (exportResult) fileExportedMessage(type_name, exportFilename);
+}
+
+// Renders each configuration (a full parameter set) of the active document and
+// exports it as <base>_<configuration>.<ext> into a user-chosen directory.
+// Mirrors the CLI pipeline used by `openscad -p model.json -P <set> -o out.stl`.
+void MainWindow::batchExportConfigurations(const std::vector<int>& presetIndices)
+{
+  if (presetIndices.empty() || !activeEditor || !activeEditor->parameterWidget) return;
+  const std::vector<ParameterSet> configurations =
+    activeEditor->parameterWidget->configurationsForPresets(presetIndices);
+  if (configurations.empty()) return;
+  auto guard = scopedSetCurrentOutput();
+
+  if (GuiLocker::isLocked()) {
+    LOG(message_group::UI_Warning, "Batch export is unavailable while a render is in progress.");
+    return;
+  }
+
+  const std::string fname = activeEditor->filepath.isEmpty() ? "" : activeEditor->filepath.toStdString();
+#ifdef ENABLE_PYTHON
+  if (boost::algorithm::ends_with(fname, ".py")) {
+    LOG(message_group::UI_Warning, "Batch export of customizer configurations requires a .scad file.");
+    return;
+  }
+#endif
+
+  const QStringList formats{QStringLiteral("STL"), QStringLiteral("3MF")};
+  bool ok = false;
+  const QString formatChoice = QInputDialog::getItem(
+    this, _("Batch Export"),
+    QString(_("Export %1 configuration(s) as:")).arg(static_cast<int>(configurations.size())), formats,
+    0, false, &ok);
+  if (!ok) return;
+  const FileFormat format = formatChoice == formats[1] ? FileFormat::_3MF : FileFormat::BINARY_STL;
+  const FileFormatInfo& info = fileformat::info(format);
+  const QString suffix = QString::fromStdString(info.suffix);
+
+  ExportInfo exportInfo = createExportInfo(format, info, fname, &qglview->cam, {});
+  if (format == FileFormat::_3MF) {
+    Export3mfDialog export3mfDialog;
+    if (export3mfDialog.exec() == QDialog::Rejected) return;
+    exportInfo.options3mf = export3mfDialog.getOptions();
+  }
+
+  const QString startDir = QFileInfo(exportPath(suffix)).absolutePath();
+  const QString outputDir =
+    QFileDialog::getExistingDirectory(this, _("Batch Export: Choose Output Directory"), startDir);
+  if (outputDir.isEmpty()) return;
+
+  // Build unique output paths up front so a name collision never overwrites a sibling export.
+  QString baseName = activeEditor->filepath.isEmpty()
+                       ? QStringLiteral("untitled")
+                       : ParameterTableModel::sanitizeFileComponent(
+                           QFileInfo(activeEditor->filepath).completeBaseName());
+  std::vector<QString> outputPaths;
+  QStringList existing;
+  std::set<QString> usedNames;
+  for (const auto& configuration : configurations) {
+    const QString configName =
+      ParameterTableModel::sanitizeFileComponent(QString::fromStdString(configuration.name()));
+    QString fileName = QString("%1_%2.%3").arg(baseName, configName, suffix);
+    for (int n = 2; usedNames.count(fileName.toLower()) > 0; ++n) {
+      fileName = QString("%1_%2_%3.%4").arg(baseName, configName).arg(n).arg(suffix);
+    }
+    usedNames.insert(fileName.toLower());
+    const QString path = QDir(outputDir).filePath(fileName);
+    if (QFileInfo::exists(path)) existing << fileName;
+    outputPaths.push_back(path);
+  }
+  if (!existing.isEmpty()) {
+    const auto answer = QMessageBox::question(
+      this, _("Batch Export"),
+      QString(_("%1 file(s) already exist in the output directory and will be overwritten:\n\n%2"))
+        .arg(existing.size())
+        .arg(existing.mid(0, 10).join("\n") + (existing.size() > 10 ? "\n..." : "")),
+      QMessageBox::Ok | QMessageBox::Cancel, QMessageBox::Cancel);
+    if (answer != QMessageBox::Ok) return;
+  }
+  this->exportPaths[suffix] = outputPaths.front();
+
+  const GuiLocker lock;
+  const std::string fulltext =
+    std::string(activeEditor->toPlainText().toUtf8().constData()) + "\n\x03\n" + commandline_commands;
+
+  const int total = static_cast<int>(configurations.size());
+  int succeeded = 0;
+  bool canceled = false;
+  LOG(" ");
+  LOG("Batch export of %1$d configuration(s) to '%2$s'...", total, outputDir.toStdString());
+
+  for (int i = 0; i < total && !canceled && !isClosing; ++i) {
+    const auto& configuration = configurations[static_cast<size_t>(i)];
+    const QString status = QString(_("Batch export %1/%2: %3"))
+                             .arg(i + 1)
+                             .arg(total)
+                             .arg(QString::fromStdString(configuration.name()));
+    statusBar()->showMessage(status);
+    LOG("%1$s", status.toStdString());
+
+    this->progresswidget = new ProgressWidget(this);
+    connect(this->progresswidget, &ProgressWidget::requestShow, this, &MainWindow::showProgress);
+    this->processEvents();
+
+    try {
+      if (batchExportConfiguration(fulltext, fname, configuration, exportInfo,
+                                   outputPaths[static_cast<size_t>(i)].toStdString())) {
+        ++succeeded;
+        fileExportedMessage(QString::fromStdString(info.description),
+                            outputPaths[static_cast<size_t>(i)]);
+      }
+    } catch (const ProgressCancelException&) {
+      canceled = true;
+    } catch (const HardWarningException&) {
+      LOG(message_group::Error, "Configuration '%1$s' aborted on first warning.", configuration.name());
+    } catch (const std::exception& e) {
+      LOG(message_group::Error, "Configuration '%1$s' failed: %2$s", configuration.name(), e.what());
+    } catch (...) {
+      LOG(message_group::Error, "Configuration '%1$s' failed with an unknown exception.",
+          configuration.name());
+    }
+    progress_report_fin();
+    if (this->progresswidget && this->progresswidget->wasCanceled()) canceled = true;
+    updateStatusBar(nullptr);
+  }
+
+  const QString summary =
+    canceled ? QString(_("Batch export canceled: %1 of %2 configuration(s) exported"))
+                 .arg(succeeded)
+                 .arg(total)
+             : QString(_("Batch export finished: %1 of %2 configuration(s) exported"))
+                 .arg(succeeded)
+                 .arg(total);
+  LOG("%1$s", summary.toStdString());
+  statusBar()->showMessage(summary, 10000);
+}
+
+bool MainWindow::batchExportConfiguration(const std::string& fulltext, const std::string& fname,
+                                          const ParameterSet& configuration,
+                                          const ExportInfo& exportInfo, const std::string& outputPath)
+{
+  SourceFile *parsed = nullptr;
+  if (!parse(parsed, fulltext, fname, fname, false) || !parsed) {
+    LOG(message_group::Error, "Can't parse the design; skipping configuration '%1$s'.",
+        configuration.name());
+    return false;
+  }
+  const std::unique_ptr<SourceFile> rootFile(parsed);
+
+  // Same steps as the CLI's -p/-P handling: inject the set into the AST.
+  CommentParser::collectParameters(fulltext, rootFile.get());
+  ParameterObjects parameters = ParameterObjects::fromSourceFile(rootFile.get());
+  parameters.importValues(configuration);
+  parameters.apply(rootFile.get());
+  rootFile->handleDependencies();
+
+  const std::filesystem::path doc(fname);
+  const std::string docDir = doc.empty() ? std::string() : doc.parent_path().string();
+
+  AbstractNode::resetIndexCounter();
+  EvaluationSession session{docDir};
+  ContextHandle<BuiltinContext> builtin_context{Context::create<BuiltinContext>(&session)};
+  const RenderVariables renderVariables = {
+    .preview = false,
+    .time = this->animateWidget->getAnimTval(),
+    .camera = qglview->cam,
+  };
+  renderVariables.applyToContext(builtin_context);
+
+  std::shared_ptr<const FileContext> file_context;
+  const std::shared_ptr<AbstractNode> absoluteRoot = rootFile->instantiate(*builtin_context, &file_context);
+  if (!absoluteRoot) {
+    LOG(message_group::Error, "Configuration '%1$s' produced no top-level object.", configuration.name());
+    return false;
+  }
+  const Location *nextLocation = nullptr;
+  std::shared_ptr<AbstractNode> root = find_root_tag(absoluteRoot, &nextLocation);
+  if (!root) root = absoluteRoot;
+  Tree tree(root, docDir);
+
+  progress_report_prep(root, report_func, this);
+  GeometryEvaluator evaluator(tree);
+  const std::shared_ptr<const Geometry> geom = evaluator.evaluateGeometry(*tree.root(), true);
+
+  if (!geom || geom->isEmpty()) {
+    LOG(message_group::Error, "Configuration '%1$s' produced an empty object; nothing exported.",
+        configuration.name());
+    return false;
+  }
+  if (geom->getDimension() != 3) {
+    LOG(message_group::Error, "Configuration '%1$s' is not a 3D object; nothing exported.",
+        configuration.name());
+    return false;
+  }
+  return exportFileByName(geom, outputPath, exportInfo);
 }
 
 void MainWindow::actionExportFileFormat(int fmt)
