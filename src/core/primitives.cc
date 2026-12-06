@@ -481,12 +481,9 @@ static std::shared_ptr<AbstractNode> builtin_cylinder(const ModuleInstantiation 
   parameters.set_caller("cylinder");
   auto node = std::make_shared<CylinderNode>(inst, CurveDiscretizer(parameters, inst->location()));
 
-  if (parameters["h"].type() == Value::Type::NUMBER) {
-    node->h = parameters["h"].toDouble();
-  } else if (parameters["h"].isDefined()) {
-    LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
-        "Unable to convert cylinder(h=%1$s, ...) parameter to a number",
-        parameters["h"].toEchoStringNoThrow());
+  double h;
+  if (parameters.validate_number("h", h)) {
+    node->h = h;
   }
 
   std::string dr_var;
@@ -513,7 +510,7 @@ static std::shared_ptr<AbstractNode> builtin_cylinder(const ModuleInstantiation 
   }
 
   if (OpenSCAD::rangeCheck) {
-    if (node->h <= 0 || !std::isfinite(node->h)) {
+    if (node->h <= 0) {
       LOG(message_group::Warning, inst->location(), parameters.documentRoot(), "cylinder(h=%1$s, ...)",
           parameters["h"].toEchoStringNoThrow());
     }

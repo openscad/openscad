@@ -23,60 +23,36 @@
 
 #define F_MINIMUM 0.01
 
-// Upper limit for a finite $fn. Larger values would overflow the segment counts (which are int),
-// and already far exceed anything that can be rendered. Infinite and nan $fn are left alone:
-// getCircularSegmentCount() has no answer for them and callers use their own fallback.
+// Upper limit for $fn. Larger values would overflow the segment counts (which are int), and
+// already far exceed anything that can be rendered.
 static constexpr double FN_MAXIMUM = 1000000.0;
+
+namespace {
+
+// The value of a special variable, or the default if it is undefined or not a finite number
+// (with a warning if 'warn').
+double lookupSpecial(const Parameters& parameters, const std::string& name, double default_value,
+                     bool warn)
+{
+  double value;
+  if (warn) {
+    return parameters.validate_number(name, value) ? value : default_value;
+  }
+  return parameters[name].getFiniteDouble(value) ? value : default_value;
+}
+
+}  // namespace
 
 CurveDiscretizer::CurveDiscretizer(const Parameters& parameters, const Location& loc)
 {
-  fn = parameters["$fn"].toDouble();
-  if (Feature::ExperimentalDiscretizationByError.is_enabled()) {
-    fe = parameters["$fe"].toDouble();
-  } else {
-    fe = 0.0;
-  }
-  fs = parameters["$fs"].toDouble();
-  fa = parameters["$fa"].toDouble();
-
-  if (fn < 0.0) {
-    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fn negative - setting to 0");
-    fn = 0.0;
-  } else if (std::isfinite(fn) && fn > FN_MAXIMUM) {
-    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fn too large - clamping to %1$d",
-        static_cast<int>(FN_MAXIMUM));
-    fn = FN_MAXIMUM;
-  }
-  if (Feature::ExperimentalDiscretizationByError.is_enabled() && !(fe >= 0.0)) {
-    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fe %1$s - setting to 0",
-        std::isnan(fe) ? "is nan" : "negative");
-    fe = 0.0;
-  }
-  if (std::isnan(fs)) {
-    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fs is nan - setting to 2");
-    fs = 2.0;
-  } else if (fs < F_MINIMUM) {
-    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fs too small - clamping to %1$f",
-        F_MINIMUM);
-    fs = F_MINIMUM;
-  }
-  if (std::isnan(fa)) {
-    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fa is nan - setting to 12");
-    fa = 12.0;
-  } else if (fa < F_MINIMUM) {
-    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fa too small - clamping to %1$f",
-        F_MINIMUM);
-    fa = F_MINIMUM;
-  }
-}
-
-CurveDiscretizer::CurveDiscretizer(const Parameters& parameters)
-{
-  fn = parameters["$fn"].toDouble();
-  fe = Feature::ExperimentalDiscretizationByError.is_enabled() ? parameters["$fe"].toDouble() : 0.0;
-  fs = parameters["$fs"].toDouble();
-  fa = parameters["$fa"].toDouble();
-  sanitize();
+  const bool warn = !loc.isNone();
+  fn = lookupSpecial(parameters, "$fn", DEFAULT_FN, warn);
+  fe = Feature::ExperimentalDiscretizationByError.is_enabled()
+         ? lookupSpecial(parameters, "$fe", DEFAULT_FE, warn)
+         : DEFAULT_FE;
+  fs = lookupSpecial(parameters, "$fs", DEFAULT_FS, warn);
+  fa = lookupSpecial(parameters, "$fa", DEFAULT_FA, warn);
+  applyLimits(loc, parameters.documentRoot());
 }
 
 CurveDiscretizer::CurveDiscretizer(double segmentsPerCircle)
@@ -93,26 +69,44 @@ CurveDiscretizer::CurveDiscretizer(double segmentsPerCircle)
 
 CurveDiscretizer::CurveDiscretizer(std::function<std::optional<double>(const char *)> valueLookup)
 {
-  // These defaults were what the Python code was using.
-  // Don't know why it differs from OpenSCAD language.
-  fn = valueLookup("fn").value_or(0.0);
-  fe = valueLookup("fe").value_or(0.0);
-  fa = valueLookup("fa").value_or(12.0);
-  fs = valueLookup("fs").value_or(2.0);
-  sanitize();
+  const auto lookup = [&valueLookup](const char *name, double default_value) {
+    const auto value = valueLookup(name);
+    return value && std::isfinite(*value) ? *value : default_value;
+  };
+  fn = lookup("fn", DEFAULT_FN);
+  fe = lookup("fe", DEFAULT_FE);
+  fa = lookup("fa", DEFAULT_FA);
+  fs = lookup("fs", DEFAULT_FS);
+  applyLimits(Location::NONE, "");
 }
 
-// The same corrections as the constructor with a location, without the warnings.
-void CurveDiscretizer::sanitize()
+// Brings finite values into range, with a warning unless loc is Location::NONE.
+void CurveDiscretizer::applyLimits(const Location& loc, const std::string& documentRoot)
 {
+  const bool warn = !loc.isNone();
   if (fn < 0.0) {
-    fn = 0.0;
-  } else if (std::isfinite(fn) && fn > FN_MAXIMUM) {
-    fn = FN_MAXIMUM;
+    if (warn) LOG(message_group::Warning, loc, documentRoot, "$fn negative - setting to 0");
+    fn = DEFAULT_FN;
+  } else if (fn > FN_MAXIMUM) {
+    if (warn) LOG(message_group::Warning, loc, documentRoot, "$fn too large - setting to 0");
+    fn = DEFAULT_FN;
   }
-  fe = std::isnan(fe) ? 0.0 : std::max(fe, 0.0);
-  fs = std::isnan(fs) ? 2.0 : std::max(fs, F_MINIMUM);
-  fa = std::isnan(fa) ? 12.0 : std::max(fa, F_MINIMUM);
+  if (fe < 0.0) {
+    if (warn) LOG(message_group::Warning, loc, documentRoot, "$fe negative - setting to 0");
+    fe = DEFAULT_FE;
+  }
+  if (fs < F_MINIMUM) {
+    if (warn) {
+      LOG(message_group::Warning, loc, documentRoot, "$fs too small - clamping to %1$f", F_MINIMUM);
+    }
+    fs = F_MINIMUM;
+  }
+  if (fa < F_MINIMUM) {
+    if (warn) {
+      LOG(message_group::Warning, loc, documentRoot, "$fa too small - clamping to %1$f", F_MINIMUM);
+    }
+    fa = F_MINIMUM;
+  }
 }
 
 double segments_given_fa(double r, double fa)

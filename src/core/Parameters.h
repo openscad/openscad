@@ -59,9 +59,9 @@ public:
   bool contains(const std::string& name) const { return bool(lookup(name)); }
   const Value& operator[](const std::string& name) const { return get(name); }
   const Value& operator[](const std::initializer_list<std::string> names) const { return get(names); }
-  bool valid(const std::string& name, Value::Type type);
+  bool valid(const std::string& name, Value::Type type) const;
   bool valid_required(const std::string& name, Value::Type type);
-  bool validate_number(const std::string& name, double& out);
+  bool validate_number(const std::string& name, double& out) const;
   // Warns that the value of the named parameter is out of range and that `used` is used instead.
   void print_range_warning(const std::string& name, const std::string& used);
   template <typename T>
@@ -80,7 +80,7 @@ private:
   Location loc;
   ContextFrame frame;
   ContextFrameHandle handle;
-  bool valid(const std::string& name, const Value& value, Value::Type type);
+  bool valid(const std::string& name, const Value& value, Value::Type type) const;
   std::string caller = "";
 };
 

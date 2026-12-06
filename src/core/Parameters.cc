@@ -105,7 +105,7 @@ const std::string& Parameters::get(const std::string& name, const std::string& d
                                                          : default_value;
 }
 
-bool Parameters::valid(const std::string& name, const Value& value, Value::Type type)
+bool Parameters::valid(const std::string& name, const Value& value, Value::Type type) const
 {
   if (value.type() == type) {
     return true;
@@ -127,7 +127,7 @@ bool Parameters::valid_required(const std::string& name, Value::Type type)
   return valid(name, *value, type);
 }
 
-bool Parameters::valid(const std::string& name, Value::Type type)
+bool Parameters::valid(const std::string& name, Value::Type type) const
 {
   boost::optional<const Value&> value = lookup(name);
   if (!value || value->isUndefined()) {
@@ -137,7 +137,7 @@ bool Parameters::valid(const std::string& name, Value::Type type)
 }
 
 // Handle all general warnings and return true if a valid number is found.
-bool Parameters::validate_number(const std::string& name, double& out)
+bool Parameters::validate_number(const std::string& name, double& out) const
 {
   boost::optional<const Value&> value = lookup(name);
   if (!value || value->isUndefined()) {
@@ -304,18 +304,10 @@ boost::optional<const Value> Parameters::lookupRadius(std::string& found_var,
                                                       const std::string& diameter_var,
                                                       const std::string& radius_var, bool noZero) const
 {
-  const auto& d = get(diameter_var);
-  const auto& r = get(radius_var);
-  for (const auto& [var, value] : {std::pair{&diameter_var, &d}, std::pair{&radius_var, &r}}) {
-    if (value->isDefined() && value->type() != Value::Type::NUMBER) {
-      LOG(message_group::Warning, loc, documentRoot(),
-          "Unable to convert %1$s(..., %2$s=%3$s) parameter to a number", caller, *var,
-          value->toEchoStringNoThrow());
-    }
-  }
-  const auto r_defined = (r.type() == Value::Type::NUMBER);
-  const auto d_defined = (d.type() == Value::Type::NUMBER);
+  double dval;
   double rval;
+  const bool d_defined = validate_number(diameter_var, dval);
+  const bool r_defined = validate_number(radius_var, rval);
 
   if (d_defined) {
     if (r_defined) {
@@ -323,10 +315,9 @@ boost::optional<const Value> Parameters::lookupRadius(std::string& found_var,
           "Ignoring radius argument %1$s as diameter %2$s is defined too.", quoteVar(radius_var),
           quoteVar(diameter_var));
     }
-    rval = d.toDouble() / 2.0;
+    rval = dval / 2;
     found_var = diameter_var;
   } else if (r_defined) {
-    rval = r.toDouble();
     found_var = radius_var;
   } else {
     found_var = "";
@@ -334,12 +325,7 @@ boost::optional<const Value> Parameters::lookupRadius(std::string& found_var,
   }
 
   if (OpenSCAD::rangeCheck) {
-    // This should probably be merged with Parameters::validate_number.
-    if (!std::isfinite(rval)) {
-      LOG(message_group::Warning, loc, documentRoot(),
-          "%1$s(..., %2$s=%3$s) argument cannot be infinite or nan", caller, found_var,
-          get(found_var).toString());
-    } else if (noZero && rval <= 0) {
+    if (noZero && rval <= 0) {
       LOG(message_group::Warning, loc, documentRoot(),
           "%1$s(..., %2$s=%3$s) argument must be greater than zero", caller, found_var,
           get(found_var).toString());

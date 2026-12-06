@@ -21,6 +21,7 @@ static std::shared_ptr<AbstractNode> builtin_roof(const ModuleInstantiation *ins
 {
   Parameters parameters =
     Parameters::parse(std::move(arguments), inst->location(), {"method"}, {"convexity"});
+  parameters.set_caller("roof");
 
   auto node = std::make_shared<RoofNode>(inst, CurveDiscretizer(parameters, inst->location()));
 

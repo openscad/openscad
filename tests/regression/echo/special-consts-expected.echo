@@ -41,6 +41,9 @@ ECHO: "inf / inf  is nan"
 ECHO: "-- comparing nan --"
 ECHO: "nan != nan"
 ECHO: "-- 3d objects --"
+WARNING: sphere(..., r=inf) argument cannot be infinite or nan in file special-consts.scad, line 94
+WARNING: cylinder(..., h=inf) argument cannot be infinite or nan in file special-consts.scad, line 95
+WARNING: cylinder(..., r=-inf) argument cannot be infinite or nan in file special-consts.scad, line 95
 ECHO: "-- for loops --"
 WARNING: Unable to convert [undef:...:undef] to a range in file special-consts.scad, line 102
 WARNING: Bad range parameter in for statement: too many elements (4294967295) in file special-consts.scad, line 106
