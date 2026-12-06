@@ -1006,7 +1006,8 @@ add_cmdline_test(export-binstl-stdout    OPENSCAD SUFFIX stl FILES ${EXPORT_STL_
 
 add_cmdline_test(export-obj              OPENSCAD SUFFIX obj FILES ${EXPORT_OBJ_TEST_FILES})
 
-add_cmdline_test(export-off              OPENSCAD SUFFIX off FILES ${TEST_SCAD_DIR}/obj/obj-export-translated.scad)
+add_cmdline_test(export-off              OPENSCAD SUFFIX off FILES ${TEST_SCAD_DIR}/obj/obj-export-translated.scad
+                                                           ${TEST_SCAD_DIR}/misc/resize-flat-object.scad)
 add_cmdline_test(export-wrl              OPENSCAD SUFFIX wrl FILES ${TEST_SCAD_DIR}/obj/obj-export-translated.scad)
 
 # linear_extrude(segments=...): the exported vertices show how each outline is subdivided.
