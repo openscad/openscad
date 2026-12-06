@@ -683,6 +683,7 @@ list(REMOVE_ITEM ALL_THROWNTOGETHER_FILES
 )
 
 list(APPEND CGALHARDWARNING_FILES
+  ${TEST_SCAD_DIR}/3D/issues/issue5862.scad
   ${TEST_SCAD_DIR}/3D/issues/issue6582.scad
   ${TEST_SCAD_DIR}/3D/misc/minkowski-rotate-extrude-convex.scad
 )
@@ -691,6 +692,7 @@ list(APPEND MANIFOLDHARDWARNING_FILES
   ${TEST_SCAD_DIR}/3D/features/polyhedron-soup.scad
   ${TEST_SCAD_DIR}/3D/features/rotate_extrude-touch-edge.scad
   ${TEST_SCAD_DIR}/3D/features/rotate_extrude-touch-vertex.scad
+  ${TEST_SCAD_DIR}/3D/issues/issue5862.scad
   ${TEST_SCAD_DIR}/3D/issues/issue5741.scad
   ${TEST_SCAD_DIR}/3D/issues/issue5555.scad
   ${TEST_SCAD_DIR}/3D/issues/issue5555b.scad
