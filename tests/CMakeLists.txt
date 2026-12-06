@@ -1128,6 +1128,10 @@ add_cmdline_test(export-pdf-fill SCRIPT ${EXPORT_PNGTEST_PY} SUFFIX png FILES ${
 add_failing_test(stlfailedtest         SUFFIX stl  FILES ${TEST_SCAD_DIR}/misc/empty-union.scad ARGS --retval=1)
 add_failing_test(offfailedtest         SUFFIX off  FILES ${TEST_SCAD_DIR}/misc/empty-union.scad ARGS --retval=1)
 add_failing_test(parsererrors          SUFFIX stl  FILES ${FAILING_FILES} ARGS --retval=1)
+# Invalid option values
+add_failing_test(invalid-camera        SUFFIX echo FILES ${TEST_SCAD_DIR}/3D/features/cube-tests.scad ARGS --retval=1 --camera=0,0,0,a,b,c,10)
+add_failing_test(invalid-imgsize       SUFFIX echo FILES ${TEST_SCAD_DIR}/3D/features/cube-tests.scad ARGS --retval=1 --imgsize=a,b)
+add_failing_test(invalid-flag          SUFFIX echo FILES ${TEST_SCAD_DIR}/3D/features/cube-tests.scad ARGS --retval=1 --check-parameters=maybe)
 # Hardwarning Test
 add_failing_test(hardwarnings          SUFFIX echo FILES ${TEST_SCAD_DIR}/misc/errors-warnings.scad ARGS --retval=1 --hardwarnings)
 add_failing_test(hardwarnings-cgal     SUFFIX stl  FILES ${TEST_SCAD_DIR}/3D/misc/minkowski-quantize-warning.scad ARGS --retval=1 --backend=cgal --hardwarnings)
