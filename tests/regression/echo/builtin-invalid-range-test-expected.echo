@@ -50,9 +50,13 @@ WARNING: circle(..., r=inf) argument cannot be infinite or nan in file builtin-i
 WARNING: Unable to convert points[4] = [0, 0, inf] to a vec3 of numbers in file builtin-invalid-range-test.scad, line 16
 ECHO: "i=test, primitive test"
 WARNING: Unable to convert cube(size=[1, "test", 1], ...) parameter to a number or a vec3 of numbers in file builtin-invalid-range-test.scad, line 8
+WARNING: Unable to convert sphere(..., r="test") parameter to a number in file builtin-invalid-range-test.scad, line 9
+WARNING: Unable to convert cylinder(h="test", ...) parameter to a number in file builtin-invalid-range-test.scad, line 10
+WARNING: Unable to convert cylinder(..., r="test") parameter to a number in file builtin-invalid-range-test.scad, line 11
 WARNING: Unable to convert square(size="test", ...) parameter to a number or a vec2 of numbers in file builtin-invalid-range-test.scad, line 12
 WARNING: Unable to convert square(size=[1, "test"], ...) parameter to a number or a vec2 of numbers in file builtin-invalid-range-test.scad, line 13
 WARNING: Unable to convert square(size=["test", 1], ...) parameter to a number or a vec2 of numbers in file builtin-invalid-range-test.scad, line 14
+WARNING: Unable to convert circle(..., r="test") parameter to a number in file builtin-invalid-range-test.scad, line 15
 WARNING: Unable to convert points[4] = [0, 0, "test"] to a vec3 of numbers in file builtin-invalid-range-test.scad, line 16
 ECHO: "Transformations"
 ECHO: "i=1, transformation test"
@@ -84,4 +88,3 @@ ECHO: "cylinder with both r/d and r1/r2/d1/d2 specified"
 WARNING: Cylinder arguments ambiguous: both "r" and "r1" specified in file builtin-invalid-range-test.scad, line 43
 WARNING: Cylinder arguments ambiguous: both "r" and "r2" specified in file builtin-invalid-range-test.scad, line 44
 WARNING: Cylinder arguments ambiguous: both "d" and "d1" specified in file builtin-invalid-range-test.scad, line 45
-

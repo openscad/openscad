@@ -94,6 +94,7 @@ public:
 
 private:
   CurveDiscretizer(double fn, double fs, double fa) : fn(fn), fs(fs), fa(fa) {}
+  void sanitize();
 
 protected:
   friend class RoofDiscretizer;

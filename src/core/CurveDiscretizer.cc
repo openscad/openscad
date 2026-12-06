@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <functional>
+#include <limits>
 #include <optional>
 #include <ostream>
 #include <queue>
@@ -22,6 +23,11 @@
 
 #define F_MINIMUM 0.01
 
+// Upper limit for a finite $fn. Larger values would overflow the segment counts (which are int),
+// and already far exceed anything that can be rendered. Infinite and nan $fn are left alone:
+// getCircularSegmentCount() has no answer for them and callers use their own fallback.
+static constexpr double FN_MAXIMUM = 1000000.0;
+
 CurveDiscretizer::CurveDiscretizer(const Parameters& parameters, const Location& loc)
 {
   fn = parameters["$fn"].toDouble();
@@ -36,17 +42,28 @@ CurveDiscretizer::CurveDiscretizer(const Parameters& parameters, const Location&
   if (fn < 0.0) {
     LOG(message_group::Warning, loc, parameters.documentRoot(), "$fn negative - setting to 0");
     fn = 0.0;
+  } else if (std::isfinite(fn) && fn > FN_MAXIMUM) {
+    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fn too large - clamping to %1$d",
+        static_cast<int>(FN_MAXIMUM));
+    fn = FN_MAXIMUM;
   }
-  if (Feature::ExperimentalDiscretizationByError.is_enabled() && fe < 0.0) {
-    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fe negative - setting to 0");
+  if (Feature::ExperimentalDiscretizationByError.is_enabled() && !(fe >= 0.0)) {
+    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fe %1$s - setting to 0",
+        std::isnan(fe) ? "is nan" : "negative");
     fe = 0.0;
   }
-  if (fs < F_MINIMUM) {
+  if (std::isnan(fs)) {
+    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fs is nan - setting to 2");
+    fs = 2.0;
+  } else if (fs < F_MINIMUM) {
     LOG(message_group::Warning, loc, parameters.documentRoot(), "$fs too small - clamping to %1$f",
         F_MINIMUM);
     fs = F_MINIMUM;
   }
-  if (fa < F_MINIMUM) {
+  if (std::isnan(fa)) {
+    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fa is nan - setting to 12");
+    fa = 12.0;
+  } else if (fa < F_MINIMUM) {
     LOG(message_group::Warning, loc, parameters.documentRoot(), "$fa too small - clamping to %1$f",
         F_MINIMUM);
     fa = F_MINIMUM;
@@ -55,12 +72,11 @@ CurveDiscretizer::CurveDiscretizer(const Parameters& parameters, const Location&
 
 CurveDiscretizer::CurveDiscretizer(const Parameters& parameters)
 {
-  fn = std::max(parameters["$fn"].toDouble(), 0.0);
-  fe = Feature::ExperimentalDiscretizationByError.is_enabled()
-         ? std::max(parameters["$fe"].toDouble(), 0.0)
-         : 0.0;
-  fs = std::max(parameters["$fs"].toDouble(), F_MINIMUM);
-  fa = std::max(parameters["$fa"].toDouble(), F_MINIMUM);
+  fn = parameters["$fn"].toDouble();
+  fe = Feature::ExperimentalDiscretizationByError.is_enabled() ? parameters["$fe"].toDouble() : 0.0;
+  fs = parameters["$fs"].toDouble();
+  fa = parameters["$fa"].toDouble();
+  sanitize();
 }
 
 CurveDiscretizer::CurveDiscretizer(double segmentsPerCircle)
@@ -79,10 +95,24 @@ CurveDiscretizer::CurveDiscretizer(std::function<std::optional<double>(const cha
 {
   // These defaults were what the Python code was using.
   // Don't know why it differs from OpenSCAD language.
-  fn = std::max(valueLookup("fn").value_or(0.0), 0.0);
-  fe = std::max(valueLookup("fe").value_or(0.0), 0.0);
-  fa = std::max(valueLookup("fa").value_or(12.0), F_MINIMUM);
-  fs = std::max(valueLookup("fs").value_or(2.0), F_MINIMUM);
+  fn = valueLookup("fn").value_or(0.0);
+  fe = valueLookup("fe").value_or(0.0);
+  fa = valueLookup("fa").value_or(12.0);
+  fs = valueLookup("fs").value_or(2.0);
+  sanitize();
+}
+
+// The same corrections as the constructor with a location, without the warnings.
+void CurveDiscretizer::sanitize()
+{
+  if (fn < 0.0) {
+    fn = 0.0;
+  } else if (std::isfinite(fn) && fn > FN_MAXIMUM) {
+    fn = FN_MAXIMUM;
+  }
+  fe = std::isnan(fe) ? 0.0 : std::max(fe, 0.0);
+  fs = std::isnan(fs) ? 2.0 : std::max(fs, F_MINIMUM);
+  fa = std::isnan(fa) ? 12.0 : std::max(fa, F_MINIMUM);
 }
 
 double segments_given_fa(double r, double fa)
@@ -152,7 +182,9 @@ std::optional<int> CurveDiscretizer::getCircularSegmentCount(double r, double an
     }
     result *= std::fabs(angle_degrees) / 360.0;
   }
-  return std::max(1, static_cast<int>(std::ceil(result)));
+  // Keep the cast below in range, whatever the angle.
+  result = std::min(std::ceil(result), static_cast<double>(std::numeric_limits<int>::max()));
+  return std::max(1, static_cast<int>(result));
 }
 
 /*

@@ -483,6 +483,10 @@ static std::shared_ptr<AbstractNode> builtin_cylinder(const ModuleInstantiation 
 
   if (parameters["h"].type() == Value::Type::NUMBER) {
     node->h = parameters["h"].toDouble();
+  } else if (parameters["h"].isDefined()) {
+    LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
+        "Unable to convert cylinder(h=%1$s, ...) parameter to a number",
+        parameters["h"].toEchoStringNoThrow());
   }
 
   std::string dr_var;

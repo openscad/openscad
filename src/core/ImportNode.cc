@@ -137,13 +137,10 @@ static std::shared_ptr<AbstractNode> do_import(const ModuleInstantiation *inst, 
   const auto& dpi = parameters["dpi"];
   if (dpi.type() == Value::Type::NUMBER) {
     double val = dpi.toDouble();
-    if (val < 0.001) {
-      std::string filePath =
-        fs_uncomplete(inst->location().filePath(), parameters.documentRoot()).generic_string();
-      LOG(message_group::Warning,
-          "Invalid dpi value giving, using default of %1$f dpi. Value must be positive and >= 0.001, "
-          "file %2$s, import() at line %3$d",
-          origin.toEchoStringNoThrow(), filePath, filePath, inst->location().firstLine());
+    if (!std::isfinite(val) || val < 0.001) {
+      LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
+          "Invalid import(..., dpi=%1$s) value, using the default of %2$g dpi. Value must be >= 0.001",
+          dpi.toEchoStringNoThrow(), ImportNode::SVG_DEFAULT_DPI);
     } else {
       node->dpi = val;
     }

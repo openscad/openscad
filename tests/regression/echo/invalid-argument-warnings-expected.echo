@@ -1,0 +1,11 @@
+WARNING: $fn too large - clamping to 1000000 in file invalid-argument-warnings.scad, line 2
+ECHO: 1e+6
+WARNING: $fa is nan - setting to 12 in file invalid-argument-warnings.scad, line 3
+ECHO: 30
+WARNING: $fs is nan - setting to 2 in file invalid-argument-warnings.scad, line 4
+ECHO: 30
+WARNING: Unable to convert cylinder(h="a", ...) parameter to a number in file invalid-argument-warnings.scad, line 7
+WARNING: Unable to convert cylinder(..., r1=[1]) parameter to a number in file invalid-argument-warnings.scad, line 8
+WARNING: Unable to convert sphere(..., r="a") parameter to a number in file invalid-argument-warnings.scad, line 9
+WARNING: Unable to convert circle(..., d="x") parameter to a number in file invalid-argument-warnings.scad, line 10
+WARNING: Invalid import(..., dpi=0) value, using the default of 72 dpi. Value must be >= 0.001 in file invalid-argument-warnings.scad, line 13

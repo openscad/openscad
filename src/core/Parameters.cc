@@ -306,6 +306,13 @@ boost::optional<const Value> Parameters::lookupRadius(std::string& found_var,
 {
   const auto& d = get(diameter_var);
   const auto& r = get(radius_var);
+  for (const auto& [var, value] : {std::pair{&diameter_var, &d}, std::pair{&radius_var, &r}}) {
+    if (value->isDefined() && value->type() != Value::Type::NUMBER) {
+      LOG(message_group::Warning, loc, documentRoot(),
+          "Unable to convert %1$s(..., %2$s=%3$s) parameter to a number", caller, *var,
+          value->toEchoStringNoThrow());
+    }
+  }
   const auto r_defined = (r.type() == Value::Type::NUMBER);
   const auto d_defined = (d.type() == Value::Type::NUMBER);
   double rval;
