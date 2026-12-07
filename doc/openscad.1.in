@@ -70,10 +70,10 @@ strings, care has to be taken that the shell does not consume quotation marks.
 More than one \fB-D\fP option can be given.
 .TP
 .B \-p [ \-\-p ] arg
-Customizer parameter file.
+Customizer parameter file. Use together with \fB\-P\fP.
 .TP
 .B \-P [ \-\-P ] arg
-Customizer parameter set.
+Customizer parameter set, from the file given with \fB\-p\fP.
 .TP
 .B \-h [ \-\-help ]
 Print basic program usage.
@@ -84,8 +84,11 @@ Print list of export parameters and values that can be set via -O
 .B \-v [ \-\-version ]
 Print version.
 .TP
-.B \-\-render
+.B \-\-render[=force]
 If exporting an image, render the model fully. (Default is preview)
+With \fB=force\fP, a 3D result is always converted to the geometry of the
+current backend, also when exporting to a mesh file. This checks that the
+mesh is a valid closed solid.
 .TP
 .B \-\-backend=\fIbackend
 Select the 3D geometry backend: \fBManifold\fP (the default) or \fBCGAL\fP.
