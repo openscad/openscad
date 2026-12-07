@@ -281,7 +281,7 @@ bool append_polyset(const std::shared_ptr<const PolySet>& ps, ExportContext& ctx
     lib3mf_defaultpropertyhandler_setbasematerial(defaultpropertyhandler, ctx.basematerialid,
                                                   ctx.defaultColorId);
   } else if (ctx.usecolors) {
-    uint8_t r, g, b, a;
+    uint8_t r = 0, g = 0, b = 0, a = 0;
     if (!ctx.defaultColor.getRgba(r, g, b, a)) {
       LOG(message_group::Warning, "Invalid color in 3MF export");
     }

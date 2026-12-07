@@ -82,7 +82,7 @@ void export_wrl(const std::shared_ptr<const Geometry>& geom, std::ostream& outpu
     output << "color Color { color [\n";
     for (size_t i = 0; i < ps->colors.size(); ++i) {
       auto color = ps->colors[i];
-      float r, g, b, a;
+      float r = 0.976471f, g = 0.843137f, b = 0.172549f, a = 1.0f;
       if (!color.getRgba(r, g, b, a)) {
         LOG(message_group::Warning, "Invalid color in WRL export");
       }

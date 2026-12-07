@@ -76,6 +76,19 @@ void export_3mf_error(std::string msg)
   LOG(message_group::Export_Error, std::move(msg));
 }
 
+Lib3MF::sColor to_lib3mf_color(const Color4f& col)
+{
+  Lib3MF::sColor result{};
+  if (!col.getRgba(result.m_Red, result.m_Green, result.m_Blue, result.m_Alpha)) {
+    LOG(message_group::Warning, "Invalid color in 3MF export");
+    result.m_Red = 0;
+    result.m_Green = 0;
+    result.m_Blue = 0;
+    result.m_Alpha = 0;
+  }
+  return result;
+}
+
 int count_mesh_objects(const Lib3MF::PModel& model)
 {
   const auto mesh_object_it = model->GetMeshObjects();
@@ -105,11 +118,7 @@ void handle_triangle_color(const std::shared_ptr<const PolySet>& ps, ExportConte
 
   Lib3MF_uint32 col_idx = 0;
   if (col_it == ctx.materialColors.end()) {
-    Lib3MF::sColor materialcolor;
-    if (!col.getRgba(materialcolor.m_Red, materialcolor.m_Green, materialcolor.m_Blue,
-                     materialcolor.m_Alpha)) {
-      LOG(message_group::Warning, "Invalid color in 3MF export");
-    }
+    const Lib3MF::sColor materialcolor = to_lib3mf_color(col);
     if (ctx.basematerialgroup) {
       col_idx = ctx.basematerialgroup->AddMaterial(
         "Color " + std::to_string(ctx.basematerialgroup->GetCount()), materialcolor);
@@ -341,20 +350,13 @@ void export_3mf(const std::shared_ptr<const Geometry>& geom, std::ostream& outpu
     }
     if (options3mf->materialType == Export3mfMaterialType::basematerial) {
       basematerialgroup = model->AddBaseMaterialGroup();
-      Lib3MF::sColor materialcolor;
-      if (!color.getRgba(materialcolor.m_Red, materialcolor.m_Green, materialcolor.m_Blue,
-                         materialcolor.m_Alpha)) {
-        LOG(message_group::Warning, "Invalid color in 3MF export");
-      }
+      Lib3MF::sColor materialcolor = to_lib3mf_color(color);
       materialcolor.m_Alpha = 0xff;
       defaultColorId = basematerialgroup->AddMaterial("Default", materialcolor);
       materialColors.insert(std::pair(color, defaultColorId));
     } else if (options3mf->materialType == Export3mfMaterialType::color) {
       colorgroup = model->AddColorGroup();
-      Lib3MF::sColor groupcolor;
-      if (!color.getRgba(groupcolor.m_Red, groupcolor.m_Green, groupcolor.m_Blue, groupcolor.m_Alpha)) {
-        LOG(message_group::Warning, "Invalid color in 3MF export");
-      }
+      const Lib3MF::sColor groupcolor = to_lib3mf_color(color);
       colorgroup->AddColor(groupcolor);
     }
   }

@@ -10,6 +10,7 @@
 
 #include "geometry/PolySet.h"
 #include "geometry/Polygon2d.h"
+#include "geometry/linalg.h"
 #include "utils/scope_guard.hpp"
 
 namespace {
@@ -24,6 +25,14 @@ std::string export_to_string(const std::shared_ptr<const Geometry>& geom, FileFo
   std::ostringstream output;  // starts with the global locale, which exportFile() must override
   exportFile(geom, output, ExportInfo{.format = format, .info = fileformat::info(format)});
   return output.str();
+}
+
+std::shared_ptr<PolySet> make_tetrahedron()
+{
+  auto tetrahedron = std::make_shared<PolySet>(3);
+  tetrahedron->vertices = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+  tetrahedron->indices = {{0, 2, 1}, {0, 1, 3}, {1, 2, 3}, {0, 3, 2}};
+  return tetrahedron;
 }
 
 }  // namespace
@@ -86,9 +95,7 @@ TEST_CASE("Write errors during export are reported instead of aborting", "[io][e
     CHECK_FALSE(exportFileByName(shape, "/dev/full", info));
   }
 
-  auto tetrahedron = std::make_shared<PolySet>(3);
-  tetrahedron->vertices = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
-  tetrahedron->indices = {{0, 2, 1}, {0, 1, 3}, {1, 2, 3}, {0, 3, 2}};
+  auto tetrahedron = make_tetrahedron();
   std::vector<FileFormat> formats3d = {FileFormat::OFF, FileFormat::ASCII_STL, FileFormat::BINARY_STL};
 #ifdef ENABLE_LIB3MF
   formats3d.push_back(FileFormat::_3MF);
@@ -109,4 +116,17 @@ TEST_CASE("DXF export writes the extents of geometry at negative coordinates", "
   const std::string dxf = export_to_string(shape, FileFormat::DXF);
   CHECK(dxf.find("$EXTMIN\n 10\n-100\n 20\n-50\n") != std::string::npos);
   CHECK(dxf.find("$EXTMAX\n 10\n-90\n 20\n-40\n") != std::string::npos);
+}
+
+TEST_CASE("OFF and WRL exports handle invalid colors deterministically", "[io][export]")
+{
+  auto invalid = make_tetrahedron();
+  invalid->setColor(Color4f(-1.0f, -1.0f, -1.0f, 1.0f));
+
+  const auto plain = make_tetrahedron();
+  CHECK(export_to_string(invalid, FileFormat::OFF) == export_to_string(plain, FileFormat::OFF));
+
+  auto defaultColored = make_tetrahedron();
+  defaultColored->setColor(Color4f(0.976471f, 0.843137f, 0.172549f, 1.0f));
+  CHECK(export_to_string(invalid, FileFormat::WRL) == export_to_string(defaultColored, FileFormat::WRL));
 }

@@ -65,12 +65,13 @@ void export_off(const std::shared_ptr<const Geometry>& geom, std::ostream& outpu
       if (color_index >= 0) {
         auto color = ps->colors[color_index];
         int r, g, b, a;
-        if (!color.getRgba(r, g, b, a)) {
+        if (color.getRgba(r, g, b, a)) {
+          output << " " << r << " " << g << " " << b;
+          // Alpha channel is read by apps like MeshLab.
+          if (a != 255) output << " " << a;
+        } else {
           LOG(message_group::Warning, "Invalid color in OFF export");
         }
-        output << " " << r << " " << g << " " << b;
-        // Alpha channel is read by apps like MeshLab.
-        if (a != 255) output << " " << a;
       }
     }
     output << "\n";
