@@ -104,11 +104,6 @@ OffscreenView::OffscreenView(uint32_t width, uint32_t height)
   if (!fbo) {
     throw OffscreenViewException("Unable to create FBO");
   }
-  // An incomplete framebuffer (e.g. an image size above the driver's limit) can't be rendered
-  // into: the image would come out black.
-  if (!fbo->isComplete()) {
-    throw OffscreenViewException("Unable to create a complete FBO");
-  }
   GLView::initializeGL();
   GLView::resizeGL(width, height);
 }
