@@ -60,45 +60,34 @@ static ch::system_clock::time_point logtime;
 // http://www.linux-usb.org/usb.ids
 // http://www.3dconnexion.eu/nc/service/faq/show_faq/7ece50ed-0b39-b57e-d3b2-4afd9420604e.html
 static const std::vector<struct device_id> device_ids = {
-  {0x046d, 0xc603, nullptr, &HidApiInputDriver::hidapi_sm_decode,
-   "3Dconnexion Spacemouse Plus XT"},
-  {0x046d, 0xc605, nullptr, &HidApiInputDriver::hidapi_sm_decode,
-   "3Dconnexion CADman"},
-  {0x046d, 0xc606, nullptr, &HidApiInputDriver::hidapi_sm_decode,
-   "3Dconnexion Spacemouse Classic"},
-  {0x046d, 0xc621, nullptr, &HidApiInputDriver::hidapi_sm_decode,
-   "3Dconnexion Spaceball 5000"},
+  {0x046d, 0xc603, nullptr, &HidApiInputDriver::hidapi_sm_decode, "3Dconnexion Spacemouse Plus XT"},
+  {0x046d, 0xc605, nullptr, &HidApiInputDriver::hidapi_sm_decode, "3Dconnexion CADman"},
+  {0x046d, 0xc606, nullptr, &HidApiInputDriver::hidapi_sm_decode, "3Dconnexion Spacemouse Classic"},
+  {0x046d, 0xc621, nullptr, &HidApiInputDriver::hidapi_sm_decode, "3Dconnexion Spaceball 5000"},
   {0x046d, 0xc623, nullptr, &HidApiInputDriver::hidapi_sm_decode,
    "3Dconnexion Space Traveller 3D Mouse"},
-  {0x046d, 0xc625, nullptr, &HidApiInputDriver::hidapi_sm_decode,
-   "3Dconnexion Space Pilot 3D Mouse"},
+  {0x046d, 0xc625, nullptr, &HidApiInputDriver::hidapi_sm_decode, "3Dconnexion Space Pilot 3D Mouse"},
   {0x046d, 0xc626, nullptr, &HidApiInputDriver::hidapi_sm_decode,
    "3Dconnexion Space Navigator 3D Mouse"},
-  {0x046d, 0xc627, nullptr, &HidApiInputDriver::hidapi_sm_decode,
-   "3Dconnexion Space Explorer 3D Mouse"},
+  {0x046d, 0xc627, nullptr, &HidApiInputDriver::hidapi_sm_decode, "3Dconnexion Space Explorer 3D Mouse"},
   {0x046d, 0xc628, nullptr, &HidApiInputDriver::hidapi_sm_decode,
    "3Dconnexion Space Navigator for Notebooks"},
-  {0x046d, 0xc629, nullptr, &HidApiInputDriver::hidapi_sm_decode,
-   "3Dconnexion SpacePilot Pro 3D Mouse"},
-  {0x046d, 0xc62b, nullptr, &HidApiInputDriver::hidapi_sm_decode,
-   "3Dconnexion Space Mouse Pro"},
+  {0x046d, 0xc629, nullptr, &HidApiInputDriver::hidapi_sm_decode, "3Dconnexion SpacePilot Pro 3D Mouse"},
+  {0x046d, 0xc62b, nullptr, &HidApiInputDriver::hidapi_sm_decode, "3Dconnexion Space Mouse Pro"},
   {0x256f, 0xc62e, nullptr, &HidApiInputDriver::hidapi_sm_decode,
    "3Dconnexion Space Mouse Wireless (cabled)"},
-  {0x256f, 0xc62f, nullptr, &HidApiInputDriver::hidapi_sm_decode,
-   "3Dconnexion Space Mouse Wireless"},
+  {0x256f, 0xc62f, nullptr, &HidApiInputDriver::hidapi_sm_decode, "3Dconnexion Space Mouse Wireless"},
   {0x256f, 0xc631, nullptr, &HidApiInputDriver::hidapi_sm_decode,
    "3Dconnexion Space Mouse Pro Wireless (cabled)"},
   {0x256f, 0xc632, nullptr, &HidApiInputDriver::hidapi_sm_decode,
    "3Dconnexion Space Mouse Pro Wireless"},
-//  {0x256f, 0xc635, nullptr, &HidApiInputDriver::hidapi_sm_decode,
-//   "3Dconnexion Space Mouse Compact"},
+  //  {0x256f, 0xc635, nullptr, &HidApiInputDriver::hidapi_sm_decode,
+  //   "3Dconnexion Space Mouse Compact"},
   {0x256f, 0xc635, &HidApiInputDriver::hidapi_generic_init, &HidApiInputDriver::hidapi_generic_decode,
    "3Dconnexion Space Mouse Compact"},
-  {0x256f, 0xc63a, nullptr, &HidApiInputDriver::hidapi_sm_decode,
-   "3Dconnexion Space Mouse Wireless BT"},
+  {0x256f, 0xc63a, nullptr, &HidApiInputDriver::hidapi_sm_decode, "3Dconnexion Space Mouse Wireless BT"},
   // This is reported to be used with a 3Dconnexion Space Mouse Wireless 256f:c62e
-  {0x256f, 0xc652, nullptr, &HidApiInputDriver::hidapi_sm_decode,
-   "3Dconnexion Universal Receiver"},
+  {0x256f, 0xc652, nullptr, &HidApiInputDriver::hidapi_sm_decode, "3Dconnexion Universal Receiver"},
   {0x046d, 0xc21d, &HidApiInputDriver::hidapi_generic_init, &HidApiInputDriver::hidapi_generic_decode,
    "Logitech Gamepad F310"},
   {0x046d, 0xc339, &HidApiInputDriver::hidapi_generic_init, &HidApiInputDriver::hidapi_generic_decode,
@@ -112,6 +101,7 @@ struct descriptorPatch {
   const std::string fixed;
 };
 
+// clang-format off
 #define PAGE(n)           "05" #n
 #define USAGE(n)          "09" #n
 #define COLL(n)           "a1" #n
@@ -179,6 +169,7 @@ static const std::vector<struct descriptorPatch> patches = {
     ENDCOLL(),
   }
 };
+// clang-format on
 
 #define HIDAPI_LOG(f) hidapi_log(boost::format(f))
 // NOLINTNEXTLINE(*macro-parentheses)
@@ -228,8 +219,7 @@ static std::string to_string(const wchar_t *wstr)
 static const device_id *match_device(const struct hid_device_info *info)
 {
   for (const struct device_id& id : device_ids) {
-    if ((id.vendor_id == info->vendor_id) &&
-        (id.product_id == info->product_id)) {
+    if ((id.vendor_id == info->vendor_id) && (id.product_id == info->product_id)) {
       return &id;
     }
   }
@@ -387,7 +377,6 @@ bool HidApiInputDriver::open()
 
   std::tie(this->hid_dev, this->dev) = enumerate();
   if (this->dev) {
-
     if (this->dev->init) {
       (this->*(dev->init))();
     }
@@ -423,8 +412,7 @@ std::string HidApiInputDriver::get_info() const
   if (isOpen()) {
     s += "open ";
     if (dev) {
-      s += (boost::format("Vendor ID: %04x Product ID: %04x") % dev->vendor_id % dev->product_id)
-        .str();
+      s += (boost::format("Vendor ID: %04x Product ID: %04x") % dev->vendor_id % dev->product_id).str();
     }
   } else {
     s += "not open";
@@ -437,7 +425,8 @@ void HidApiInputDriver::hidapi_generic_init()
   generic_loadDescriptor();
 }
 
-class HidGlobal {
+class HidGlobal
+{
 public:
   int usagePage{-1};
   int id{0};
@@ -457,34 +446,39 @@ public:
   } report;
 };
 
-class HidLocal {
+class HidLocal
+{
 public:
- std::vector<int> usages;
- int usageMinimum{-1};
- int usageMaximum{-1};
+  std::vector<int> usages;
+  int usageMinimum{-1};
+  int usageMaximum{-1};
 };
 
-class UsageInfo {
+class UsageInfo
+{
 public:
   virtual void decode(HidApiInputDriver *haid, const uint8_t *report, size_t size);
+
 protected:
-  UsageInfo(int offsetBits, const HidGlobal& global) :
-    offsetBits(offsetBits), nbits(global.report.size) {};
+  UsageInfo(int offsetBits, const HidGlobal& global)
+    : offsetBits(offsetBits), nbits(global.report.size) {};
   int offsetBits;
   int nbits;
 };
 
 class UsageInfoHat;
 
-class UsageInfoButton : public UsageInfo {
+class UsageInfoButton : public UsageInfo
+{
 public:
-  UsageInfoButton(int offsetBits, const HidGlobal& global) : UsageInfo(offsetBits, global) {
+  UsageInfoButton(int offsetBits, const HidGlobal& global) : UsageInfo(offsetBits, global)
+  {
     index = indexesUsed++;
-    HIDAPI_LOGP("      0x%04x+%d/%d: button %d", (offsetBits/8) % (offsetBits & 0x07) % nbits % index);
+    HIDAPI_LOGP("      0x%04x+%d/%d: button %d", (offsetBits / 8) % (offsetBits & 0x07) % nbits % index);
   };
   void decode(HidApiInputDriver *haid, const uint8_t *report, size_t size) override
   {
-    bool newState = (report[offsetBits/8] & (1 << (offsetBits & 0x07))) != 0;
+    bool newState = (report[offsetBits / 8] & (1 << (offsetBits & 0x07))) != 0;
     if (newState != oldState) {
       HIDAPI_LOGP("button %d %s", index % (newState ? "pressed" : "released"));
       InputEvent *event = new InputEventButtonChanged(index, newState);
@@ -508,7 +502,7 @@ int UsageInfoButton::indexesUsed = 0;
 static int getBits(const uint8_t *buf, int index, int n)
 {
   int val;
-  int firstByteIndex = index/8;
+  int firstByteIndex = index / 8;
   int firstByteBits = 8 - (index & 0x07);
   if (firstByteBits >= n) {
     return (buf[firstByteIndex] >> (index & 0x07)) & ((1 << n) - 1);
@@ -519,26 +513,28 @@ static int getBits(const uint8_t *buf, int index, int n)
   int bitsSoFar = firstByteBits;
 
   while (n >= 8) {
-    val |= buf[index/8] << bitsSoFar;
+    val |= buf[index / 8] << bitsSoFar;
     index += 8;
     n -= 8;
     bitsSoFar += 8;
   }
 
   if (n > 0) {
-    val |= (buf[index/8] & ((1 << n) - 1)) << bitsSoFar;
+    val |= (buf[index / 8] & ((1 << n) - 1)) << bitsSoFar;
   }
 
   return val;
 }
 
-class UsageInfoLinear : public UsageInfo {
+class UsageInfoLinear : public UsageInfo
+{
 public:
-  UsageInfoLinear(int offsetBits, const HidGlobal& global) : UsageInfo(offsetBits, global) {
+  UsageInfoLinear(int offsetBits, const HidGlobal& global) : UsageInfo(offsetBits, global)
+  {
     signExtend = (global.logical.minimum < 0);
     // Work around a bug in some descriptors.  See the comments for Logical Maximum in the parser.
-    int maximum = global.logical.smaximum >= global.logical.minimum
-      ? global.logical.smaximum : global.logical.umaximum;
+    int maximum = global.logical.smaximum >= global.logical.minimum ? global.logical.smaximum
+                                                                    : global.logical.umaximum;
 
     // The mapping here is arguably not right.  OpenSCAD wants an axis to run from -1 to +1,
     // but for HID there can be arbitrary limits and they can be asymmetrical - it could run
@@ -550,13 +546,13 @@ public:
 
     index = indexesUsed++;
     HIDAPI_LOGP("      0x%04x+%d/%d: linear %d %d:%d scale=%g",
-                (offsetBits/8) % (offsetBits & 0x07) % nbits % index % minimum % maximum % scale);
+                (offsetBits / 8) % (offsetBits & 0x07) % nbits % index % minimum % maximum % scale);
   };
   void decode(HidApiInputDriver *haid, const uint8_t *report, size_t size) override
   {
     int newVal = getBits(report, offsetBits, nbits);
     // Sign extend if appropriate.
-    if (signExtend && newVal >> (nbits-1)) {
+    if (signExtend && newVal >> (nbits - 1)) {
       newVal |= -1 << nbits;
     }
     if (newVal != oldVal) {
@@ -595,9 +591,11 @@ int UsageInfoLinear::indexesUsed = 0;
 //
 // Answer:  All of the above!  Well, except for 4.  Report events for 8+4 buttons plus a joystick.
 // You can map whichever one(s) you want.
-class UsageInfoHat : public UsageInfo {
+class UsageInfoHat : public UsageInfo
+{
 public:
-  UsageInfoHat(int offsetBits, const HidGlobal& global) : UsageInfo(offsetBits, global) {
+  UsageInfoHat(int offsetBits, const HidGlobal& global) : UsageInfo(offsetBits, global)
+  {
     indexButton8 = UsageInfoButton::indexesUsed;
     UsageInfoButton::indexesUsed += 8;
 
@@ -608,20 +606,15 @@ public:
     UsageInfoLinear::indexesUsed += 2;
 
     HIDAPI_LOGP("      0x%04x+%d/%d: hat B%d-%d, B%d-%d, L%d",
-      (offsetBits/8)
-      % (offsetBits & 0x07)
-      % nbits % indexButton8
-      % (indexButton8 + 7)
-      % indexButton4
-      % (indexButton4 + 3)
-      % indexLinear);
+                (offsetBits / 8) % (offsetBits & 0x07) % nbits % indexButton8 % (indexButton8 + 7) %
+                  indexButton4 % (indexButton4 + 3) % indexLinear);
   }
   void decode(HidApiInputDriver *haid, const uint8_t *report, size_t size) override
   {
     int newVal = getBits(report, offsetBits, nbits);
     if (newVal != oldVal) {
       // First, release and then press the appropriate 8-way buttons.
-      if (oldVal != 0)  {
+      if (oldVal != 0) {
         HIDAPI_LOGP("hat: button8 %d released", oldVal);
         InputEvent *releaseButton8 = new InputEventButtonChanged(indexButton8 + oldVal - 1, false);
         InputDriverManager::instance()->sendEvent(releaseButton8);
@@ -633,12 +626,12 @@ public:
       }
 
       // Next, change the states of the appropriate 4-way buttons.
-      const uint8_t buttons4[] = { 0x00, 0x01, 0x03, 0x02, 0x06, 0x04, 0x0c, 0x08, 0x09 };
+      const uint8_t buttons4[] = {0x00, 0x01, 0x03, 0x02, 0x06, 0x04, 0x0c, 0x08, 0x09};
       uint8_t oldButton4 = buttons4[oldVal];
       uint8_t newButton4 = buttons4[newVal];
       for (int i = 0; i < 4; i++) {
         if ((oldButton4 ^ newButton4) & (1 << i)) {
-          bool newState = ((newButton4 & (1 <<i)) != 0);
+          bool newState = ((newButton4 & (1 << i)) != 0);
           HIDAPI_LOGP("hat: button4 %d %s", i % (newState ? "pressed" : "released"));
           InputEvent *button4Event = new InputEventButtonChanged(indexButton4 + i, newState);
           InputDriverManager::instance()->sendEvent(button4Event);
@@ -648,6 +641,7 @@ public:
       // Finally, report as a joystick.
       double x = 0.0;
       double y = 0.0;
+      // clang-format off
       switch(newVal) {
       case 0: break;
       case 1: x = 0.0; y = 1.0; break;
@@ -659,6 +653,7 @@ public:
       case 7: x = -1.0; y = 0.0; break;
       case 8: x = -1.0; y = 1.0; break;
       }
+      // clang-format on
       HIDAPI_LOGP("hat: joystick %g, %g", x % y);
       InputDriverManager::instance()->sendEvent(new InputEventAxisChanged(indexLinear + 0, x));
       InputDriverManager::instance()->sendEvent(new InputEventAxisChanged(indexLinear + 1, y));
@@ -666,6 +661,7 @@ public:
       oldVal = newVal;
     }
   };
+
 private:
   int indexButton8;
   int indexButton4;
@@ -673,6 +669,7 @@ private:
   int oldVal{0};
 };
 
+// clang-format off
 enum {
   UP_DESKTOP = 0x01,
   // ...
@@ -692,9 +689,10 @@ enum {
   UP_DESKTOP_DPAD_RIGHT = 0x92,
   UP_DESKTOP_DPAD_LEFT  = 0x93,
 };
+// clang-format on
 
 static std::shared_ptr<UsageInfo> usageInfoFactory(int page, int usage, int offsetBits,
-  const HidGlobal& global)
+                                                   const HidGlobal& global)
 {
   enum {
     UNKNOWN,
@@ -703,6 +701,7 @@ static std::shared_ptr<UsageInfo> usageInfoFactory(int page, int usage, int offs
     HAT,
   } type = UNKNOWN;
 
+  // clang-format off
   switch (page) {
   case UP_DESKTOP:
     switch (usage) {
@@ -733,31 +732,21 @@ static std::shared_ptr<UsageInfo> usageInfoFactory(int page, int usage, int offs
     type = BUTTON;
     break;
   }
+  // clang-format on
   std::shared_ptr<UsageInfo> ui;
   switch (type) {
-  case BUTTON:
-    ui = std::make_shared<UsageInfoButton>(offsetBits, global);
-    break;
-  case LINEAR:
-    ui = std::make_shared<UsageInfoLinear>(offsetBits, global);
-    break;
-  case HAT:
-    ui = std::make_shared<UsageInfoHat>(offsetBits, global);
-    break;
-  default:
-    break;
+  case BUTTON: ui = std::make_shared<UsageInfoButton>(offsetBits, global); break;
+  case LINEAR: ui = std::make_shared<UsageInfoLinear>(offsetBits, global); break;
+  case HAT:    ui = std::make_shared<UsageInfoHat>(offsetBits, global); break;
+  default:     break;
   }
   return ui;
 }
 
 uint8_t HidApiInputDriver::hexNibble(char c)
 {
-    assert(isxdigit(c));
-    return isdigit(c)
-      ? c - '0'
-      : isupper(c)
-      ? c - 'A' + 10
-      : c - 'a' + 10;
+  assert(isxdigit(c));
+  return isdigit(c) ? c - '0' : isupper(c) ? c - 'A' + 10 : c - 'a' + 10;
 }
 
 bool HidApiInputDriver::matchDescriptor(const std::string& s, uint8_t *buf, size_t len)
@@ -805,9 +794,8 @@ void HidApiInputDriver::doPatch(const std::string& s, uint8_t *buf, size_t *len)
 void HidApiInputDriver::patch(uint8_t *buf, size_t *len)
 {
   for (const struct descriptorPatch& p : patches) {
-    if (p.vendor_id == dev->vendor_id
-      && p.product_id == dev->product_id
-      && matchDescriptor(p.bad, buf, *len)) {
+    if (p.vendor_id == dev->vendor_id && p.product_id == dev->product_id &&
+        matchDescriptor(p.bad, buf, *len)) {
       HIDAPI_LOG("Patching...");
       doPatch(p.fixed, buf, len);
       break;
@@ -824,7 +812,7 @@ void HidApiInputDriver::generic_loadDescriptor()
   unsigned long offsetBits = 0;
 
   uint8_t descriptor[HID_API_MAX_REPORT_DESCRIPTOR_SIZE];
-  ssize_t tmpSize = hid_get_report_descriptor(this->hid_dev, descriptor, sizeof (descriptor));
+  ssize_t tmpSize = hid_get_report_descriptor(this->hid_dev, descriptor, sizeof(descriptor));
   if (tmpSize < 0) {
     HIDAPI_LOG("hid_get_report_descriptor failed");
     throw HidException(_("Failed retrieving HID report descriptor"));
@@ -849,8 +837,8 @@ void HidApiInputDriver::generic_loadDescriptor()
     int bDataSize;
     int tag;
     if (bTag == 0x0f) {
-      bDataSize = descriptor[i+1];
-      int bLongItemTag = descriptor[i+2];
+      bDataSize = descriptor[i + 1];
+      int bLongItemTag = descriptor[i + 2];
       data = descriptor + i + 3;
       len = bDataSize + 3;
       tag = bLongItemTag;
@@ -879,256 +867,251 @@ void HidApiInputDriver::generic_loadDescriptor()
     int32_t sDataVal;
     // Calculate the value as both a signed integer and an unsigned integer.  See the comments
     // on Logical Maximum.
-    if (bSize < 4 && (uDataVal & (1 << (bSize*8 - 1)))) {
-      sDataVal = uDataVal | (-1 << bSize*8);
+    if (bSize < 4 && (uDataVal & (1 << (bSize * 8 - 1)))) {
+      sDataVal = uDataVal | (-1 << bSize * 8);
     } else {
       sDataVal = uDataVal;
     }
 
-    enum { HID_TYPE_MAIN=0, HID_TYPE_GLOBAL=1, HID_TYPE_LOCAL=2, HID_TYPE_RESERVED=3 };
-    static const char *types[] = { "Main", "Glob", "Locl", "Rsvd" };
+    enum { HID_TYPE_MAIN = 0, HID_TYPE_GLOBAL = 1, HID_TYPE_LOCAL = 2, HID_TYPE_RESERVED = 3 };
+    static const char *types[] = {"Main", "Glob", "Locl", "Rsvd"};
     std::string msg = (boost::format("%04zx: %-4s") % i % types[bType]).str();
 
     switch (bType) {
-      case HID_TYPE_MAIN:
+    case HID_TYPE_MAIN:
+      // clang-format off
+      enum {
+        HID_MAIN_INPUT         = 0x08,
+        HID_MAIN_OUTPUT        = 0x09,
+        HID_MAIN_FEATURE       = 0x0b,
+        HID_MAIN_COLLECTION    = 0x0a,
+        HID_MAIN_ENDCOLLECTION = 0x0c
+      };
+      // clang-format on
+      switch (tag) {
+      case HID_MAIN_INPUT:
+        HIDAPI_LOGP("%s Input 0x%02x", msg % uDataVal);
+        // clang-format off
         enum {
-          HID_MAIN_INPUT = 0x08,
-          HID_MAIN_OUTPUT = 0x09,
-          HID_MAIN_FEATURE = 0x0b,
-          HID_MAIN_COLLECTION = 0x0a,
-          HID_MAIN_ENDCOLLECTION = 0x0c
+          HID_INPUT_CONSTANT    = 0x00000001,   // vs DATA
+          HID_INPUT_VARIABLE    = 0x00000002,   // vs ARRAY
+          HID_INPUT_RELATIVE    = 0x00000004,   // vs ABSOLUTE
+          HID_INPUT_WRAP        = 0x00000008,
+          HID_INPUT_NONLINEAR   = 0x00000010,
+          HID_INPUT_NOPREFERRED = 0x00000020,
+          HID_INPUT_NULLSTATE   = 0x00000040,
+          // reserved             0x00000080,
+          HID_INPUT_BUFFERED    = 0x00000100,
         };
-        switch (tag) {
-          case HID_MAIN_INPUT:
-            HIDAPI_LOGP("%s Input 0x%02x", msg % uDataVal);
-            enum {
-              HID_INPUT_CONSTANT    = 0x00000001,   // vs DATA
-              HID_INPUT_VARIABLE    = 0x00000002,   // vs ARRAY
-              HID_INPUT_RELATIVE    = 0x00000004,   // vs ABSOLUTE
-              HID_INPUT_WRAP        = 0x00000008,
-              HID_INPUT_NONLINEAR   = 0x00000010,
-              HID_INPUT_NOPREFERRED = 0x00000020,
-              HID_INPUT_NULLSTATE   = 0x00000040,
-              // reserved             0x00000080,
-              HID_INPUT_BUFFERED    = 0x00000100,
-            };
-            if (uDataVal & HID_INPUT_CONSTANT) {
-              offsetBits += global.report.size * global.report.count;
-              break;
-            }
-            if (!(uDataVal & HID_INPUT_VARIABLE)) {
-              // No support for ARRAY yet.
-              offsetBits += global.report.size * global.report.count;
-              break;
-            }
-            if (uDataVal & HID_INPUT_RELATIVE) {
-              // NEEDSWORK
-              // SpaceMouse appears to report XYZ and RXRYRZ as relative, while the Logitech
-              // gamepad reports them as absolute.
-              // But:  is a joystick-like report absolute (because it tells you the absolute
-              // joystick deflection), or is it relative (because it tells you to move in a
-              // particular direction at a particular rate)?  I would say absolute, because
-              // it has a zero point that it returns to, while a mouse does not.
-              //
-              // So for now we'll just ignore the bit, which will mean that if we ever try
-              // to handle an actual relative device (like a mouse) nothing good will happen.
+        // clang-format on
+        if (uDataVal & HID_INPUT_CONSTANT) {
+          offsetBits += global.report.size * global.report.count;
+          break;
+        }
+        if (!(uDataVal & HID_INPUT_VARIABLE)) {
+          // No support for ARRAY yet.
+          offsetBits += global.report.size * global.report.count;
+          break;
+        }
+        if (uDataVal & HID_INPUT_RELATIVE) {
+          // NEEDSWORK
+          // SpaceMouse appears to report XYZ and RXRYRZ as relative, while the Logitech
+          // gamepad reports them as absolute.
+          // But:  is a joystick-like report absolute (because it tells you the absolute
+          // joystick deflection), or is it relative (because it tells you to move in a
+          // particular direction at a particular rate)?  I would say absolute, because
+          // it has a zero point that it returns to, while a mouse does not.
+          //
+          // So for now we'll just ignore the bit, which will mean that if we ever try
+          // to handle an actual relative device (like a mouse) nothing good will happen.
 
-              // offsetBits += global.report.size * global.report.count;
-              // break;
-            }
+          // offsetBits += global.report.size * global.report.count;
+          // break;
+        }
 
-            if (local.usages.empty()) {
-              assert(local.usageMinimum >= 0 && local.usageMaximum >= 0);
-              assert(local.usageMaximum >= local.usageMinimum);
-              for (int i = local.usageMinimum; i <= local.usageMaximum; i++) {
-                local.usages.push_back(i);
-              }
-            } else {
-              assert(local.usageMinimum < 0 && local.usageMaximum < 0);
-            }
-            assert(local.usages.size() == global.report.count);
-            for (int u : local.usages) {
-              std::shared_ptr<UsageInfo> ui =
-                usageInfoFactory(global.usagePage, u, offsetBits, global);
-              if (ui) {
-                items[global.id].push_back(ui);
-              } else {
-                HIDAPI_LOGP("No mapping for usage 0x%02x/0x%02x", global.usagePage % u);
-              }
-              offsetBits += global.report.size;
-            }
-            break;
-          case HID_MAIN_OUTPUT:
-            HIDAPI_LOGP("%s Output 0x%02x", msg % uDataVal);
-            break;
-          case HID_MAIN_FEATURE:
-            HIDAPI_LOGP("%s Feature 0x%02x", msg % uDataVal);
-            break;
-          case HID_MAIN_COLLECTION:
-            HIDAPI_LOGP("%s Collection 0x%02x", msg % uDataVal);
-            break;
-          case HID_MAIN_ENDCOLLECTION:
-            HIDAPI_LOGP("%s End collection", msg);
-            break;
-          default:
-            HIDAPI_LOGP("%s tag 0x%02x", msg % tag);
-            break;
+        if (local.usages.empty()) {
+          assert(local.usageMinimum >= 0 && local.usageMaximum >= 0);
+          assert(local.usageMaximum >= local.usageMinimum);
+          for (int i = local.usageMinimum; i <= local.usageMaximum; i++) {
+            local.usages.push_back(i);
+          }
+        } else {
+          assert(local.usageMinimum < 0 && local.usageMaximum < 0);
         }
-        local = local0;
-        break;
-      case HID_TYPE_GLOBAL:
-        enum {
-          HID_GLOBAL_USAGE_PAGE = 0x00,
-          HID_GLOBAL_LMIN = 0x01,
-          HID_GLOBAL_LMAX = 0x02,
-          HID_GLOBAL_PMIN = 0x03,
-          HID_GLOBAL_PMAX = 0x04,
-          HID_GLOBAL_UNIT_EXP = 0x05,
-          HID_GLOBAL_UNIT = 0x06,
-          HID_GLOBAL_REPORT_SIZE = 0x07,
-          HID_GLOBAL_REPORT_ID = 0x08,
-          HID_GLOBAL_REPORT_COUNT = 0x09,
-          HID_GLOBAL_PUSH = 0x0a,
-          HID_GLOBAL_POP = 0x0b,
-        };
-        switch (tag) {
-          case HID_GLOBAL_USAGE_PAGE:
-            HIDAPI_LOGP("%s Usage page 0x%02x", msg % uDataVal);
-            global.usagePage = uDataVal;
-            break;
-          case HID_GLOBAL_LMIN:
-            HIDAPI_LOGP("%s Logical minimum 0x%02x", msg % uDataVal);
-            global.logical.minimum = sDataVal;
-            break;
-          case HID_GLOBAL_LMAX:
-            // Work around a bug in some descriptors  where the maximum is erroneously treated
-            // as an unsigned value.  When we actually go to use it, if the maximum is less than
-            // the minimum, we assume that it should have been treated as unsigned.
-            //
-            // Example:  XBox 360 controller.  (Ref https://github.com/DJm00n/ControllersInfo)
-            // It reports a two-byte FFFF, which should be treated as -1 but the intent is 65535.
-            //
-            // Example: Logitech Gamepad F310.  It reports a single-byte FF, which should be
-            // treated as -1.  That error is compounded because the actual maximum is FFFF.
-            // (It is possible that this is the result of misreading a report like the one for
-            // the XBox 360 above, where the program says "your two-byte FFFF could have been
-            // a one-byte FF"... and missing the fact that -1 was the wrong answer in both
-            // cases.)
-            HIDAPI_LOGP("%s Logical maximum 0x%02x", msg % uDataVal);
-            global.logical.smaximum = sDataVal;
-            global.logical.umaximum = uDataVal;
-            break;
-          case HID_GLOBAL_PMIN:
-            HIDAPI_LOGP("%s Physical minimum 0x%02x", msg % uDataVal);
-            global.physical.minimum = sDataVal;
-            break;
-          case HID_GLOBAL_PMAX:
-            // The devices mentioned above for Logical Max have the same flaw for Physical Max.
-            HIDAPI_LOGP("%s Physical maximum 0x%02x", msg % uDataVal);
-            global.physical.smaximum = sDataVal;
-            global.physical.umaximum = uDataVal;
-            break;
-          case HID_GLOBAL_UNIT_EXP:
-            HIDAPI_LOGP("%s Unit exponent 0x%02x", msg % uDataVal);
-            // No support for units yet.
-            break;
-          case HID_GLOBAL_UNIT:
-            HIDAPI_LOGP("%s Unit 0x%02x", msg % uDataVal);
-            // No support for units yet.
-            break;
-          case HID_GLOBAL_REPORT_SIZE:
-            HIDAPI_LOGP("%s Report size 0x%02x", msg % uDataVal);
-            global.report.size = uDataVal;
-            break;
-          case HID_GLOBAL_REPORT_ID:
-            HIDAPI_LOGP("%s Report ID 0x%02x", msg % uDataVal);
-            global.id = uDataVal;
-            offsetBits = 8;
-            hasReportIDs = true;
-            break;
-          case HID_GLOBAL_REPORT_COUNT:
-            HIDAPI_LOGP("%s Report count %d", msg % uDataVal);
-            global.report.count = uDataVal;
-            break;
-          case HID_GLOBAL_PUSH:
-            HIDAPI_LOGP("%s Push", msg);
-            stack.push_back(global);
-            break;
-          case HID_GLOBAL_POP:
-            HIDAPI_LOGP("%s Pop", msg);
-            global = stack.back();
-            stack.pop_back();
-            break;
-          default:
-            HIDAPI_LOGP("%s tag 0x%02x", msg % tag);
-            hidapi_log_input(data, bDataSize);
-            break;
+        assert(local.usages.size() == global.report.count);
+        for (int u : local.usages) {
+          std::shared_ptr<UsageInfo> ui = usageInfoFactory(global.usagePage, u, offsetBits, global);
+          if (ui) {
+            items[global.id].push_back(ui);
+          } else {
+            HIDAPI_LOGP("No mapping for usage 0x%02x/0x%02x", global.usagePage % u);
+          }
+          offsetBits += global.report.size;
         }
         break;
-      case HID_TYPE_LOCAL:
-        enum {
-          HID_LOCAL_USAGE = 0x00,
-          HID_LOCAL_USAGE_MIN = 0x01,
-          HID_LOCAL_USAGE_MAX = 0x02,
-          HID_LOCAL_D_INDEX = 0x03,
-          HID_LOCAL_D_MIN = 0x04,
-          HID_LOCAL_D_MAX = 0x05,
-          HID_LOCAL_S_INDEX = 0x07,
-          HID_LOCAL_S_MIN = 0x08,
-          HID_LOCAL_S_MAX = 0x09,
-          HID_LOCAL_DELIMITER = 0x0a,
-        };
-        switch (tag) {
-          case HID_LOCAL_USAGE:
-            HIDAPI_LOGP("%s Usage 0x%02x, %02x", msg % global.usagePage % uDataVal);
-            local.usages.push_back(uDataVal);
-            break;
-          case HID_LOCAL_USAGE_MIN:
-            HIDAPI_LOGP("%s Usage min 0x%02x, %02x", msg % global.usagePage % uDataVal);
-            local.usageMinimum = uDataVal;
-            break;
-          case HID_LOCAL_USAGE_MAX:
-            HIDAPI_LOGP("%s Usage max 0x%02x, %02x", msg % global.usagePage % uDataVal);
-            local.usageMaximum = uDataVal;
-            break;
-          case HID_LOCAL_D_INDEX:
-            HIDAPI_LOGP("%s Designator index 0x%02x", msg % uDataVal);
-            // Not supported
-            break;
-          case HID_LOCAL_D_MIN:
-            HIDAPI_LOGP("%s Designator min 0x%02x", msg % uDataVal);
-            // Not supported
-            break;
-          case HID_LOCAL_D_MAX:
-            HIDAPI_LOGP("%s Designator max 0x%02x", msg % uDataVal);
-            // Not supported
-            break;
-          case HID_LOCAL_S_INDEX:
-            HIDAPI_LOGP("%s String index %02x", msg % uDataVal);
-            // Not supported
-            break;
-          case HID_LOCAL_S_MIN:
-            HIDAPI_LOGP("%s String min %02x", msg % uDataVal);
-            // Not supported
-            break;
-          case HID_LOCAL_S_MAX:
-            HIDAPI_LOGP("%s String max %02x", msg % uDataVal);
-            // Not supported
-            break;
-          case HID_LOCAL_DELIMITER:
-            HIDAPI_LOGP("%s Delimiter %d", msg % uDataVal);
-            // Not supported
-            break;
-          default:
-            HIDAPI_LOGP("%s tag 0x%02x", msg % tag);
-            hidapi_log_input(data, bDataSize);
-            break;
-        }
+      case HID_MAIN_OUTPUT:        HIDAPI_LOGP("%s Output 0x%02x", msg % uDataVal); break;
+      case HID_MAIN_FEATURE:       HIDAPI_LOGP("%s Feature 0x%02x", msg % uDataVal); break;
+      case HID_MAIN_COLLECTION:    HIDAPI_LOGP("%s Collection 0x%02x", msg % uDataVal); break;
+      case HID_MAIN_ENDCOLLECTION: HIDAPI_LOGP("%s End collection", msg); break;
+      default:                     HIDAPI_LOGP("%s tag 0x%02x", msg % tag); break;
+      }
+      local = local0;
+      break;
+    case HID_TYPE_GLOBAL:
+      enum {
+        HID_GLOBAL_USAGE_PAGE = 0x00,
+        HID_GLOBAL_LMIN = 0x01,
+        HID_GLOBAL_LMAX = 0x02,
+        HID_GLOBAL_PMIN = 0x03,
+        HID_GLOBAL_PMAX = 0x04,
+        HID_GLOBAL_UNIT_EXP = 0x05,
+        HID_GLOBAL_UNIT = 0x06,
+        HID_GLOBAL_REPORT_SIZE = 0x07,
+        HID_GLOBAL_REPORT_ID = 0x08,
+        HID_GLOBAL_REPORT_COUNT = 0x09,
+        HID_GLOBAL_PUSH = 0x0a,
+        HID_GLOBAL_POP = 0x0b,
+      };
+      switch (tag) {
+      case HID_GLOBAL_USAGE_PAGE:
+        HIDAPI_LOGP("%s Usage page 0x%02x", msg % uDataVal);
+        global.usagePage = uDataVal;
         break;
-      case HID_TYPE_RESERVED:
-        HIDAPI_LOGP("%s tag 0x%02x", msg % types[bType] % tag);
+      case HID_GLOBAL_LMIN:
+        HIDAPI_LOGP("%s Logical minimum 0x%02x", msg % uDataVal);
+        global.logical.minimum = sDataVal;
+        break;
+      case HID_GLOBAL_LMAX:
+        // Work around a bug in some descriptors  where the maximum is erroneously treated
+        // as an unsigned value.  When we actually go to use it, if the maximum is less than
+        // the minimum, we assume that it should have been treated as unsigned.
+        //
+        // Example:  XBox 360 controller.  (Ref https://github.com/DJm00n/ControllersInfo)
+        // It reports a two-byte FFFF, which should be treated as -1 but the intent is 65535.
+        //
+        // Example: Logitech Gamepad F310.  It reports a single-byte FF, which should be
+        // treated as -1.  That error is compounded because the actual maximum is FFFF.
+        // (It is possible that this is the result of misreading a report like the one for
+        // the XBox 360 above, where the program says "your two-byte FFFF could have been
+        // a one-byte FF"... and missing the fact that -1 was the wrong answer in both
+        // cases.)
+        HIDAPI_LOGP("%s Logical maximum 0x%02x", msg % uDataVal);
+        global.logical.smaximum = sDataVal;
+        global.logical.umaximum = uDataVal;
+        break;
+      case HID_GLOBAL_PMIN:
+        HIDAPI_LOGP("%s Physical minimum 0x%02x", msg % uDataVal);
+        global.physical.minimum = sDataVal;
+        break;
+      case HID_GLOBAL_PMAX:
+        // The devices mentioned above for Logical Max have the same flaw for Physical Max.
+        HIDAPI_LOGP("%s Physical maximum 0x%02x", msg % uDataVal);
+        global.physical.smaximum = sDataVal;
+        global.physical.umaximum = uDataVal;
+        break;
+      case HID_GLOBAL_UNIT_EXP:
+        HIDAPI_LOGP("%s Unit exponent 0x%02x", msg % uDataVal);
+        // No support for units yet.
+        break;
+      case HID_GLOBAL_UNIT:
+        HIDAPI_LOGP("%s Unit 0x%02x", msg % uDataVal);
+        // No support for units yet.
+        break;
+      case HID_GLOBAL_REPORT_SIZE:
+        HIDAPI_LOGP("%s Report size 0x%02x", msg % uDataVal);
+        global.report.size = uDataVal;
+        break;
+      case HID_GLOBAL_REPORT_ID:
+        HIDAPI_LOGP("%s Report ID 0x%02x", msg % uDataVal);
+        global.id = uDataVal;
+        offsetBits = 8;
+        hasReportIDs = true;
+        break;
+      case HID_GLOBAL_REPORT_COUNT:
+        HIDAPI_LOGP("%s Report count %d", msg % uDataVal);
+        global.report.count = uDataVal;
+        break;
+      case HID_GLOBAL_PUSH:
+        HIDAPI_LOGP("%s Push", msg);
+        stack.push_back(global);
+        break;
+      case HID_GLOBAL_POP:
+        HIDAPI_LOGP("%s Pop", msg);
+        global = stack.back();
+        stack.pop_back();
+        break;
+      default:
+        HIDAPI_LOGP("%s tag 0x%02x", msg % tag);
         hidapi_log_input(data, bDataSize);
         break;
+      }
+      break;
+    case HID_TYPE_LOCAL:
+      // clang-format off
+      enum {
+        HID_LOCAL_USAGE     = 0x00,
+        HID_LOCAL_USAGE_MIN = 0x01,
+        HID_LOCAL_USAGE_MAX = 0x02,
+        HID_LOCAL_D_INDEX   = 0x03,
+        HID_LOCAL_D_MIN     = 0x04,
+        HID_LOCAL_D_MAX     = 0x05,
+        HID_LOCAL_S_INDEX   = 0x07,
+        HID_LOCAL_S_MIN     = 0x08,
+        HID_LOCAL_S_MAX     = 0x09,
+        HID_LOCAL_DELIMITER = 0x0a,
+      };
+      // clang-format on
+      switch (tag) {
+      case HID_LOCAL_USAGE:
+        HIDAPI_LOGP("%s Usage 0x%02x, %02x", msg % global.usagePage % uDataVal);
+        local.usages.push_back(uDataVal);
+        break;
+      case HID_LOCAL_USAGE_MIN:
+        HIDAPI_LOGP("%s Usage min 0x%02x, %02x", msg % global.usagePage % uDataVal);
+        local.usageMinimum = uDataVal;
+        break;
+      case HID_LOCAL_USAGE_MAX:
+        HIDAPI_LOGP("%s Usage max 0x%02x, %02x", msg % global.usagePage % uDataVal);
+        local.usageMaximum = uDataVal;
+        break;
+      case HID_LOCAL_D_INDEX:
+        HIDAPI_LOGP("%s Designator index 0x%02x", msg % uDataVal);
+        // Not supported
+        break;
+      case HID_LOCAL_D_MIN:
+        HIDAPI_LOGP("%s Designator min 0x%02x", msg % uDataVal);
+        // Not supported
+        break;
+      case HID_LOCAL_D_MAX:
+        HIDAPI_LOGP("%s Designator max 0x%02x", msg % uDataVal);
+        // Not supported
+        break;
+      case HID_LOCAL_S_INDEX:
+        HIDAPI_LOGP("%s String index %02x", msg % uDataVal);
+        // Not supported
+        break;
+      case HID_LOCAL_S_MIN:
+        HIDAPI_LOGP("%s String min %02x", msg % uDataVal);
+        // Not supported
+        break;
+      case HID_LOCAL_S_MAX:
+        HIDAPI_LOGP("%s String max %02x", msg % uDataVal);
+        // Not supported
+        break;
+      case HID_LOCAL_DELIMITER:
+        HIDAPI_LOGP("%s Delimiter %d", msg % uDataVal);
+        // Not supported
+        break;
+      default:
+        HIDAPI_LOGP("%s tag 0x%02x", msg % tag);
+        hidapi_log_input(data, bDataSize);
+        break;
+      }
+      break;
+    case HID_TYPE_RESERVED:
+      HIDAPI_LOGP("%s tag 0x%02x", msg % types[bType] % tag);
+      hidapi_log_input(data, bDataSize);
+      break;
     }
   }
 }
