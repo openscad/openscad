@@ -69,10 +69,9 @@ void offerIfDetected(QWidget *parent)
   ask.setIcon(QMessageBox::Question);
   ask.setWindowTitle(QString::fromUtf8(_("3D Mouse Detected")));
   ask.setText(QString::fromUtf8(_("A %1 is connected.")).arg(deviceName));
-  ask.setInformativeText(QString::fromUtf8(
-    _("Do you want OpenSCAD to use it to pan, rotate and zoom the 3D view?")));
-  QPushButton *configure =
-    ask.addButton(QString::fromUtf8(_("Configure")), QMessageBox::AcceptRole);
+  ask.setInformativeText(
+    QString::fromUtf8(_("Do you want OpenSCAD to use it to pan, rotate and zoom the 3D view?")));
+  QPushButton *configure = ask.addButton(QString::fromUtf8(_("Configure")), QMessageBox::AcceptRole);
   QPushButton *notNow = ask.addButton(QString::fromUtf8(_("Not Now")), QMessageBox::RejectRole);
   ask.addButton(QString::fromUtf8(_("Don't Ask Again")), QMessageBox::DestructiveRole);
   ask.setDefaultButton(configure);
@@ -100,23 +99,22 @@ void offerIfDetected(QWidget *parent)
   if (opened) {
     info = QString::fromUtf8(_("OpenSCAD is now using your %1.")).arg(deviceName);
   } else {
-    info = QString::fromUtf8(
-             _("The %1 driver is enabled, but the device could not be opened yet. "
-               "OpenSCAD keeps trying in the background."))
+    info = QString::fromUtf8(_("The %1 driver is enabled, but the device could not be opened yet. "
+                               "OpenSCAD keeps trying in the background."))
              .arg(deviceName);
   }
   info += "\n\n";
   if (mapped) {
-    info += QString::fromUtf8(
-      _("Push or pull the cap to zoom, tilt or twist it to rotate, and slide it "
-        "sideways or lift it to pan."));
+    info +=
+      QString::fromUtf8(_("Push or pull the cap to zoom, tilt or twist it to rotate, and slide it "
+                          "sideways or lift it to pan."));
   } else {
     info += QString::fromUtf8(_("Your existing axis settings were kept."));
   }
   info += "\n\n";
-  info += QString::fromUtf8(
-    _("To change directions, speed or dead zones, use Preferences > Axes. "
-      "The cap's buttons can be assigned to actions in Preferences > Buttons."));
+  info +=
+    QString::fromUtf8(_("To change directions, speed or dead zones, use Preferences > Axes. "
+                        "The cap's buttons can be assigned to actions in Preferences > Buttons."));
 
   QMessageBox::information(parent, QString::fromUtf8(_("3D Mouse Ready")), info);
 #else

@@ -514,11 +514,20 @@ bool AxisConfigWidget::applySpaceMouseDefaults()
 {
   using S = Settings::Settings;
   const Settings::SettingsEntryEnum<std::string> *mapping[] = {
-    &S::inputTranslationX,      &S::inputTranslationY,      &S::inputTranslationZ,
-    &S::inputTranslationXVPRel, &S::inputTranslationYVPRel, &S::inputTranslationZVPRel,
-    &S::inputRotateX,           &S::inputRotateY,           &S::inputRotateZ,
-    &S::inputRotateXVPRel,      &S::inputRotateYVPRel,      &S::inputRotateZVPRel,
-    &S::inputZoom,              &S::inputZoom2,
+    &S::inputTranslationX,
+    &S::inputTranslationY,
+    &S::inputTranslationZ,
+    &S::inputTranslationXVPRel,
+    &S::inputTranslationYVPRel,
+    &S::inputTranslationZVPRel,
+    &S::inputRotateX,
+    &S::inputRotateY,
+    &S::inputRotateZ,
+    &S::inputRotateXVPRel,
+    &S::inputRotateYVPRel,
+    &S::inputRotateZVPRel,
+    &S::inputZoom,
+    &S::inputZoom2,
   };
   bool untouched = true;
   for (const auto *entry : mapping) {
