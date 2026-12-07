@@ -8,6 +8,3 @@ minkowski() {
       translate([0, -10]) square(20);
     }
 }
-
-
-
