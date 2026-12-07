@@ -510,6 +510,36 @@ void AxisConfigWidget::writeSettings()
   Settings::Settings::visit(SettingsWriter());
 }
 
+bool AxisConfigWidget::applySpaceMouseDefaults()
+{
+  using S = Settings::Settings;
+  const Settings::SettingsEntryEnum<std::string> *mapping[] = {
+    &S::inputTranslationX,      &S::inputTranslationY,      &S::inputTranslationZ,
+    &S::inputTranslationXVPRel, &S::inputTranslationYVPRel, &S::inputTranslationZVPRel,
+    &S::inputRotateX,           &S::inputRotateY,           &S::inputRotateZ,
+    &S::inputRotateXVPRel,      &S::inputRotateYVPRel,      &S::inputRotateZVPRel,
+    &S::inputZoom,              &S::inputZoom2,
+  };
+  bool untouched = true;
+  for (const auto *entry : mapping) {
+    untouched = untouched && entry->isDefault();
+  }
+
+  S::inputEnableDriverHIDAPI.setValue(true);
+  if (untouched) {
+    // Forward/back on the cap (axis 1) zooms instead of moving along the view direction.
+    S::inputTranslationY.setValue("None");
+    S::inputZoom.setValue("+2");
+  }
+  writeSettings();
+
+  initUpdateCheckBox(checkBoxHIDAPI, S::inputEnableDriverHIDAPI);
+  updateComboBox(comboBoxTranslationY, S::inputTranslationY);
+  updateComboBox(comboBoxZoom, S::inputZoom);
+  emit inputMappingChanged();
+  return untouched;
+}
+
 void AxisConfigWidget::on_pushButtonUpdate_clicked()
 {
   updateStates();

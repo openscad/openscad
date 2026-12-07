@@ -281,6 +281,7 @@ SettingsEntryBool Settings::inputEnableDriverSPNAV("input", "enableDriverSPNAV",
 SettingsEntryBool Settings::inputEnableDriverJOYSTICK("input", "enableDriverJOYSTICK", false);
 SettingsEntryBool Settings::inputEnableDriverQGAMEPAD("input", "enableDriverQGAMEPAD", false);
 SettingsEntryBool Settings::inputEnableDriverDBUS("input", "enableDriverDBUS", false);
+SettingsEntryBool Settings::inputSpaceMouseSetupOffered("input", "spaceMouseSetupOffered", false);
 
 SettingsEntryEnum<std::string> Settings::inputTranslationX("input", "translationX", axisValues(), "+1");
 SettingsEntryEnum<std::string> Settings::inputTranslationY("input", "translationY", axisValues(), "-2");

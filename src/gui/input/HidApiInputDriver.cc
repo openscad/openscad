@@ -144,6 +144,23 @@ static const device_id *match_device(const struct hid_device_info *info)
   return nullptr;
 }
 
+std::string HidApiInputDriver::findSupportedDevice()
+{
+  std::string found;
+  if (hid_init() < 0) {
+    return found;
+  }
+  struct hid_device_info *devices = hid_enumerate(0, 0);
+  for (const struct hid_device_info *info = devices; info != nullptr; info = info->next) {
+    if (const device_id *dev = match_device(info)) {
+      found = dev->name;
+      break;
+    }
+  }
+  hid_free_enumeration(devices);
+  return found;
+}
+
 HidApiInputDriver::HidApiInputDriver()
 {
   name = "HidApiInputDriver";
