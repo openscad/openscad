@@ -461,7 +461,7 @@ public:
 
 protected:
   UsageInfo(int offsetBits, const HidGlobal& global)
-    : offsetBits(offsetBits), nbits(global.report.size) {};
+    : offsetBits(offsetBits), nbits(global.report.size){};
   int offsetBits;
   int nbits;
 };

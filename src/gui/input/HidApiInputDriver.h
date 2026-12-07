@@ -88,10 +88,7 @@ struct device_id {
 class HidException : public std::exception
 {
 public:
-  HidException(const QString& errorMessage)
-    : errorMessage(errorMessage.toStdString())
-  {
-  }
+  HidException(const QString& errorMessage) : errorMessage(errorMessage.toStdString()) {}
 
   const std::string& getErrorMessage() const { return errorMessage; }
 
