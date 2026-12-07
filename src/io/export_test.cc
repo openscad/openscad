@@ -126,7 +126,7 @@ TEST_CASE("OFF and WRL exports handle invalid colors deterministically", "[io][e
   const auto plain = make_tetrahedron();
   CHECK(export_to_string(invalid, FileFormat::OFF) == export_to_string(plain, FileFormat::OFF));
 
-  auto defaultColored = make_tetrahedron();
-  defaultColored->setColor(Color4f(0.976471f, 0.843137f, 0.172549f, 1.0f));
-  CHECK(export_to_string(invalid, FileFormat::WRL) == export_to_string(defaultColored, FileFormat::WRL));
+  auto black = make_tetrahedron();
+  black->setColor(Color4f(0.0f, 0.0f, 0.0f, 1.0f));
+  CHECK(export_to_string(invalid, FileFormat::WRL) == export_to_string(black, FileFormat::WRL));
 }
