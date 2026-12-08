@@ -21,6 +21,9 @@ public:
   ~PolySetRenderer() override = default;
   void prepare(const ShaderUtils::ShaderInfo *shaderinfo) override;
   void draw(bool showedges, const ShaderUtils::ShaderInfo *shaderinfo) const override;
+  [[nodiscard]] bool hasTransparent() const override;
+  void drawOpaque(bool showedges, const ShaderUtils::ShaderInfo *shaderinfo) const override;
+  void drawTransparent(bool showedges, const ShaderUtils::ShaderInfo *shaderinfo) const override;
   void setColorScheme(const ColorScheme& cs) override;
   BoundingBox getBoundingBox() const override;
 
@@ -40,12 +43,14 @@ private:
   void createPolygonSurfaceStates();
   void createPolygonEdgeStates();
 
-  void drawPolySets(bool showedges, const ShaderUtils::ShaderInfo *shaderinfo) const;
+  void drawPolySets(const std::vector<VertexStateContainer>& containers, bool showedges,
+                    const ShaderUtils::ShaderInfo *shaderinfo) const;
   void drawPolygons() const;
 
   std::vector<std::shared_ptr<const class PolySet>> polysets_;
   std::vector<std::pair<std::shared_ptr<const Polygon2d>, std::shared_ptr<const PolySet>>> polygons_;
 
   std::vector<VertexStateContainer> polyset_vertex_state_containers_;
+  std::vector<VertexStateContainer> transparent_polyset_vertex_state_containers_;
   std::vector<VertexStateContainer> polygon_vertex_state_containers_;
 };

@@ -1,0 +1,38 @@
+#VRML V2.0 utf8
+
+Shape {
+
+appearance Appearance { material Material {
+ambientIntensity 0.3
+diffuseColor 0.97647 0.843137 0.172549
+specularColor 0.2 0.2 0.2
+shininess 0.3
+} }
+
+geometry IndexedFaceSet {
+
+creaseAngle 0.5
+
+coord Coordinate { point [
+123456 -0.5 -0.5,
+123456 -0.5 0.5,
+123456 0.5 -0.5,
+123456 0.5 0.5,
+123456.125 -0.5 -0.5,
+123456.125 -0.5 0.5,
+123456.125 0.5 -0.5,
+123456.125 0.5 0.5
+] }
+
+coordIndex [
+0,1,3,2,-1
+0,2,6,4,-1
+0,4,5,1,-1
+1,5,7,3,-1
+2,3,7,6,-1
+4,6,7,5,-1
+]
+
+}
+
+}

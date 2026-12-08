@@ -77,7 +77,7 @@ public:
   {
     PRINTD("draw(Vertex_iterator)");
 
-    CGAL::Color c = getVertexColor(v);
+    CGAL::IO::Color c = getVertexColor(v);
     vbo_builder.createVertex({Vector3d(v->x(), v->y(), v->z())}, {},
                              Color4f(c.red(), c.green(), c.blue()), 0, 0, 1);
   }
@@ -87,7 +87,7 @@ public:
     PRINTD("draw(Edge_iterator)");
 
     const Double_point p = e->source(), q = e->target();
-    const CGAL::Color c = getEdgeColor(e);
+    const CGAL::IO::Color c = getEdgeColor(e);
     const Color4f color(c.red(), c.green(), c.blue());
 
     vbo_builder.createVertex({Vector3d(p.x(), p.y(), p.z())}, {}, color, 0, 0, true);
@@ -97,7 +97,7 @@ public:
   struct TessUserData {
     GLenum which;
     GLdouble *normal;
-    CGAL::Color color;
+    CGAL::IO::Color color;
     size_t primitive_index;
     size_t active_point_index;
     size_t last_size;
@@ -371,28 +371,28 @@ public:
   }
 
   // overrides function in OGL_helper.h
-  [[nodiscard]] CGAL::Color getVertexColor(Vertex_iterator v) const override
+  [[nodiscard]] CGAL::IO::Color getVertexColor(Vertex_iterator v) const override
   {
     PRINTD("getVertexColor");
-    CGAL::Color c = v->mark() ? colors[CGALColorIndex::UNMARKED_VERTEX_COLOR]
-                              : colors[CGALColorIndex::MARKED_VERTEX_COLOR];
+    CGAL::IO::Color c = v->mark() ? colors[CGALColorIndex::UNMARKED_VERTEX_COLOR]
+                                  : colors[CGALColorIndex::MARKED_VERTEX_COLOR];
     return c;
   }
 
   // overrides function in OGL_helper.h
-  [[nodiscard]] CGAL::Color getEdgeColor(Edge_iterator e) const override
+  [[nodiscard]] CGAL::IO::Color getEdgeColor(Edge_iterator e) const override
   {
     PRINTD("getEdgeColor");
-    CGAL::Color c = e->mark() ? colors[CGALColorIndex::UNMARKED_EDGE_COLOR]
-                              : colors[CGALColorIndex::MARKED_EDGE_COLOR];
+    CGAL::IO::Color c = e->mark() ? colors[CGALColorIndex::UNMARKED_EDGE_COLOR]
+                                  : colors[CGALColorIndex::MARKED_EDGE_COLOR];
     return c;
   }
 
   // overrides function in OGL_helper.h
-  [[nodiscard]] CGAL::Color getFacetColor(Halffacet_iterator f) const override
+  [[nodiscard]] CGAL::IO::Color getFacetColor(Halffacet_iterator f) const override
   {
-    CGAL::Color c = f->mark() ? colors[CGALColorIndex::UNMARKED_FACET_COLOR]
-                              : colors[CGALColorIndex::MARKED_FACET_COLOR];
+    CGAL::IO::Color c = f->mark() ? colors[CGALColorIndex::UNMARKED_FACET_COLOR]
+                                  : colors[CGALColorIndex::MARKED_FACET_COLOR];
     return c;
   }
 
@@ -401,11 +401,11 @@ public:
     // Note: Not setting alpha here as none of our built-in colors currently have an alpha component
     // This _may_ yield unexpected results for user-defined colors with alpha components.
     PRINTDB("setColor %i %f %f %f", color_index % c.r() % c.g() % c.b());
-    this->colors[color_index] = CGAL::Color(c.r() * 255, c.g() * 255, c.b() * 255);
+    this->colors[color_index] = CGAL::IO::Color(c.r() * 255, c.g() * 255, c.b() * 255);
   }
 
 protected:
-  CGAL::Color colors[CGALColorIndex::NUM_COLORS];
+  CGAL::IO::Color colors[CGALColorIndex::NUM_COLORS];
   std::unique_ptr<VertexStateContainer> points_edges_container_;
   std::unique_ptr<VertexStateContainer> halffacets_container_;
 };  // Polyhedron
