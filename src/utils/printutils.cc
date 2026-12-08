@@ -117,12 +117,14 @@ void PRINT_NOCACHE(const Message& msgObj)
   if (!deferred)
     if (!OpenSCAD::quiet || msgObj.group == message_group::Error) {
       if (!outputhandler) {
-        std::cerr << msg << "\n";
+        if (msgObj.group != message_group::HtmlLink) {
+          std::cerr << msg << "\n";
+        }
       } else {
         outputhandler(msgObj, outputhandler_data);
       }
     }
-  if (!std::current_exception()) {
+  if (std::uncaught_exceptions() == 0) {
     if ((OpenSCAD::hardwarnings && msgObj.group == message_group::Warning) ||
         (no_throw && msgObj.group == message_group::Error)) {
       if (no_throw) deferred = true;

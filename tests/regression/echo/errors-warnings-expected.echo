@@ -3,10 +3,10 @@ WARNING: dxf_cross(..., origin=[inf, nan]) could not be converted in file errors
 WARNING: Can't open DXF file 'doesNotExist.dxf'! in file errors-warnings.scad, line 71
 WARNING: dxf_dim(..., origin=[1, 2, 3]) could not be converted in file errors-warnings.scad, line 76
 WARNING: Can't open DXF file 'doesNotExist.dxf'! in file errors-warnings.scad, line 76
-WARNING: variable "notSupported" not specified as parameter in file errors-warnings.scad, line 84
+WARNING: unexpected argument "notSupported" in file errors-warnings.scad, line 84
 WARNING: dxf_cross(..., origin=[inf, 0]) could not be converted in file errors-warnings.scad, line 84
 WARNING: Can't find cross in 'dim-all.dxf', layer 'SCAD.Origin'! in file errors-warnings.scad, line 84
-WARNING: variable "notSupported" not specified as parameter in file errors-warnings.scad, line 90
+WARNING: unexpected argument "notSupported" in file errors-warnings.scad, line 90
 WARNING: Can't find dimension 'TotalWidth' in 'dim-all.dxf', layer 'SCAD.Origin'! in file errors-warnings.scad, line 90
 WARNING: Ignoring unknown variable "a" in file errors-warnings.scad, line 1
 ECHO: undef
@@ -19,14 +19,14 @@ WARNING: Ignoring radius argument "r1" as diameter "d1" is defined too. in file 
 WARNING: Problem converting rotate(a=inf) parameter in file errors-warnings.scad, line 24
 WARNING: Problem converting rotate(a=[inf, inf]) parameter in file errors-warnings.scad, line 25
 WARNING: Problem converting rotate(a=nan) parameter in file errors-warnings.scad, line 26
-WARNING: variable "rad" not specified as parameter in file errors-warnings.scad, line 29
+WARNING: unexpected argument "rad" in file errors-warnings.scad, line 29
 WARNING: Too many unnamed arguments supplied in file errors-warnings.scad, line 31
 WARNING: Cylinder arguments ambiguous: both "r" and "r1" specified in file errors-warnings.scad, line 33
 WARNING: Cylinder arguments ambiguous: both "r" and "r1" specified in file errors-warnings.scad, line 34
 WARNING: Cylinder arguments ambiguous: both "d" and "r1" specified in file errors-warnings.scad, line 35
 WARNING: color() expects numbers between 0.0 and 1.0. Value of -1.0 is out of range in file errors-warnings.scad, line 42
 WARNING: color() expects numbers between 0.0 and 1.0. Value of 2.0 is out of range in file errors-warnings.scad, line 42
-WARNING: Unable to parse color "notAName" in file errors-warnings.scad, line 43
+WARNING: Unknown color name "notAName" in file errors-warnings.scad, line 43
 WARNING: Ignoring unknown module 'box' in file errors-warnings.scad, line 44
 WARNING: $fs too small - clamping to 0.010000 in file errors-warnings.scad, line 46
 WARNING: $fa too small - clamping to 0.010000 in file errors-warnings.scad, line 47

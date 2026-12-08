@@ -992,12 +992,16 @@ void MainWindow::instantiateRoot()
 {
   // Go on and instantiate root_node, then call the continuation slot
 
-  // Invalidate renderers before we kill the CSG tree
-  this->qglview->setRenderer(nullptr);
+  // Invalidate renderers before we kill the CSG tree. Renderers own vertex
+  // buffers and delete them from their destructors, so drop them with our own
+  // GL context current.
+  this->qglview->withCurrentContext([this]() {
+    this->qglview->setRenderer(nullptr);
 #ifdef ENABLE_OPENCSG
-  this->previewRenderer = nullptr;
+    this->previewRenderer = nullptr;
 #endif
-  this->thrownTogetherRenderer = nullptr;
+    this->thrownTogetherRenderer = nullptr;
+  });
 
   // Remove previous CSG tree
   this->absoluteRootNode.reset();
@@ -1021,7 +1025,8 @@ void MainWindow::instantiateRoot()
 
     AbstractNode::resetIndexCounter();
 
-    EvaluationSession session{doc.parent_path().string()};
+    auto p = doc.empty() ? fs::path{} : doc.parent_path();
+    EvaluationSession session{p.string()};
     ContextHandle<BuiltinContext> builtin_context{Context::create<BuiltinContext>(&session)};
     setRenderVariables(builtin_context);
 
@@ -2019,9 +2024,12 @@ void MainWindow::cgalRender()
     return;
   }
 
-  this->qglview->setRenderer(nullptr);
-  this->geomRenderer = nullptr;
+  this->qglview->withCurrentContext([this]() {
+    this->qglview->setRenderer(nullptr);
+    this->geomRenderer = nullptr;
+  });
   rootGeom.reset();
+  rootGeomEditor = renderedEditor;
 
   LOG("Rendering Polygon Mesh using %1$s...",
       renderBackend3DToString(RenderSettings::inst()->backend3D).c_str());
@@ -2088,8 +2096,7 @@ void MainWindow::actionRenderDone(const std::shared_ptr<const Geometry>& root_ge
     renderCompleteSoundEffect->play();
   }
 
-  renderedEditor = activeEditor;
-  activeEditor->contentsRendered = true;
+  if (rootGeomEditor) rootGeomEditor->contentsRendered = true;
   compileEnded();
 }
 
@@ -2503,27 +2510,28 @@ void MainWindow::on_designCheckValidity_triggered()
 bool MainWindow::canExport(unsigned int dim)
 {
   auto guard = scopedSetCurrentOutput();
-  if (!rootGeom) {
+  if (!rootGeom || !rootGeomEditor) {
     LOG(message_group::Error, "Nothing to export! Try rendering first (press F6)");
     return false;
   }
 
-  // editor has changed since last render
+  // The geometry is from the last render (F6). Only export it from the tab it was rendered from,
+  // so that it's clear which model is exported and what to name the file.
+  if (rootGeomEditor != activeEditor) {
+    const QString name = !rootGeomEditor->filepath.isEmpty()
+                           ? QFileInfo(rootGeomEditor->filepath).fileName()
+                           : QString("Untitled");
+    QMessageBox::information(this, "Application",
+                             QString("The last render (F6) was of another tab, \"%1\".\n"
+                                     "Switch to that tab to export it, or render this tab first.")
+                               .arg(name));
+    return false;
+  }
+
   if (!activeEditor->contentsRendered) {
     auto ret = QMessageBox::warning(this, "Application",
                                     "The current tab has been modified since its last render (F6).\n"
-                                    "Do you really want to export the previous content?",
-                                    QMessageBox::Yes | QMessageBox::No);
-    if (ret != QMessageBox::Yes) {
-      return false;
-    }
-  }
-
-  // other tab contents most recently rendered
-  if (renderedEditor != activeEditor) {
-    auto ret = QMessageBox::warning(this, "Application",
-                                    "The rendered data is of different tab.\n"
-                                    "Do you really want to export the another tab's content?",
+                                    "Do you want to export the previous content?",
                                     QMessageBox::Yes | QMessageBox::No);
     if (ret != QMessageBox::Yes) {
       return false;
@@ -3136,6 +3144,19 @@ void MainWindow::on_editActionFoldAll_triggered()
   activeEditor->foldUnfold();
 }
 
+// Shows the name of the current file in the titles of undocked docks.
+void MainWindow::updateDockTitles()
+{
+  const QString name = getCurrentFileName();
+  consoleDock->setNameSuffix(name);
+  errorLogDock->setNameSuffix(name);
+  animateDock->setNameSuffix(name);
+  fontListDock->setNameSuffix(name);
+  colorListDock->setNameSuffix(name);
+  viewportControlDock->setNameSuffix(name);
+  parameterDock->setNameSuffix(name);
+}
+
 QString MainWindow::getCurrentFileName() const
 {
   if (activeEditor == nullptr) return {};
@@ -3165,17 +3186,25 @@ QString MainWindow::getDockBaseName(const QString& title) const
 
 void MainWindow::onTabManagerAboutToCloseEditor(EditorInterface *closingEditor)
 {
+  // Don't offer to export the last render once its tab is gone
+  if (closingEditor == rootGeomEditor) {
+    rootGeomEditor = nullptr;
+    rootGeom.reset();
+  }
   // This slots is in charge of closing properly the preview when the
   // associated editor is about to close.
   if (closingEditor == renderedEditor) {
     renderedEditor = nullptr;
 
-    // Invalidate renderers before we kill the CSG tree
-    this->qglview->setRenderer(nullptr);
+    // Invalidate renderers before we kill the CSG tree, with our own GL
+    // context current so their buffers are deleted where they were created.
+    this->qglview->withCurrentContext([this]() {
+      this->qglview->setRenderer(nullptr);
 #ifdef ENABLE_OPENCSG
-    this->previewRenderer = nullptr;
+      this->previewRenderer = nullptr;
 #endif
-    this->thrownTogetherRenderer = nullptr;
+      this->thrownTogetherRenderer = nullptr;
+    });
 
     // Remove previous CSG tree
     this->absoluteRootNode.reset();
@@ -3219,15 +3248,8 @@ void MainWindow::onTabManagerEditorChanged(EditorInterface *newEditor)
   parameterDock->setWidget(newEditor->parameterWidget);
   editActionUndo->setEnabled(newEditor->canUndo());
 
-  const QString name = getCurrentFileName();
-  setWindowTitle(name);
-
-  consoleDock->setNameSuffix(name);
-  errorLogDock->setNameSuffix(name);
-  animateDock->setNameSuffix(name);
-  fontListDock->setNameSuffix(name);
-  colorListDock->setNameSuffix(name);
-  viewportControlDock->setNameSuffix(name);
+  setWindowTitle(getCurrentFileName());
+  updateDockTitles();
 
   // If there is no renderedEditor we request for a new preview if the
   // auto-reload is enabled.
@@ -3288,7 +3310,6 @@ void MainWindow::dragEnterEvent(QDragEnterEvent *event)
 
 void MainWindow::dropEvent(QDropEvent *event)
 {
-  auto guard = scopedSetCurrentOutput();
   const QList<QUrl> urls = event->mimeData()->urls();
   for (const auto& url : urls) {
     handleFileDrop(url);
@@ -3298,6 +3319,8 @@ void MainWindow::dropEvent(QDropEvent *event)
 void MainWindow::handleFileDrop(const QUrl& url)
 {
   if (url.scheme() != "file") return;
+  // Also called directly when a file is dropped onto the editor, without dropEvent()
+  auto guard = scopedSetCurrentOutput();
   const auto fileName = url.toLocalFile();
   const auto fileInfo = QFileInfo{fileName};
   const auto suffix = fileInfo.suffix().toLower();

@@ -19,6 +19,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
 * A malformed escape sequence in a string #6099
 * offset() with both r= and delta= specified #6348
 * Passing children to modules that don't accept them #3759
+* rotate_extrude() with an odd $fn and no angle= (see Deprecations) #5553
 * New deprecations as listed below.
 
 **Language Features**
@@ -32,6 +33,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
   * fontmetrics(), returns general size information about fonts  #3684
   * object(), creates a name-value data structure akin to JavaScript object, Python dicts #6012
   * import(file), imports file (currently only JSON) as data #3891
+  * fragments(), returns the number of fragments a circle with the given size would have #6890
 * text(), textmetrics(), fontmetrics()
   * Added em= to set the size of the em-square #6656
 * linear_extrude()
@@ -44,7 +46,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
 * import()
   * Added center= parameter #5671
   * Improved SVG import
-    * Support $fn, $fs, $fa #3994
+    * Support $fn, $fs, $fa #3994 #7294
     * Added id= and layer= parameters #4042 #4378
 * Non-ASCII identifiers following Unicode Standard Annex 31 #3736 #6968 #7101
 
@@ -66,6 +68,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
 * Geometry
   * 2D precision issues #3794 
   * Round up number of fragments in rotate_extrude #4540
+  * rotate_extrude() shares vertices on the axis instead of creating zero-area triangles #7330
 
 * Misc
   * Added WASM build #4128
@@ -86,6 +89,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
   * PDF export options for fill and stroke #5863
   * Security improvements to SVG import #7180
   * 3D mesh exports (STL, OFF, OBJ, VRML, 3MF, POV-Ray) are now sorted for predictable, diffable output #420 #4950 #7229
+  * DXF import: INSERT takes the block's base point into account, so inserted blocks with a non-zero base point are placed differently than before #7369
 
 * GUI
   * Edit call-tips fixes #3744
@@ -116,12 +120,14 @@ These don't change the result, but stop rendering if warnings are made fatal (--
   * Indicator in the GUI when the CGAL backend is active #7115
   * Translations: Swedish #5978, Brazilian Portuguese #5813, Galician #7121
   * Remote print services can be enabled or disabled #5600
+  * Export uses the geometry rendered (F6) in the current tab; exporting from another tab asks for a new render #7300
   * Customizer
     * Major rework #3755
     * Better behavior when multiple tabs open
     * Removed support for editing large vectors (usability issue)
     * Negative numbers now behave correctly #3773
     * Sliders work better #3778
+    * A plain /* */ comment no longer ends a group #7355
   * Preferences
     * Console font configurable #3623
     * Make customizer font and size selectable. #4946
@@ -142,6 +148,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
   * --animate-sharding=<shard>/<num_shards> #5473 #7203
   * Add -O export option parameter #5577
   * --reset-window-settings to reset window placement and fonts #6065
+  * -q no longer hides fatal errors #7327
 
 
 **Removed:**
@@ -156,12 +163,14 @@ No longer supported. Most of these were deprecated in earlier releases:
 * The -s and -x cmd-line options #5733
 * The child() and assign() modules #6428
 * The triangles= parameter to polyhedron() #6825
+* The MCAD library is no longer bundled with OpenSCAD; it can be downloaded separately from https://github.com/openscad/MCAD/releases/tag/2026.11 #6982
 
 **Deprecations:**
 
 * Identifiers (variable, function and module names) starting with a digit are deprecated (but still allowed for the time being, except when conflicting with hex constants) #4833
+* rotate_extrude() without angle= will start at the +X axis instead of the -X axis in future releases. A warning is given when $fn is odd, where this changes the result; use start=180 to keep the current result #5553
 
 **Misc:**
 
 Stats:
-* ~1,300 pull requests merged
+* ~1,400 pull requests merged

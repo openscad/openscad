@@ -178,7 +178,12 @@ std::shared_ptr<PolySet> ManifoldGeometry::toPolySet() const
     if (colorIt == originalIDToColor_.end()) {
       return getFaceFrontColorIndex();
     }
-    const auto& color = colorIt->second;
+    Color4f color = colorIt->second;
+    if (!color.isValid()) {
+      const auto front = ColorMap::getColor(*colorScheme, RenderColor::CGAL_FACE_FRONT_COLOR);
+      if (!color.hasRgb()) color.setRgb(front.r(), front.g(), front.b());
+      if (!color.hasAlpha()) color.setAlpha(front.a());
+    }
 
     auto pair = colorToIndex.insert({color, ps->colors.size()});
     if (pair.second) {

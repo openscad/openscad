@@ -57,7 +57,7 @@ void export_wrl(const std::shared_ptr<const Geometry>& geom, std::ostream& outpu
   const auto& v = ps->vertices;
   const size_t numverts = v.size();
   for (size_t i = 0; i < numverts; ++i) {
-    output << v[i][0] << " " << v[i][1] << " " << v[i][2];
+    output << formatExportVector(v[i]);
     if (i < numverts - 1) {
       output << ",";
     }

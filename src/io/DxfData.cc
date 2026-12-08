@@ -89,23 +89,27 @@ DxfData::DxfData(CurveDiscretizer discretizer, const std::string& filename, cons
   Grid2d<std::vector<int>> grid(GRID_COARSE);
   std::vector<Line> lines;                                       // Global lines
   std::unordered_map<std::string, std::vector<Line>> blockdata;  // Lines in blocks
+  std::unordered_map<std::string, Vector2d> blockbase;           // Base points of blocks
 
   auto in_entities_section = false;
   auto in_blocks_section = false;
   std::string current_block;
 
-#define ADD_LINE(_x1, _y1, _x2, _y2)                                                         \
-  do {                                                                                       \
-    double _p1x = (_x1), _p1y = (_y1), _p2x = (_x2), _p2y = (_y2);                           \
-    if (!in_entities_section && !in_blocks_section) break;                                   \
-    if (in_entities_section && !(layername.empty() || layername == layer)) break;            \
-    grid.align(_p1x, _p1y);                                                                  \
-    grid.align(_p2x, _p2y);                                                                  \
-    grid.data(_p1x, _p1y).push_back(lines.size());                                           \
-    grid.data(_p2x, _p2y).push_back(lines.size());                                           \
-    if (in_entities_section) lines.emplace_back(addPoint(_p1x, _p1y), addPoint(_p2x, _p2y)); \
-    if (in_blocks_section && !current_block.empty())                                         \
-      blockdata[current_block].emplace_back(addPoint(_p1x, _p1y), addPoint(_p2x, _p2y));     \
+#define ADD_LINE(_x1, _y1, _x2, _y2)                                                                  \
+  do {                                                                                                \
+    double _p1x = (_x1), _p1y = (_y1), _p2x = (_x2), _p2y = (_y2);                                    \
+    if (!in_entities_section && !in_blocks_section) break;                                            \
+    if (in_entities_section && !(layername.empty() || layername == layer)) break;                     \
+    /* e.g. "nan" coordinates, or an ELLIPSE without a major axis */                                  \
+    if (!std::isfinite(_p1x) || !std::isfinite(_p1y) || !std::isfinite(_p2x) || !std::isfinite(_p2y)) \
+      break;                                                                                          \
+    grid.align(_p1x, _p1y);                                                                           \
+    grid.align(_p2x, _p2y);                                                                           \
+    grid.data(_p1x, _p1y).push_back(lines.size());                                                    \
+    grid.data(_p2x, _p2y).push_back(lines.size());                                                    \
+    if (in_entities_section) lines.emplace_back(addPoint(_p1x, _p1y), addPoint(_p2x, _p2y));          \
+    if (in_blocks_section && !current_block.empty())                                                  \
+      blockdata[current_block].emplace_back(addPoint(_p1x, _p1y), addPoint(_p2x, _p2y));              \
   } while (0)
 
   std::string mode, layer, name, iddata;
@@ -255,14 +259,19 @@ DxfData::DxfData(CurveDiscretizer discretizer, const std::string& filename, cons
           }
         } else if (mode == "INSERT") {
           // scale is stored in ellipse_start|stop_angle, rotation in arc_start_angle;
-          // due to the parser code not checking entity type
+          // due to the parser code not checking entity type.
+          // The block's base point is placed at the insertion point, so block coordinates
+          // are taken relative to it before scaling and rotating.
+          const auto base = blockbase.find(iddata);
+          const double bx = base == blockbase.end() ? 0.0 : base->second[0];
+          const double by = base == blockbase.end() ? 0.0 : base->second[1];
           const int n = blockdata[iddata].size();
           for (int i = 0; i < n; ++i) {
             const double a = arc_start_angle;
-            const double lx1 = this->points[blockdata[iddata][i].idx[0]][0] * ellipse_start_angle;
-            const double ly1 = this->points[blockdata[iddata][i].idx[0]][1] * ellipse_stop_angle;
-            const double lx2 = this->points[blockdata[iddata][i].idx[1]][0] * ellipse_start_angle;
-            const double ly2 = this->points[blockdata[iddata][i].idx[1]][1] * ellipse_stop_angle;
+            const double lx1 = (this->points[blockdata[iddata][i].idx[0]][0] - bx) * ellipse_start_angle;
+            const double ly1 = (this->points[blockdata[iddata][i].idx[0]][1] - by) * ellipse_stop_angle;
+            const double lx2 = (this->points[blockdata[iddata][i].idx[1]][0] - bx) * ellipse_start_angle;
+            const double ly2 = (this->points[blockdata[iddata][i].idx[1]][1] - by) * ellipse_stop_angle;
             const double px1 = (cos_degrees(a) * lx1 - sin_degrees(a) * ly1) * scale + xverts.at(0);
             const double py1 = (sin_degrees(a) * lx1 + cos_degrees(a) * ly1) * scale + yverts.at(0);
             const double px2 = (cos_degrees(a) * lx2 - sin_degrees(a) * ly2) * scale + xverts.at(0);
@@ -282,6 +291,9 @@ DxfData::DxfData(CurveDiscretizer discretizer, const std::string& filename, cons
           this->dims.back().name = name;
         } else if (mode == "BLOCK") {
           current_block = iddata;
+          // Base point (group codes 10/20), in block coordinates
+          blockbase[iddata] =
+            Vector2d(xverts.empty() ? 0.0 : xverts.front(), yverts.empty() ? 0.0 : yverts.front());
         } else if (mode == "ENDBLK") {
           current_block.erase();
         } else if (mode == "ENDSEC") {

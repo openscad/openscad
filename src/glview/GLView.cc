@@ -116,7 +116,10 @@ void GLView::setupShader()
   edge_shader = std::make_unique<ShaderUtils::ShaderInfo>(ShaderUtils::ShaderInfo{
     .resource = resource,
     .type = ShaderUtils::ShaderType::EDGE_RENDERING,
-    .uniforms = {},
+    .uniforms =
+      {
+        {"show_edges", glGetUniformLocation(resource.shader_program, "show_edges")},
+      },
     .attributes =
       {
         {"barycentric", glGetAttribLocation(resource.shader_program, "barycentric")},
@@ -273,7 +276,13 @@ void GLView::paintGL()
     OpenCSG::setContext(this->opencsg_id);
 #endif
     this->renderer->prepare(edge_shader.get());
-    this->renderer->draw(showedges, edge_shader.get());
+    if (this->renderer->hasTransparent()) {
+      this->renderer->drawOpaque(showedges, edge_shader.get());
+      this->renderer->drawTransparent(showedges, edge_shader.get());
+      this->renderer->drawTransparentOverlay(showedges, edge_shader.get());
+    } else {
+      this->renderer->draw(showedges, edge_shader.get());
+    }
   }
   Vector3d eyedir(this->modelview[2], this->modelview[6], this->modelview[10]);
   glColor3f(1, 0, 0);
@@ -578,6 +587,9 @@ void GLView::showScalemarkers(const Color4f& col)
 {
   // Add scale ticks on large axes
   auto l = cam.zoomValue();
+  // With a zero or negative distance, the tick width computed below would be zero, and
+  // the loop over the ticks would practically never end.
+  if (l <= 0 || !std::isfinite(l)) return;
   glLineWidth(this->getDPI());
   glColor3f(col.r(), col.g(), col.b());
 

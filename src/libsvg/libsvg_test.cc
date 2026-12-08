@@ -101,7 +101,7 @@ size_t path_point_count(const libsvg::shapes_list_t& shapes)
 
 libsvg::shapes_list_t *read(const std::string& svg)
 {
-  fnContext ctx(nullptr, 0);
+  fnContext ctx(nullptr);
   return libsvg::libsvg_read_file(svg.c_str(), &ctx);
 }
 
@@ -204,6 +204,19 @@ TEST_CASE("SVG import handles <use> elements referring to any element", "[libsvg
   }
   CHECK(squares == 4);
   CHECK(positions == std::set<std::pair<double, double>>{{0, 0}, {10, 0}, {20, 0}, {30, 0}});
+  libsvg::libsvg_free(shapes);
+}
+
+TEST_CASE("SVG import handles <polyline> elements without points", "[libsvg]")
+{
+  auto shapes = read(svg_path("polyline-no-points.svg"));
+
+  // Only the last polyline has a point to draw, so only it has path data.
+  size_t with_paths = 0;
+  for (const auto& shape_ptr : *shapes) {
+    if (!shape_ptr->get_path_list().empty()) with_paths++;
+  }
+  CHECK(with_paths == 1);
   libsvg::libsvg_free(shapes);
 }
 
