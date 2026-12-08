@@ -1,0 +1,1 @@
+{"parameters":[{"caption":"Folder","group":"Paths","initial":"C:\\","maxLength":20,"name":"folder","type":"string"},{"caption":"Number of parts","group":"Size","initial":5.0,"max":10.0,"min":1.0,"name":"parts","step":1.0,"type":"number"}],"title":"string-backslash"}

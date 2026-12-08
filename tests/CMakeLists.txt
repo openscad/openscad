@@ -951,6 +951,8 @@ list(APPEND EXPORT_PARAM_TEST_FILES
   ${TEST_SCAD_DIR}/issues/issue7291.scad
   ${TEST_CUSTOMIZER_DIR}/crlf-line-endings.scad
   ${TEST_CUSTOMIZER_DIR}/string-maxlength.scad
+  ${TEST_CUSTOMIZER_DIR}/string-backslash.scad
+  ${TEST_CUSTOMIZER_DIR}/string-backslash-crlf.scad
 )
 
 list(APPEND EXPORT_IMPORT_3D_FILES

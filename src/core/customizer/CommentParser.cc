@@ -23,6 +23,16 @@ struct GroupInfo {
 using GroupList = std::vector<GroupInfo>;
 
 /*
+   Returns true if text[pos] starts an escaped quote or backslash in a string. These are the only
+   escapes that matter for finding the end of the string; any other character after a backslash is
+   scanned as usual, which also leaves line endings to the line handling.
+ */
+static bool isEscape(const std::string& text, std::size_t pos)
+{
+  return text[pos] == '\\' && pos + 1 < text.length() && (text[pos + 1] == '"' || text[pos + 1] == '\\');
+}
+
+/*
    Finds line to break stop parsing parsing parameters
 
  */
@@ -38,8 +48,8 @@ static int getLineToStop(const std::string& fulltext)
       continue;
     }
 
-    // skip escaped quotes inside strings
-    if (inString && fulltext.compare(i, 2, "\\\"") == 0) {
+    // skip escaped characters inside strings
+    if (inString && isEscape(fulltext, i)) {
       i++;
       continue;
     }
@@ -118,7 +128,7 @@ static std::string getComment(const std::string& fulltext, int line)
   int noOfSemicolon = 0;
   bool inString = false;
   for (; startText < comment.length() - 1; ++startText) {
-    if (inString && comment.compare(startText, 2, "\\\"") == 0) {
+    if (inString && isEscape(comment, startText)) {
       startText++;
       continue;
     }
@@ -225,8 +235,8 @@ static GroupList collectGroups(const std::string& fulltext)
       continue;
     }
 
-    // skip escaped quotes inside strings
-    if (inString && fulltext.compare(i, 2, "\\\"") == 0) {
+    // skip escaped characters inside strings
+    if (inString && isEscape(fulltext, i)) {
       i++;
       continue;
     }
