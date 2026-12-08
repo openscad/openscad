@@ -54,15 +54,25 @@ static std::shared_ptr<AbstractNode> builtin_color(const ModuleInstantiation *in
   Parameters parameters = Parameters::parse(std::move(arguments), inst->location(), {"c", "alpha"});
   if (parameters["c"].type() == Value::Type::VECTOR) {
     const auto& vec = parameters["c"].toVector();
-    Vector4f color;
-    for (size_t i = 0; i < 4; ++i) {
-      color[i] = i < vec.size() ? (float)vec[i].toDouble() : 1.0f;
-      if (color[i] > 1 || color[i] < 0) {
-        LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
-            "color() expects numbers between 0.0 and 1.0. Value of %1$.1f is out of range", color[i]);
-      }
+    bool valid = vec.size() == 3 || vec.size() == 4;
+    for (const auto& v : vec) {
+      if (v.type() != Value::Type::NUMBER) valid = false;
     }
-    node->color = color;
+    if (valid) {
+      Vector4f color;
+      for (size_t i = 0; i < 4; ++i) {
+        color[i] = i < vec.size() ? (float)vec[i].toDouble() : 1.0f;
+        if (color[i] > 1 || color[i] < 0) {
+          LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
+              "color() expects numbers between 0.0 and 1.0. Value of %1$.1f is out of range", color[i]);
+        }
+      }
+      node->color = color;
+    } else {
+      LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
+          "color() expects c to be a list of 3 or 4 numbers, got %1$s",
+          parameters["c"].toEchoStringNoThrow());
+    }
   } else if (parameters["c"].type() == Value::Type::STRING) {
     auto colorname = parameters["c"].toString();
     const auto parsed_color = OpenSCAD::parse_color(colorname);
@@ -78,6 +88,10 @@ static std::shared_ptr<AbstractNode> builtin_color(const ModuleInstantiation *in
           "For a list of valid color names, see the <a href=\"open-window://colorlist\"><b>Color "
           "List</b></a> window.");
     }
+  } else if (!parameters["c"].isUndefined()) {
+    LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
+        "color() expects c to be a color name, a hex color string or a list of 3 or 4 numbers, got %1$s",
+        parameters["c"].toEchoStringNoThrow());
   }
   if (parameters["alpha"].type() == Value::Type::NUMBER) {
     node->color.setAlpha(parameters["alpha"].toDouble());
@@ -85,6 +99,9 @@ static std::shared_ptr<AbstractNode> builtin_color(const ModuleInstantiation *in
       LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
           "color() expects alpha between 0.0 and 1.0. Value of %1$.1f is out of range", node->color.a());
     }
+  } else if (!parameters["alpha"].isUndefined()) {
+    LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
+        "color() expects alpha to be a number, got %1$s", parameters["alpha"].toEchoStringNoThrow());
   }
 
   return children.instantiate(node);
