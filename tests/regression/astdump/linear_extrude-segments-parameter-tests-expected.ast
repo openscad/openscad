@@ -2,3 +2,7 @@ for(s = [undef, -1, 0, 2.5, 8, (1 / 0), (-1 / 0), (0 / 0), "8", true, [8], [1 : 
 	echo(segments = s);
 	linear_extrude(height = 1, segments = s) square(1);
 }
+for(s = [-1, 0, 1]) {
+	echo(slices = s);
+	linear_extrude(height = 1, slices = s, twist = 10) square(1);
+}

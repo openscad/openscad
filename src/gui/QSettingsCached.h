@@ -23,7 +23,12 @@ public:
 
   inline void setValue(const QString& key, const QVariant& value)
   {
-    PRINTDB("QSettings::setValue(): %s = '%s'", key.toStdString() % value.toString().toStdString());
+    if (value.userType() == QMetaType::QByteArray) {
+      // Binary state like window geometry is unreadable as text, so log only its size.
+      PRINTDB("QSettings::setValue(): %s = <%d bytes>", key.toStdString() % value.toByteArray().size());
+    } else {
+      PRINTDB("QSettings::setValue(): %s = '%s'", key.toStdString() % value.toString().toStdString());
+    }
     qsettingsPointer->setValue(
       key, value);  // It is safe to access qsettings from Multiple sources. it is thread safe
     // Disabling forced sync to persisted storage on write. Will rely on automatic behavior of QSettings

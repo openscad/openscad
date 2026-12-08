@@ -70,10 +70,10 @@ strings, care has to be taken that the shell does not consume quotation marks.
 More than one \fB-D\fP option can be given.
 .TP
 .B \-p [ \-\-p ] arg
-Customizer parameter file.
+Customizer parameter file. Use together with \fB\-P\fP.
 .TP
 .B \-P [ \-\-P ] arg
-Customizer parameter set.
+Customizer parameter set, from the file given with \fB\-p\fP.
 .TP
 .B \-h [ \-\-help ]
 Print basic program usage.

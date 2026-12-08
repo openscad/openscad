@@ -213,7 +213,7 @@ std::string import_3mf_mesh(const std::string& filename, unsigned int mesh_idx,
   const auto vertex_count = object->GetVertexCount();
   const auto triangle_count = object->GetTriangleCount();
   if (!vertex_count || !triangle_count) {
-    return "Empty mesh";
+    return "";  // Leaves ps empty, the caller skips it
   }
 
   const auto object_type = get_object_type_name(object->GetType());
@@ -478,7 +478,7 @@ std::unique_ptr<PolySet> import_3mf(const std::string& filename, const Location&
       return p;
     }
   } catch (const Lib3MF::ELib3MFException& e) {
-    LOG(message_group::Error, e.what());
-    return nullptr;
+    LOG(message_group::Error, "%1$s, import() at line %2$d", e.what(), loc.firstLine());
+    return PolySet::createEmpty();
   }
 }

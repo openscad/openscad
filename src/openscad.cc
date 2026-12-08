@@ -36,6 +36,7 @@
 #endif
 #include <libintl.h>
 
+#include <algorithm>
 #include <array>
 #include <boost/algorithm/string/case_conv.hpp>
 #include <boost/algorithm/string/classification.hpp>
@@ -210,11 +211,11 @@ bool checkAndExport(const std::shared_ptr<const Geometry>& root_geom, unsigned d
                     ExportInfo& exportInfo, const bool is_stdout, const std::string& filename)
 {
   if (root_geom->getDimension() != dimensions) {
-    LOG("Current top level object is not a %1$dD object.", dimensions);
+    LOG(message_group::Error, "Current top level object is not a %1$dD object.", dimensions);
     return false;
   }
   if (root_geom->isEmpty()) {
-    LOG("Current top level object is empty.");
+    LOG(message_group::Error, "Current top level object is empty.");
     return false;
   }
 
@@ -268,7 +269,7 @@ int info()
     OffscreenView const glview(512, 512);
     std::cout << glview.getRendererInfo() << "\n";
   } catch (const OffscreenViewException& ex) {
-    LOG("Can't create OpenGL OffscreenView: %1$s. Exiting.\n", ex.what());
+    LOG(message_group::Error, "Can't create OpenGL OffscreenView: %1$s. Exiting.", ex.what());
     return 1;
   }
 
@@ -315,18 +316,18 @@ AnimateArgs get_animate(const po::variables_map& vm)
     std::vector<std::string> strs;
     boost::split(strs, *sharding, boost::is_any_of("/"));
     if (strs.size() != 2) {
-      LOG("--animate-sharding requires <shard>/<num_shards>");
+      LOG(message_group::Error, "--animate-sharding requires <shard>/<num_shards>");
       exit(1);
     }
     try {
       animate.shard = boost::lexical_cast<unsigned>(strs[0]);
       animate.num_shards = boost::lexical_cast<unsigned>(strs[1]);
     } catch (const boost::bad_lexical_cast&) {
-      LOG("--animate-sharding parameters need to be positive integers");
+      LOG(message_group::Error, "--animate-sharding parameters need to be positive integers");
       exit(1);
     }
     if (animate.shard > animate.num_shards || animate.shard == 0) {
-      LOG("--animate-sharding: shard needs to be in range <1..num_shards>");
+      LOG(message_group::Error, "--animate-sharding: shard needs to be in range <1..num_shards>");
       exit(1);
     }
   }
@@ -348,10 +349,12 @@ Camera get_camera(const po::variables_map& vm)
         }
         camera.setup(cam_parameters);
       } catch (boost::bad_lexical_cast&) {
-        LOG("Camera setup requires numbers as parameters");
+        LOG(message_group::Error, "Camera setup requires numbers as parameters");
+        exit(1);
       }
     } else {
-      LOG("Camera setup requires either 7 numbers for Gimbal Camera or 6 numbers for Vector Camera");
+      LOG(message_group::Error,
+          "Camera setup requires either 7 numbers for Gimbal Camera or 6 numbers for Vector Camera");
       exit(1);
     }
   } else {
@@ -374,7 +377,7 @@ Camera get_camera(const po::variables_map& vm)
     } else if (proj == "p" || proj == "perspective") {
       camera.projection = Camera::ProjectionType::PERSPECTIVE;
     } else {
-      LOG("projection needs to be 'o' or 'p' for ortho or perspective\n");
+      LOG(message_group::Error, "projection needs to be 'o' or 'p' for ortho or perspective");
       exit(1);
     }
   }
@@ -383,7 +386,7 @@ Camera get_camera(const po::variables_map& vm)
     std::vector<std::string> strs;
     boost::split(strs, vm["imgsize"].as<std::string>(), boost::is_any_of(","));
     if (strs.size() != 2) {
-      LOG("Need 2 numbers for imgsize");
+      LOG(message_group::Error, "Need 2 numbers for imgsize");
       exit(1);
     } else {
       try {
@@ -392,7 +395,8 @@ Camera get_camera(const po::variables_map& vm)
         camera.pixel_width = w;
         camera.pixel_height = h;
       } catch (boost::bad_lexical_cast&) {
-        LOG("Need 2 numbers for imgsize");
+        LOG(message_group::Error, "Need 2 numbers for imgsize");
+        exit(1);
       }
     }
   }
@@ -593,8 +597,8 @@ int cmdline(const CommandLine& cmd)
     output_dir = fs::current_path();
   }
   if (!fs::is_directory(output_dir)) {
-    LOG("\n'%1$s' is not a directory for output file %2$s - Skipping\n", output_dir.generic_string(),
-        cmd.output_file);
+    LOG(message_group::Error, "'%1$s' is not a directory for output file %2$s - Skipping",
+        output_dir.generic_string(), cmd.output_file);
     return 1;
   }
 
@@ -607,11 +611,14 @@ int cmdline(const CommandLine& cmd)
 
   std::string text;
   if (cmd.is_stdin) {
-    text = std::string((std::istreambuf_iterator<char>(std::cin)), std::istreambuf_iterator<char>());
+    // Each output file (-o) is a separate call, but stdin can only be read once.
+    static const std::string stdin_text((std::istreambuf_iterator<char>(std::cin)),
+                                        std::istreambuf_iterator<char>());
+    text = stdin_text;
   } else {
     std::ifstream ifs(std::filesystem::u8path(cmd.filename));
     if (!ifs.is_open()) {
-      LOG("Can't open input file '%1$s'!\n", cmd.filename);
+      LOG(message_group::Error, "Can't open input file '%1$s'!", cmd.filename);
       return 1;
     }
     handle_dep(cmd.filename);
@@ -643,25 +650,36 @@ int cmdline(const CommandLine& cmd)
     root_file = nullptr;
   }
   if (!root_file) {
-    LOG("Can't parse file '%1$s'!\n", cmd.filename);
+    LOG(message_group::Error, "Can't parse file '%1$s'!", cmd.filename);
     return 1;
   }
 
   // add parameter to AST
   CommentParser::collectParameters(text.c_str(), root_file);
-  if (!cmd.parameterFile.empty() && !cmd.setName.empty()) {
+  if (cmd.parameterFile.empty() != cmd.setName.empty()) {
+    LOG(message_group::Warning, "Ignoring %1$s: a parameter set needs both -p <file> and -P <set name>",
+        cmd.parameterFile.empty() ? "-P" : "-p");
+  } else if (!cmd.parameterFile.empty()) {
     ParameterObjects parameters = ParameterObjects::fromSourceFile(root_file);
     ParameterSets sets;
-    sets.readFile(cmd.parameterFile);
+    if (!sets.readFile(cmd.parameterFile)) {
+      return 1;  // readFile() has already logged the reason
+    }
     // Set names from the file are normalised on read, the one from the command
     // line has to be normalised here so that both sides can be compared.
     const std::string setName = normalize_utf8_nfc(cmd.setName);
+    bool found = false;
     for (const auto& set : sets) {
       if (set.name() == setName) {
         parameters.importValues(set);
         parameters.apply(root_file);
+        found = true;
         break;
       }
+    }
+    if (!found) {
+      LOG(message_group::Warning, "Parameter set '%1$s' not found in '%2$s', using the default values",
+          cmd.setName, cmd.parameterFile);
     }
   }
 
@@ -838,6 +856,31 @@ void localization_init()
     LOG("Could not initialize localization (application path is '%1$s').",
         PlatformUtils::applicationPath());
   }
+}
+
+/*
+   --render and --preview take an optional value, and boost would take the next argument as that
+   value, e.g. the input file in "--render file.scad". Unless the next argument is one of their
+   known values, pass their (empty) implicit value explicitly as the next argument.
+ */
+static std::vector<std::string> optionalValuesAdjacent(int argc, char **argv)
+{
+  // Note: "cgal" is here for backwards compatibility, can probably be removed soon
+  const std::map<std::string, std::vector<std::string>> knownValues = {
+    {"--render", {"force", "cgal"}},
+    {"--preview", {"throwntogether"}},
+  };
+  std::vector<std::string> args(argv + 1, argv + argc);
+  for (size_t i = 0; i < args.size(); ++i) {
+    auto it = knownValues.find(args[i]);
+    if (it == knownValues.end()) continue;
+    const auto& values = it->second;
+    if (i + 1 == args.size() || std::find(values.begin(), values.end(), args[i + 1]) == values.end()) {
+      args.insert(args.begin() + i + 1, "");
+    }
+    ++i;  // Skip the value
+  }
+  return args;
 }
 
 #ifdef Q_OS_MACOS
@@ -1039,14 +1082,14 @@ int openscad_main(int argc, char **argv)
 
   po::variables_map vm;
   try {
-    po::store(po::command_line_parser(argc, argv)
+    po::store(po::command_line_parser(optionalValuesAdjacent(argc, argv))
                 .options(all_options)
                 .positional(p)
                 .extra_parser(customSyntax)
                 .run(),
               vm);
   } catch (const std::exception& e) {  // Catches e.g. unknown options
-    LOG("%1$s\n", e.what());
+    LOG(message_group::Error, "%1$s", e.what());
     help(argv[0], desc, true);
   }
 
@@ -1093,7 +1136,8 @@ int openscad_main(int argc, char **argv)
       try {
         (*(flag.second) = flagConvert(opt));
       } catch (const std::runtime_error& e) {
-        LOG("Could not parse '--%1$s %2$s' as flag", name, opt);
+        LOG(message_group::Error, "Could not parse '--%1$s %2$s' as flag", name, opt);
+        return 1;
       }
     }
   }
@@ -1215,7 +1259,8 @@ int openscad_main(int argc, char **argv)
       export_format.emplace(format);
 
     } else {
-      LOG("Unknown --export-format option '%1$s'.  Use -h to list available options.", format_str);
+      LOG(message_group::Error,
+          "Unknown --export-format option '%1$s'.  Use -h to list available options.", format_str);
       return 1;
     }
   }
@@ -1226,7 +1271,7 @@ int openscad_main(int argc, char **argv)
   if (animate.frames) {
     for (const auto& filename : output_files) {
       if (filename == "-") {
-        LOG("Option --animate is not supported when exporting to stdout.");
+        LOG(message_group::Error, "Option --animate is not supported when exporting to stdout.");
         return 1;
       }
     }
@@ -1283,7 +1328,7 @@ int openscad_main(int argc, char **argv)
       std::string const deps_out(deps_output_file);
       const std::vector<std::string>& geom_out(output_files);
       if (!write_deps(deps_out, geom_out)) {
-        LOG("Error writing deps");
+        LOG(message_group::Error, "Error writing deps");
         return 1;
       }
     }
@@ -1300,7 +1345,7 @@ int openscad_main(int argc, char **argv)
     rc = gui(inputFiles, original_path, argc, argv, gui_test, reset_window_settings);
 #endif
   } else {
-    LOG("Requested GUI mode but can't open display!\n");
+    LOG(message_group::Error, "Requested GUI mode but can't open display!");
     return 1;
   }
 
