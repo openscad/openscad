@@ -372,7 +372,6 @@ list(APPEND ECHO_FILES ${FUNCTION_FILES} ${MISC_FILES} ${REDEFINITION_FILES}
   ${TEST_SCAD_DIR}/misc/expression-precedence.scad
   ${TEST_SCAD_DIR}/misc/builtins-calling-vec3vec2.scad
   ${TEST_SCAD_DIR}/misc/leaf-module-warnings.scad
-  ${TEST_SCAD_DIR}/misc/color-argument-warnings.scad
   ${TEST_SCAD_DIR}/issues/issue1472.scad
   ${TEST_SCAD_DIR}/misc/empty-stl.scad
   ${TEST_SCAD_DIR}/issues/issue1516.scad
@@ -870,7 +869,7 @@ add_cmdline_test(echo         OPENSCAD SUFFIX echo FILES ${TEST_SCAD_DIR}/misc/r
 add_cmdline_test(echo-trace-depth OPENSCAD SUFFIX echo FILES ${TEST_SCAD_DIR}/misc/trace-depth.scad ARGS --trace-depth=3)
 
 add_cmdline_test(echo-stdio    OPENSCAD SUFFIX echo FILES ${TEST_SCAD_DIR}/misc/echo-tests.scad STDIO EXPECTEDDIR echo ARGS --export-format echo)
-add_cmdline_test(echo         OPENSCAD SUFFIX echo FILES ${TEST_SCAD_DIR}/misc/builtin-invalid-range-test.scad ARGS --check-parameter-ranges=on)
+add_cmdline_test(echo         OPENSCAD SUFFIX echo FILES ${TEST_SCAD_DIR}/misc/builtin-invalid-range-test.scad ${TEST_SCAD_DIR}/misc/color-argument-warnings.scad ARGS --check-parameter-ranges=on)
 
 # This test is quiet to speed up the test and to have a stable and reproducable output
 add_cmdline_test(echo         OPENSCAD SUFFIX echo FILES ${TEST_SCAD_DIR}/issues/issue4172-echo-vector-stack-exhaust.scad ARGS --quiet --trace-usermodule-parameters=false)
