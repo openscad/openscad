@@ -92,3 +92,35 @@ TEST_CASE("splitOutline spreads a partial split evenly instead of clustering it"
     }
   }
 }
+
+TEST_CASE("$fe rounds the number of sides up to a multiple of four",
+          "[CurveDiscretizer][getCircularSegmentCount]")
+{
+  const auto makeDiscretizerWithFe = [](double fe) {
+    return CurveDiscretizer([fe](const char *name) -> std::optional<double> {
+      if (std::string(name) == "fe") return fe;
+      return std::nullopt;
+    });
+  };
+
+  struct TestCase {
+    std::string name;
+    double fe;
+    double angle;
+    int expected;
+  };
+  const std::vector<TestCase> cases = {
+    {"fe=100 (was the 5-side minimum)", 100.0, 360.0, 8},
+    {"fe=1/6 (was 6 sides)", 1.0 / 6.0, 360.0, 8},
+    {"fe=1/13 (already 8 sides)", 1.0 / 13.0, 360.0, 8},
+    {"fe=0.01 (was 23 sides)", 0.01, 360.0, 24},
+    {"fe=0.01, quarter arc", 0.01, 90.0, 6},
+  };
+
+  for (const auto& test : cases) {
+    SECTION(test.name)
+    {
+      CHECK(makeDiscretizerWithFe(test.fe).getCircularSegmentCount(1.0, test.angle) == test.expected);
+    }
+  }
+}
