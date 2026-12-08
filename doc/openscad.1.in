@@ -84,11 +84,8 @@ Print list of export parameters and values that can be set via -O
 .B \-v [ \-\-version ]
 Print version.
 .TP
-.B \-\-render[=force]
+.B \-\-render
 If exporting an image, render the model fully. (Default is preview)
-With \fB=force\fP, a 3D result is always converted to the geometry of the
-current backend, also when exporting to a mesh file. This checks that the
-mesh is a valid closed solid.
 .TP
 .B \-\-backend=\fIbackend
 Select the 3D geometry backend: \fBManifold\fP (the default) or \fBCGAL\fP.
