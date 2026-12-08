@@ -583,119 +583,201 @@ void GLView::showObject(const SelectedObject& obj, const Vector3d& eyedir)
   }
 }
 
+/**
+ * @brief Calculate the visible range of an axis.
+ * 
+ * Example for the x-axis:
+ * 
+ * To find out if a point on the x-axis is visible it is first multiplied by MVP.
+ * 
+ * @code
+ * MVP * x-axis-point = point-clip-space
+ * 
+ * ┌ m00  m01  m02  m03 ┐   ┌ x ┐   ┌ xc ┐
+ * │ m10  m11  m12  m13 │ * │ 0 │ = │ yc │
+ * │ m20  m21  m22  m23 │   │ 0 │   │ zc │
+ * └ m30  m31  m32  m33 ┘   └ 1 ┘   └ wc ┘
+ * @endcode
+ * 
+ * If xc, yc and zc are within +/-wc, then the point is visible.
+ * 
+ * @code
+ * -wc <= xc <= wc
+ * -wc <= yc <= wc
+ * -wc <= zc <= wc
+ * @endcode
+ * 
+ * To find the minimal and maximal x value, it can be written.
+ * 
+ * @code
+ * ┌ m00  m01  m02  m03 ┐   ┌ t ┐
+ * │ m10  m11  m12  m13 │ * │ 0 │ = t * direction + origin
+ * │ m20  m21  m22  m23 │   │ 0 │
+ * └ m30  m31  m32  m33 ┘   └ 1 ┘
+ * 
+ * ┌ m00  m01  m02  m03 ┐   ┌ t ┐       ┌ m00 ┐   ┌ m03 ┐
+ * │ m10  m11  m12  m13 │ * │ 0 │ = t * │ m10 │ + │ m13 │
+ * │ m20  m21  m22  m23 │   │ 0 │       │ m20 │   │ m23 │
+ * └ m30  m31  m32  m33 ┘   └ 1 ┘       └ m30 ┘   └ m33 ┘
+ * @endcode
+ * 
+ * @code
+ * xc = t * m00 + m03
+ * yc = t * m10 + m13
+ * xc = t * m20 + m23
+ * wc = t * m30 + m33
+ * 
+ * -(t * m30 + m33) <= x * m00 + m03 <= t * m30 + m33
+ * -(t * m30 + m33) <= x * m10 + m13 <= t * m30 + m33
+ * -(t * m30 + m33) <= x * m20 + m23 <= t * m30 + m33
+ * @endcode
+ * 
+ * The given implementation finds minimum and maximum t (in this example x) value for those 6 inequalities.
+ * For more information see for example: https://en.wikipedia.org/wiki/Liang%E2%80%93Barsky_algorithm
+ * 
+ * @param mvp Model-View-Projection matrix.
+ * @param axis The axis to calculate the visible range for.
+ * @return Minimal und maximal visible value.
+ */
+GLView::AxisRange GLView::getVisibleAxisRange(const Matrix4d *mvp, Axis axis)
+{
+  const int axis_id = [&]() constexpr {
+    switch(axis) {
+      case Axis::X: return 0;
+      case Axis::Y: return 1;
+      case Axis::Z: return 2;
+      default: return 0;
+    }
+  }();
+
+  const auto direction = mvp->col(axis_id);
+  const auto origin = mvp->col(3);
+
+  double tMin = -INFINITY;
+  double tMax = INFINITY;
+
+  for (int component = 0; component < 3; component++) {
+    for (int sign : {1, -1}) {
+      const double a = origin[3] + sign * origin[component];
+      const double b = direction[3] + sign * direction[component];
+
+      if (std::abs(b) <= 1e-12) {
+        if (a < 0.0) {
+          return {0.0, 0.0, false};
+        }
+        continue;
+      }
+
+      const double t = -a / b;
+      if (b > 0.0) {
+        tMin = std::max(tMin, t);
+      } else {
+        tMax = std::min(tMax, t);
+      }
+
+      if (tMin > tMax) {
+        return {0.0, 0.0, false};
+      }
+    }
+  }
+  return {tMin, tMax, true};
+}
+
+/**
+ * @brief Show scale markers on x, y and z axis.
+ * 
+ * @param col Axes color.
+ */
 void GLView::showScalemarkers(const Color4f& col)
 {
-  // Add scale ticks on large axes
-  auto l = cam.zoomValue();
+  const Eigen::Map<const Matrix4d> p(this->projection);
+  const Eigen::Map<const Matrix4d> mv(this->modelview);
+  const Matrix4d mvp = p * mv;
+  const auto l = cam.zoomValue();
   // With a zero or negative distance, the tick width computed below would be zero, and
   // the loop over the ticks would practically never end.
   if (l <= 0 || !std::isfinite(l)) return;
+
+  const auto tick_real = l / 130;
+  // Round to closest power of 10.
+  const auto tick = std::pow(10, std::round(std::log10(tick_real)));
+
+  double marker_tick = INFINITY;
+  const auto marker_tick_raw = l / 5;
+  for (int base : {1, 2, 5}) {
+    const auto normalized_rounding_base = marker_tick_raw / base;
+    const auto closest_power_of_10 = std::pow(10, std::round(std::log10(normalized_rounding_base)));
+    const auto marker_tick_for_base = closest_power_of_10 * base; // denormalize rounding base
+    marker_tick = std::min(marker_tick, marker_tick_for_base);
+  }
+  const auto marker_delta_n = static_cast<int>(std::round(marker_tick / tick));
+
   glLineWidth(this->getDPI());
   glColor3f(col.r(), col.g(), col.b());
 
-  // Take log of l, discretize, then exponentiate. This is done so that the tick
-  // denominations change every time the viewport gets 10x bigger or smaller,
-  // but stays constant in-between. l_adjusted is a step function of l.
-  const int log_l = static_cast<int>(floor(log10(l)));
-  const double l_adjusted = pow(10, log_l);
+  for (Axis axis : {Axis::X, Axis::Y, Axis::Z}) {
+    const AxisRange range = getVisibleAxisRange(&mvp, axis);
 
-  // Calculate tick width.
-  const double tick_width = l_adjusted / 10.0;
+    if (range.visible && std::isfinite(range.minVal) && std::isfinite(range.maxVal) ) {
+      // Find closest values outside the visible range.
+      const int n_min = static_cast<int>(std::floor(range.minVal / tick));
+      const int n_max = static_cast<int>(std::ceil(range.maxVal / tick));
 
-  const int size_div_sm = 60;  // divisor for l to determine minor tick size
-  int line_cnt = 0;
+      for (int n = n_min; n < n_max; n++) {
+        if(n == 0) {
+          continue;
+        }
 
-  size_t divs = l / tick_width;
-  for (size_t div = 0; div < divs; ++div) {
-    double i = div * tick_width;  // i represents the position along the axis
-    int size_div;
-    if (line_cnt > 0 && line_cnt % 10 == 0) {        // major tick
-      size_div = size_div_sm * .5;                   // resize to a major tick
-      GLView::decodeMarkerValue(i, l, size_div_sm);  // print number
-    } else {                                         // minor tick
-      size_div = size_div_sm;                        // set the minor tick to the standard size
+        auto n_tick = n * tick;
+        const double tick_length = std::abs(n) % 10 == 0 ? -l/30 : -l/60;
 
-      // Draw additional labels if there are few major tick labels visible due to
-      // zoom. Because the spacing/units of major tick marks only change when the
-      // viewport changes size by a factor of 10, it can be hard to see the
-      // major tick labels when when the viewport is slightly larger than size at
-      // which the last tick spacing change occurred. When zoom level is such
-      // that very few major tick marks are visible, additional labels are drawn
-      // every 2 minor ticks. We can detect that very few major ticks are visible
-      // by checking if the viewport size is larger than the adjusted scale by
-      // only a small ratio.
-      const double more_labels_threshold = 3;
-      // draw additional labels every 2 minor ticks
-      const int more_labels_freq = 2;
-      if (line_cnt > 0 && line_cnt % more_labels_freq == 0 && l / l_adjusted < more_labels_threshold) {
-        GLView::decodeMarkerValue(i, l, size_div_sm);  // print number
+        if (n < 0) {
+          glPushAttrib(GL_LINE_BIT);
+          glEnable(GL_LINE_STIPPLE);
+          glLineStipple(3, 0xAAAA);
+        }
+        glBegin(GL_LINES);
+        switch(axis) {
+          case Axis::X:
+            glVertex3d(n_tick, 0, 0);
+            glVertex3d(n_tick, tick_length, 0);
+            break;
+          case Axis::Y:
+            glVertex3d(0, n_tick, 0);
+            glVertex3d(tick_length, n_tick, 0);
+            break;
+          case Axis::Z:
+            glVertex3d(0, 0, n_tick);
+            glVertex3d(tick_length, 0, n_tick);
+            break;
+          default:
+            //do nothing
+            break;
+        }
+        glEnd();
+        if (n < 0) {
+          glPopAttrib();
+        }
+
+        if ((marker_delta_n != 0) && (n % marker_delta_n == 0)) {
+          GLView::decodeMarkerValue(n_tick, l, 60, axis);
+        }
       }
     }
-    line_cnt++;
-
-    /*
-     * The length of each tick is proportional to the length of the axis
-     * (which changes with the zoom value.) l/size_div provides the
-     * proportional length
-     *
-     * Commented glVertex3d lines provide additional 'arms' for the tick
-     * the number of arms will (hopefully) eventually be driven via Preferences
-     */
-
-    // positive axes
-    glBegin(GL_LINES);
-    // x
-    glVertex3d(i, 0, 0);
-    glVertex3d(i, -l / size_div, 0);  // 1 arm
-    // glVertex3d(i,-l/size_div,0); glVertex3d(i,l/size_div,0); // 2 arms
-    // glVertex3d(i,0,-l/size_div); glVertex3d(i,0,l/size_div); // 4 arms (w/ 2 arms line)
-
-    // y
-    glVertex3d(0, i, 0);
-    glVertex3d(-l / size_div, i, 0);  // 1 arm
-    // glVertex3d(-l/size_div,i,0); glVertex3d(l/size_div,i,0); // 2 arms
-    // glVertex3d(0,i,-l/size_div); glVertex3d(0,i,l/size_div); // 4 arms (w/ 2 arms line)
-
-    // z
-    glVertex3d(0, 0, i);
-    glVertex3d(-l / size_div, 0, i);  // 1 arm
-    // glVertex3d(-l/size_div,0,i); glVertex3d(l/size_div,0,i); // 2 arms
-    // glVertex3d(0,-l/size_div,i); glVertex3d(0,l/size_div,i); // 4 arms (w/ 2 arms line)
-    glEnd();
-
-    // negative axes
-    glPushAttrib(GL_LINE_BIT);
-    glEnable(GL_LINE_STIPPLE);
-    glLineStipple(3, 0xAAAA);
-    glBegin(GL_LINES);
-    // x
-    glVertex3d(-i, 0, 0);
-    glVertex3d(-i, -l / size_div, 0);  // 1 arm
-    // glVertex3d(-i,-l/size_div,0); glVertex3d(-i,l/size_div,0); // 2 arms
-    // glVertex3d(-i,0,-l/size_div); glVertex3d(-i,0,l/size_div); // 4 arms (w/ 2 arms line)
-
-    // y
-    glVertex3d(0, -i, 0);
-    glVertex3d(-l / size_div, -i, 0);  // 1 arm
-    // glVertex3d(-l/size_div,-i,0); glVertex3d(l/size_div,-i,0); // 2 arms
-    // glVertex3d(0,-i,-l/size_div); glVertex3d(0,-i,l/size_div); // 4 arms (w/ 2 arms line)
-
-    // z
-    glVertex3d(0, 0, -i);
-    glVertex3d(-l / size_div, 0, -i);  // 1 arm
-    // glVertex3d(-l/size_div,0,-i); glVertex3d(l/size_div,0,-i); // 2 arms
-    // glVertex3d(0,-l/size_div,-i); glVertex3d(0,l/size_div,-i); // 4 arms (w/ 2 arms line)
-    glEnd();
-    glPopAttrib();
   }
 }
 
-void GLView::decodeMarkerValue(double i, double l, int size_div_sm)
+/**
+ * @brief Decodes marker and draw them.
+ * 
+ * @param i Value on the axis to place a marker.
+ * @param l Viewer distance.
+ * @param size_div_sm Size reduction value.
+ * @param axis Axis to draw the marker on.
+ */
+void GLView::decodeMarkerValue(double i, double l, int size_div_sm, Axis axis)
 {
-  // We draw both at once the positive and corresponding negative number.
-  const std::string pos_number_str = STR(i);
-  const std::string neg_number_str = "-" + pos_number_str;
-
+  const std::string number_str = STR(i);
   const float font_size = (l / size_div_sm);
   const float baseline_offset = font_size / 5;  // hovering a bit above axis
 
@@ -706,38 +788,36 @@ void GLView::decodeMarkerValue(double i, double l, int size_div_sm)
   // Draw functions that help map 2D axis label drawings into their plane.
   // Since we're just on axis, no need for fancy affine transformation,
   // just calling glVertex3d() with coordinates in the right plane.
-  using PlaneVertexDraw =
-    std::function<void(float x, float y, float font_height, float baseline_offset)>;
+  using PlaneVertexDraw = std::function<void(float x, float y, float font_height, float baseline_offset)>;
 
-  const PlaneVertexDraw axis_draw_planes[3] = {
-    [](float x, float y, float /*fh*/, float bl) {
-      glVertex3d(x, y + bl, 0);  // x-label along x-axis; font drawn above line
-    },
-    [](float x, float y, float fh, float bl) {
-      glVertex3d(-y + (fh + bl), x, 0);  // y-label along y-axis; font below
-    },
-    [](float x, float y, float fh, float bl) {
-      glVertex3d(-y + (fh + bl), 0, x);  // z-label along z-axis; font below
-    },
+  PlaneVertexDraw axis_draw_planes;
+  switch (axis) {
+    case Axis::X:
+      axis_draw_planes = [](float x, float y, float fh, float bl) {
+          glVertex3d(x, y + bl, 0);  // x-label along x-axis; font drawn above line
+        };
+      break;
+    case Axis::Y:
+      axis_draw_planes = [](float x, float y, float fh, float bl) {
+        glVertex3d(-y + (fh + bl), x, 0);  // y-label along y-axis; font below
+      };
+      break;
+    case Axis::Z:
+      axis_draw_planes = [](float x, float y, float fh, float bl) {
+        glVertex3d(-y + (fh + bl), 0, x);  // z-label along z-axis; font below
+      };
   };
   bool needs_glend = false;
-  for (const PlaneVertexDraw& axis_draw : axis_draw_planes) {
-    // We get 'plot instructions', a sequence of vertices. Translate into gl ops
-    const auto plot_fun = [&](bool pen_down, float x, float y) {
-      if (!pen_down) {  // Start a new line, coordinates just move not draw
-        if (needs_glend) glEnd();
-        glBegin(GL_LINE_STRIP);
-        needs_glend = true;
-      }
-      axis_draw(x, y, font_size, baseline_offset);
-    };
+  // We get 'plot instructions', a sequence of vertices. Translate into gl ops
+  const auto plot_fun = [&](bool pen_down, float x, float y) {
+    if (!pen_down) {  // Start a new line, coordinates just move not draw
+      if (needs_glend) glEnd();
+      glBegin(GL_LINE_STRIP);
+      needs_glend = true;
+    }
+    axis_draw_planes(x, y, font_size, baseline_offset);
+  };
 
-    hershey::DrawTextHershey(pos_number_str, i, 0, hershey::TextAlign::kCenter, font_size, plot_fun);
-    if (needs_glend) glEnd();
-    needs_glend = false;
-    hershey::DrawTextHershey(neg_number_str, -i - prefix_offset, 0, hershey::TextAlign::kCenter,
-                             font_size, plot_fun);
-    if (needs_glend) glEnd();
-    needs_glend = false;
-  }
+  hershey::DrawTextHershey(number_str, i, 0, hershey::TextAlign::kCenter, font_size, plot_fun);
+  glEnd();
 }
