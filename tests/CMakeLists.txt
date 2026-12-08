@@ -682,13 +682,30 @@ list(REMOVE_ITEM ALL_THROWNTOGETHER_FILES
 	${TEST_SCAD_DIR}/3D/issues/issue2841b.scad
 )
 
+list(APPEND CGALHARDWARNING_FILES
+  ${TEST_SCAD_DIR}/3D/issues/issue5862.scad
+  ${TEST_SCAD_DIR}/3D/issues/issue6582.scad
+  ${TEST_SCAD_DIR}/3D/misc/minkowski-rotate-extrude-convex.scad
+)
+
 list(APPEND MANIFOLDHARDWARNING_FILES
   ${TEST_SCAD_DIR}/3D/features/polyhedron-soup.scad
+  ${TEST_SCAD_DIR}/3D/features/rotate_extrude-touch-edge.scad
+  ${TEST_SCAD_DIR}/3D/features/rotate_extrude-touch-vertex.scad
+  ${TEST_SCAD_DIR}/3D/issues/issue5862.scad
   ${TEST_SCAD_DIR}/3D/issues/issue5741.scad
   ${TEST_SCAD_DIR}/3D/issues/issue5555.scad
   ${TEST_SCAD_DIR}/3D/issues/issue5555b.scad
   ${TEST_SCAD_DIR}/3D/issues/issue5135.scad
   ${TEST_SCAD_DIR}/3D/issues/issue5135-good.scad
+  # An inside-out polyhedron must be subtracted like a normal one (#7201).
+  ${TEST_SCAD_DIR}/3D/misc/polyhedron-inside-out.scad
+  # color(undef) must leave colors alone, like in preview (#5853).
+  ${TEST_SCAD_DIR}/3D/misc/color-undef.scad
+  # color(alpha=...) without RGB must preserve alpha and use default front color.
+  ${TEST_SCAD_DIR}/3D/misc/color-partial.scad
+  ${TEST_SCAD_DIR}/3D/misc/minkowski-unused-points.scad
+  ${TEST_SCAD_DIR}/3D/misc/minkowski-rotate-extrude-convex.scad
 )
 
 # Manifoldness corner cases
@@ -866,20 +883,14 @@ add_cmdline_test(export-csg-nonascii  OPENSCAD FILES ${TEST_SCAD_DIR}/misc/sfær
 
 add_cmdline_test(render-cgal      OPENSCAD FILES ${RENDER_COMMON_FILES} EXPECTEDDIR render SUFFIX png ARGS --render --backend=cgal)
 add_cmdline_test(render-cgal      OPENSCAD FILES ${RENDER_DIFFERENT_EXPECTATIONS} SUFFIX png ARGS --render --backend=cgal)
-add_cmdline_test(render-cgal-rotate-extrude-convex OPENSCAD SUFFIX png FILES ${TEST_SCAD_DIR}/3D/misc/minkowski-rotate-extrude-convex.scad EXPECTEDDIR render ARGS --render --backend=cgal)
+# This tests that no warnings are issued when using CGAL for converting or processing geometry
+add_cmdline_test(render-cgal-hardwarnings OPENSCAD SUFFIX png FILES ${CGALHARDWARNING_FILES} EXPECTEDDIR render ARGS --render --backend=cgal --hardwarnings)
 add_cmdline_test(render-force-cgal OPENSCAD SUFFIX png FILES ${RENDERFORCETEST_FILES} ${FILES_CGAL_CORNER_CASES} ARGS --render=force --backend=cgal)
 add_cmdline_test(render-stdio-cgal OPENSCAD SUFFIX png FILES ${RENDERSTDIOTEST_FILES} STDIO EXPECTEDDIR render ARGS --export-format png --render --backend=cgal)
 if (ENABLE_MANIFOLD_TESTS)
 add_cmdline_test(render-manifold OPENSCAD FILES ${RENDER_COMMON_FILES} EXPECTEDDIR render SUFFIX png ARGS --render --backend=manifold)
 add_cmdline_test(render-manifold OPENSCAD FILES ${RENDER_DIFFERENT_EXPECTATIONS} SUFFIX png ARGS --render --backend=manifold)
 add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${RENDERFORCETEST_FILES} ${FILES_MANIFOLD_CORNER_CASES} EXPECTEDDIR render ARGS --render=force --backend=manifold)
-# An inside-out polyhedron must be subtracted like a normal one (#7201).
-add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${TEST_SCAD_DIR}/3D/misc/polyhedron-inside-out.scad EXPECTEDDIR render ARGS --render=force --backend=manifold)
-# color(undef) must leave colors alone, like in preview (#5853).
-add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${TEST_SCAD_DIR}/3D/misc/color-undef.scad EXPECTEDDIR render ARGS --render=force --backend=manifold)
-# color(alpha=...) without RGB must preserve alpha and use default front color.
-add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${TEST_SCAD_DIR}/3D/misc/color-partial.scad EXPECTEDDIR render ARGS --render=force --backend=manifold)
-add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${TEST_SCAD_DIR}/3D/misc/minkowski-unused-points.scad EXPECTEDDIR render ARGS --render=force --backend=manifold)
 # This tests that no warnings are issued when using Manifold for converting or processing geometry
 add_cmdline_test(render-force-manifold-hardwarnings OPENSCAD SUFFIX png FILES ${MANIFOLDHARDWARNING_FILES} EXPECTEDDIR render ARGS --render=force --backend=manifold --hardwarnings)
 add_failing_test(hardwarnings-manifold SUFFIX stl FILES ${TEST_SCAD_DIR}/3D/misc/minkowski-cubes-touch-edge.scad ARGS --retval=1 --backend=manifold --hardwarnings)
