@@ -10,7 +10,6 @@ Existing designs may produce errors or different results:
 
 * extra commas - e.g. `[1,,2]` or `foo(1,,2)` - were previously ignored and are no longer allowed.
 * surface() now preserves the full precision of 16-bit PNG heightmaps instead of truncating them to 8 bits #6950
-* rands() returns undef with a warning when asked for a million or more values #7313
 * The removals listed under Removed below
 
 **New Warnings**
@@ -21,7 +20,6 @@ These don't change the result, but stop rendering if warnings are made fatal (--
 * offset() with both r= and delta= specified #6348
 * Passing children to modules that don't accept them #3759
 * rotate_extrude() with an odd $fn and no angle= (see Deprecations) #5553
-* projection() of 2D children with the CGAL backend #7332
 * New deprecations as listed below.
 
 **Language Features**
@@ -64,14 +62,13 @@ These don't change the result, but stop rendering if warnings are made fatal (--
 **Program Features**
 
 * General
-  * Hardwarnings are better behaved with fewer false positives #3660 #3743 #7345 #7347
+  * Hardwarnings are better behaved with fewer false positives #3660 #3743
   * Better behavior for deep recursions #3671 #3730
 
 * Geometry
   * 2D precision issues #3794 
   * Round up number of fragments in rotate_extrude #4540
   * rotate_extrude() shares vertices on the axis instead of creating zero-area triangles #7330
-  * linear_extrude(twist=...) no longer under-resolves symmetric outlines with $fn #7081
 
 * Misc
   * Added WASM build #4128
@@ -92,10 +89,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
   * PDF export options for fill and stroke #5863
   * Security improvements to SVG import #7180
   * 3D mesh exports (STL, OFF, OBJ, VRML, 3MF, POV-Ray) are now sorted for predictable, diffable output #420 #4950 #7229
-  * OBJ, OFF and VRML exports keep the full precision of coordinates #7286 #7334
-  * Write errors during export (e.g. a full disk) are reported instead of crashing #7296
-  * DXF import: INSERT takes the block's base point into account #7369
-  * 3MF import: errors no longer crash OpenSCAD, and empty meshes are skipped #7349
+  * DXF import: INSERT takes the block's base point into account, so inserted blocks with a non-zero base point are placed differently than before #7369
 
 * GUI
   * Edit call-tips fixes #3744
@@ -134,7 +128,6 @@ These don't change the result, but stop rendering if warnings are made fatal (--
     * Negative numbers now behave correctly #3773
     * Sliders work better #3778
     * A plain /* */ comment no longer ends a group #7355
-    * String defaults longer than the maximum length are no longer truncated #7319
   * Preferences
     * Console font configurable #3623
     * Make customizer font and size selectable. #4946
@@ -155,11 +148,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
   * --animate-sharding=<shard>/<num_shards> #5473 #7203
   * Add -O export option parameter #5577
   * --reset-window-settings to reset window placement and fonts #6065
-  * --render and --preview without a value no longer take the next argument as their value #7323
-  * Problems with -p / -P are reported: an unreadable parameter file is an error, an unknown set name or only one of the two options gives a warning #7329
-  * Invalid --camera, --imgsize and flag values are errors #7367
   * -q no longer hides fatal errors #7327
-  * Input from stdin is read once when exporting to several files #7328
 
 
 **Removed:**
