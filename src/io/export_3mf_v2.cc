@@ -84,7 +84,7 @@ Lib3MF::sColor to_lib3mf_color(const Color4f& col)
     result.m_Red = 0;
     result.m_Green = 0;
     result.m_Blue = 0;
-    result.m_Alpha = 0;
+    result.m_Alpha = 0xff;
   }
   return result;
 }
