@@ -1,6 +1,7 @@
 #include "io/export.h"
 
 #include <catch2/catch_all.hpp>
+#include <libxml/xmlreader.h>
 #include <filesystem>
 #include <locale>
 #include <memory>
@@ -37,16 +38,32 @@ TEST_CASE("SVG export escapes the colors from the export options", "[io][export]
   ExportSvgOptions options;
   options.fill = true;
   options.fillColor = R"(red" onload="x)";
-  options.strokeColor = "<&'>";
+  options.strokeColor = "<&'>\taccent";
   std::ostringstream output;
   exportFile(shape, output,
              ExportInfo{.format = FileFormat::SVG,
                         .info = fileformat::info(FileFormat::SVG),
                         .optionsSvg = std::make_shared<const ExportSvgOptions>(options)});
   const std::string svg = output.str();
-  CHECK(svg.find(R"(fill="red&quot; onload=&quot;x")") != std::string::npos);
-  CHECK(svg.find(R"(stroke="&lt;&amp;&apos;&gt;")") != std::string::npos);
-  CHECK(svg.find("onload=\"") == std::string::npos);
+  const std::unique_ptr<xmlTextReader, decltype(&xmlFreeTextReader)> reader(
+    xmlReaderForMemory(svg.data(), static_cast<int>(svg.size()), nullptr, nullptr, XML_PARSE_NONET),
+    xmlFreeTextReader);
+  REQUIRE(reader);
+  int paths = 0;
+  int result;
+  while ((result = xmlTextReaderRead(reader.get())) == 1) {
+    if (xmlTextReaderNodeType(reader.get()) != XML_READER_TYPE_ELEMENT ||
+        !xmlStrEqual(xmlTextReaderConstLocalName(reader.get()), BAD_CAST "path"))
+      continue;
+    ++paths;
+    CHECK(xmlTextReaderMoveToAttribute(reader.get(), BAD_CAST "onload") == 0);
+    REQUIRE(xmlTextReaderMoveToAttribute(reader.get(), BAD_CAST "fill") == 1);
+    CHECK(reinterpret_cast<const char *>(xmlTextReaderConstValue(reader.get())) == options.fillColor);
+    REQUIRE(xmlTextReaderMoveToAttribute(reader.get(), BAD_CAST "stroke") == 1);
+    CHECK(reinterpret_cast<const char *>(xmlTextReaderConstValue(reader.get())) == options.strokeColor);
+  }
+  CHECK(result == 0);
+  CHECK(paths == 1);
 }
 
 TEST_CASE("Exports use '.' as the decimal point whatever the global C++ locale is", "[io][export]")
