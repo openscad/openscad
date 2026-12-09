@@ -58,9 +58,16 @@ public:
   size_t getButtonCount() const override { return Settings::max_buttons; }
   size_t getAxisCount() const override { return Settings::max_axis; }
 
-  /** Name of the first connected device this driver supports, or "" if none.
+  struct DetectedDevice {
+    std::string name;  // empty if no supported device is connected
+    int vendor_id{0};
+    int product_id{0};
+    std::string path;  // platform device path, e.g. /dev/hidraw3 on Linux
+  };
+
+  /** The first connected device this driver supports (name empty if none).
       Only lists the HID devices; nothing is opened. */
-  static std::string findSupportedDevice();
+  static DetectedDevice findSupportedDevice();
 
 private:
   std::pair<hid_device *, const struct device_id *> enumerate() const;

@@ -41,9 +41,45 @@
 #include "gui/input/HidApiInputDriver.h"
 #include "gui/input/InputDriverManager.h"
 #include "gui/qtgettext.h"
+
+#ifdef __linux__
+#include <unistd.h>
+#endif
 #endif
 
 namespace SpaceMouseSetup {
+
+#ifdef ENABLE_HIDAPI
+namespace {
+
+// On Linux, hidapi's hidraw backend lists devices from sysfs, but the /dev/hidraw* node
+// itself is root-only unless a udev rule grants access.
+bool lacksDeviceAccess(const std::string& path)
+{
+#ifdef __linux__
+  return path.rfind("/dev/", 0) == 0 && access(path.c_str(), R_OK | W_OK) != 0;
+#else
+  (void)path;
+  return false;
+#endif
+}
+
+// Shell commands that install a udev rule giving the logged-in user access to the device.
+QString udevRuleCommands(int vendorId, int productId)
+{
+  const QString rule =
+    QStringLiteral(R"(KERNEL=="hidraw*", ATTRS{idVendor}=="%1", ATTRS{idProduct}=="%2", TAG+="uaccess")")
+      .arg(vendorId, 4, 16, QChar('0'))
+      .arg(productId, 4, 16, QChar('0'));
+  return QStringLiteral(
+           "echo '%1' | sudo tee /etc/udev/rules.d/70-openscad-3dmouse.rules\n"
+           "sudo udevadm control --reload-rules\n"
+           "sudo udevadm trigger")
+    .arg(rule);
+}
+
+}  // namespace
+#endif
 
 void offerIfDetected(QWidget *parent)
 {
@@ -59,11 +95,11 @@ void offerIfDetected(QWidget *parent)
   }
 #endif
 
-  const std::string device = HidApiInputDriver::findSupportedDevice();
-  if (device.empty()) {
+  const HidApiInputDriver::DetectedDevice device = HidApiInputDriver::findSupportedDevice();
+  if (device.name.empty()) {
     return;
   }
-  const QString deviceName = QString::fromStdString(device);
+  const QString deviceName = QString::fromStdString(device.name);
 
   QMessageBox ask(parent);
   ask.setIcon(QMessageBox::Question);
@@ -94,10 +130,18 @@ void offerIfDetected(QWidget *parent)
   auto *driver = new HidApiInputDriver();
   InputDriverManager::instance()->registerDriver(driver);
   const bool opened = driver->open();
+  const bool needsUdevRule = !opened && lacksDeviceAccess(device.path);
 
   QString info;
   if (opened) {
     info = QString::fromUtf8(_("OpenSCAD is now using your %1.")).arg(deviceName);
+  } else if (needsUdevRule) {
+    info = QString::fromUtf8(_("The %1 driver is enabled, but OpenSCAD is not allowed to open %2. "
+                               "On Linux, only root can read this device until a udev rule "
+                               "grants access. Run the commands under \"Show Details\" in a "
+                               "terminal; OpenSCAD then picks up the device within about ten "
+                               "seconds, with no restart."))
+             .arg(deviceName, QString::fromStdString(device.path));
   } else {
     info = QString::fromUtf8(_("The %1 driver is enabled, but the device could not be opened yet. "
                                "OpenSCAD keeps trying in the background."))
@@ -116,7 +160,15 @@ void offerIfDetected(QWidget *parent)
     QString::fromUtf8(_("To change directions, speed or dead zones, use Preferences > Axes. "
                         "The cap's buttons can be assigned to actions in Preferences > Buttons."));
 
-  QMessageBox::information(parent, QString::fromUtf8(_("3D Mouse Ready")), info);
+  QMessageBox done(parent);
+  done.setIcon(needsUdevRule ? QMessageBox::Warning : QMessageBox::Information);
+  done.setWindowTitle(needsUdevRule ? QString::fromUtf8(_("3D Mouse Needs Permission"))
+                                    : QString::fromUtf8(_("3D Mouse Ready")));
+  done.setText(info);
+  if (needsUdevRule) {
+    done.setDetailedText(udevRuleCommands(device.vendor_id, device.product_id));
+  }
+  done.exec();
 #else
   (void)parent;
 #endif
