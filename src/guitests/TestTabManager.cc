@@ -54,3 +54,19 @@ void TestTabManager::checkReOpen()
   // After the tests we close the current tab.
   window->tabManager->closeCurrentTab();
 }
+
+void TestTabManager::checkCloseAll()
+{
+  restoreWindowInitialState();
+
+  QString filename = fixturePath("basic-ux/empty.scad");
+  QString filename2 = fixturePath("basic-ux/empty2.scad");
+
+  window->tabManager->open(filename);
+  window->tabManager->open(filename2);
+
+  window->tabManager->closeAllTabs();
+
+  QCOMPARE(window->tabManager->count(), 1);
+  QCOMPARE(window->activeEditor->filepath, QString(""));
+}
