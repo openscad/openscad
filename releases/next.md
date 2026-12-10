@@ -160,6 +160,7 @@ No longer supported. Most of these were deprecated in earlier releases:
 * AMF import/export #6988
 * Support for OpenGL < 2.1
 * dxf_linear_extrude(), dxf_rotate_extrude(), import_dxf(), import_stl() and import_off() #5559
+* The filename= and layername= parameters of import(); use file= and layer=
 * The -s and -x cmd-line options #5733
 * The child() and assign() modules #6428
 * The triangles= parameter to polyhedron() #6825
