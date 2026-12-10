@@ -31,8 +31,12 @@ WARNING: Unknown color name "notAName" in file errors-warnings.scad, line 43
 WARNING: Ignoring unknown module 'box' in file errors-warnings.scad, line 44
 WARNING: $fs too small - clamping to 0.010000 in file errors-warnings.scad, line 46
 WARNING: $fa too small - clamping to 0.010000 in file errors-warnings.scad, line 47
-WARNING: $fs too small - clamping to 0.010000 in file errors-warnings.scad, line 54
-WARNING: $fa too small - clamping to 0.010000 in file errors-warnings.scad, line 55
+WARNING: cylinder(..., $fs=inf) argument cannot be infinite or nan in file errors-warnings.scad, line 50
+WARNING: cylinder(..., $fa=inf) argument cannot be infinite or nan in file errors-warnings.scad, line 51
+WARNING: cylinder(..., $fn=inf) argument cannot be infinite or nan in file errors-warnings.scad, line 52
+WARNING: cylinder(..., $fs="test") Invalid type: expected number, found string in file errors-warnings.scad, line 54
+WARNING: cylinder(..., $fa="test") Invalid type: expected number, found string in file errors-warnings.scad, line 55
+WARNING: cylinder(..., $fn="test") Invalid type: expected number, found string in file errors-warnings.scad, line 56
 WARNING: argument "center" supplied more than once in file errors-warnings.scad, line 58
 WARNING: argument "r" supplied more than once in file errors-warnings.scad, line 59
 ECHO: 10

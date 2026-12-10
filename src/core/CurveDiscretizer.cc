@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <functional>
+#include <limits>
 #include <optional>
 #include <ostream>
 #include <queue>
@@ -22,45 +23,36 @@
 
 #define F_MINIMUM 0.01
 
-CurveDiscretizer::CurveDiscretizer(const Parameters& parameters, const Location& loc)
-{
-  fn = parameters["$fn"].toDouble();
-  if (Feature::ExperimentalDiscretizationByError.is_enabled()) {
-    fe = parameters["$fe"].toDouble();
-  } else {
-    fe = 0.0;
-  }
-  fs = parameters["$fs"].toDouble();
-  fa = parameters["$fa"].toDouble();
+// Upper limit for $fn. Larger values would overflow the segment counts (which are int), and
+// already far exceed anything that can be rendered.
+static constexpr double FN_MAXIMUM = 1000000.0;
 
-  if (fn < 0.0) {
-    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fn negative - setting to 0");
-    fn = 0.0;
+namespace {
+
+// The value of a special variable, or the default if it is undefined or not a finite number
+// (with a warning if 'warn').
+double lookupSpecial(const Parameters& parameters, const std::string& name, double default_value,
+                     bool warn)
+{
+  double value;
+  if (warn) {
+    return parameters.validate_number(name, value) ? value : default_value;
   }
-  if (Feature::ExperimentalDiscretizationByError.is_enabled() && fe < 0.0) {
-    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fe negative - setting to 0");
-    fe = 0.0;
-  }
-  if (fs < F_MINIMUM) {
-    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fs too small - clamping to %1$f",
-        F_MINIMUM);
-    fs = F_MINIMUM;
-  }
-  if (fa < F_MINIMUM) {
-    LOG(message_group::Warning, loc, parameters.documentRoot(), "$fa too small - clamping to %1$f",
-        F_MINIMUM);
-    fa = F_MINIMUM;
-  }
+  return parameters[name].getFiniteDouble(value) ? value : default_value;
 }
 
-CurveDiscretizer::CurveDiscretizer(const Parameters& parameters)
+}  // namespace
+
+CurveDiscretizer::CurveDiscretizer(const Parameters& parameters, const Location& loc)
 {
-  fn = std::max(parameters["$fn"].toDouble(), 0.0);
+  const bool warn = !loc.isNone();
+  fn = lookupSpecial(parameters, "$fn", DEFAULT_FN, warn);
   fe = Feature::ExperimentalDiscretizationByError.is_enabled()
-         ? std::max(parameters["$fe"].toDouble(), 0.0)
-         : 0.0;
-  fs = std::max(parameters["$fs"].toDouble(), F_MINIMUM);
-  fa = std::max(parameters["$fa"].toDouble(), F_MINIMUM);
+         ? lookupSpecial(parameters, "$fe", DEFAULT_FE, warn)
+         : DEFAULT_FE;
+  fs = lookupSpecial(parameters, "$fs", DEFAULT_FS, warn);
+  fa = lookupSpecial(parameters, "$fa", DEFAULT_FA, warn);
+  applyLimits(loc, parameters.documentRoot());
 }
 
 CurveDiscretizer::CurveDiscretizer(double segmentsPerCircle)
@@ -77,12 +69,44 @@ CurveDiscretizer::CurveDiscretizer(double segmentsPerCircle)
 
 CurveDiscretizer::CurveDiscretizer(std::function<std::optional<double>(const char *)> valueLookup)
 {
-  // These defaults were what the Python code was using.
-  // Don't know why it differs from OpenSCAD language.
-  fn = std::max(valueLookup("fn").value_or(0.0), 0.0);
-  fe = std::max(valueLookup("fe").value_or(0.0), 0.0);
-  fa = std::max(valueLookup("fa").value_or(12.0), F_MINIMUM);
-  fs = std::max(valueLookup("fs").value_or(2.0), F_MINIMUM);
+  const auto lookup = [&valueLookup](const char *name, double default_value) {
+    const auto value = valueLookup(name);
+    return value && std::isfinite(*value) ? *value : default_value;
+  };
+  fn = lookup("fn", DEFAULT_FN);
+  fe = lookup("fe", DEFAULT_FE);
+  fa = lookup("fa", DEFAULT_FA);
+  fs = lookup("fs", DEFAULT_FS);
+  applyLimits(Location::NONE, "");
+}
+
+// Brings finite values into range, with a warning unless loc is Location::NONE.
+void CurveDiscretizer::applyLimits(const Location& loc, const std::string& documentRoot)
+{
+  const bool warn = !loc.isNone();
+  if (fn < 0.0) {
+    if (warn) LOG(message_group::Warning, loc, documentRoot, "$fn negative - setting to 0");
+    fn = DEFAULT_FN;
+  } else if (fn > FN_MAXIMUM) {
+    if (warn) LOG(message_group::Warning, loc, documentRoot, "$fn too large - setting to 0");
+    fn = DEFAULT_FN;
+  }
+  if (fe < 0.0) {
+    if (warn) LOG(message_group::Warning, loc, documentRoot, "$fe negative - setting to 0");
+    fe = DEFAULT_FE;
+  }
+  if (fs < F_MINIMUM) {
+    if (warn) {
+      LOG(message_group::Warning, loc, documentRoot, "$fs too small - clamping to %1$f", F_MINIMUM);
+    }
+    fs = F_MINIMUM;
+  }
+  if (fa < F_MINIMUM) {
+    if (warn) {
+      LOG(message_group::Warning, loc, documentRoot, "$fa too small - clamping to %1$f", F_MINIMUM);
+    }
+    fa = F_MINIMUM;
+  }
 }
 
 double segments_given_fa(double r, double fa)
@@ -142,7 +166,9 @@ std::optional<int> CurveDiscretizer::getCircularSegmentCount(double r, double an
     }
     result *= std::fabs(angle_degrees) / 360.0;
   }
-  return std::max(1, static_cast<int>(std::ceil(result)));
+  // Keep the cast below in range, whatever the angle.
+  result = std::min(std::ceil(result), static_cast<double>(std::numeric_limits<int>::max()));
+  return std::max(1, static_cast<int>(result));
 }
 
 /*

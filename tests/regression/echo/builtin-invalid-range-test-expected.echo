@@ -21,7 +21,7 @@ WARNING: circle(..., r=-1) argument must be greater than zero in file builtin-in
 ECHO: "i=-inf, primitive test"
 WARNING: cube(size=[1, -inf, 1], ...) in file builtin-invalid-range-test.scad, line 8
 WARNING: sphere(..., r=-inf) argument cannot be infinite or nan in file builtin-invalid-range-test.scad, line 9
-WARNING: cylinder(h=-inf, ...) in file builtin-invalid-range-test.scad, line 10
+WARNING: cylinder(..., h=-inf) argument cannot be infinite or nan in file builtin-invalid-range-test.scad, line 10
 WARNING: cylinder(..., r=-inf) argument cannot be infinite or nan in file builtin-invalid-range-test.scad, line 11
 WARNING: square(size=-inf, ...) in file builtin-invalid-range-test.scad, line 12
 WARNING: square(size=[1, -inf], ...) in file builtin-invalid-range-test.scad, line 13
@@ -31,7 +31,7 @@ WARNING: Unable to convert points[4] = [0, 0, -inf] to a vec3 of numbers in file
 ECHO: "i=nan, primitive test"
 WARNING: cube(size=[1, nan, 1], ...) in file builtin-invalid-range-test.scad, line 8
 WARNING: sphere(..., r=nan) argument cannot be infinite or nan in file builtin-invalid-range-test.scad, line 9
-WARNING: cylinder(h=nan, ...) in file builtin-invalid-range-test.scad, line 10
+WARNING: cylinder(..., h=nan) argument cannot be infinite or nan in file builtin-invalid-range-test.scad, line 10
 WARNING: cylinder(..., r=nan) argument cannot be infinite or nan in file builtin-invalid-range-test.scad, line 11
 WARNING: square(size=nan, ...) in file builtin-invalid-range-test.scad, line 12
 WARNING: square(size=[1, nan], ...) in file builtin-invalid-range-test.scad, line 13
@@ -41,7 +41,7 @@ WARNING: Unable to convert points[4] = [0, 0, nan] to a vec3 of numbers in file 
 ECHO: "i=inf, primitive test"
 WARNING: cube(size=[1, inf, 1], ...) in file builtin-invalid-range-test.scad, line 8
 WARNING: sphere(..., r=inf) argument cannot be infinite or nan in file builtin-invalid-range-test.scad, line 9
-WARNING: cylinder(h=inf, ...) in file builtin-invalid-range-test.scad, line 10
+WARNING: cylinder(..., h=inf) argument cannot be infinite or nan in file builtin-invalid-range-test.scad, line 10
 WARNING: cylinder(..., r=inf) argument cannot be infinite or nan in file builtin-invalid-range-test.scad, line 11
 WARNING: square(size=inf, ...) in file builtin-invalid-range-test.scad, line 12
 WARNING: square(size=[1, inf], ...) in file builtin-invalid-range-test.scad, line 13
@@ -50,9 +50,13 @@ WARNING: circle(..., r=inf) argument cannot be infinite or nan in file builtin-i
 WARNING: Unable to convert points[4] = [0, 0, inf] to a vec3 of numbers in file builtin-invalid-range-test.scad, line 16
 ECHO: "i=test, primitive test"
 WARNING: Unable to convert cube(size=[1, "test", 1], ...) parameter to a number or a vec3 of numbers in file builtin-invalid-range-test.scad, line 8
+WARNING: sphere(..., r="test") Invalid type: expected number, found string in file builtin-invalid-range-test.scad, line 9
+WARNING: cylinder(..., h="test") Invalid type: expected number, found string in file builtin-invalid-range-test.scad, line 10
+WARNING: cylinder(..., r="test") Invalid type: expected number, found string in file builtin-invalid-range-test.scad, line 11
 WARNING: Unable to convert square(size="test", ...) parameter to a number or a vec2 of numbers in file builtin-invalid-range-test.scad, line 12
 WARNING: Unable to convert square(size=[1, "test"], ...) parameter to a number or a vec2 of numbers in file builtin-invalid-range-test.scad, line 13
 WARNING: Unable to convert square(size=["test", 1], ...) parameter to a number or a vec2 of numbers in file builtin-invalid-range-test.scad, line 14
+WARNING: circle(..., r="test") Invalid type: expected number, found string in file builtin-invalid-range-test.scad, line 15
 WARNING: Unable to convert points[4] = [0, 0, "test"] to a vec3 of numbers in file builtin-invalid-range-test.scad, line 16
 ECHO: "Transformations"
 ECHO: "i=1, transformation test"
@@ -84,4 +88,3 @@ ECHO: "cylinder with both r/d and r1/r2/d1/d2 specified"
 WARNING: Cylinder arguments ambiguous: both "r" and "r1" specified in file builtin-invalid-range-test.scad, line 43
 WARNING: Cylinder arguments ambiguous: both "r" and "r2" specified in file builtin-invalid-range-test.scad, line 44
 WARNING: Cylinder arguments ambiguous: both "d" and "d1" specified in file builtin-invalid-range-test.scad, line 45
-

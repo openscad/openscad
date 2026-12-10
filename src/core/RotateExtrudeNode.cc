@@ -47,8 +47,9 @@ namespace {
 std::shared_ptr<AbstractNode> builtin_rotate_extrude(const ModuleInstantiation *inst,
                                                      Arguments arguments, const Children& children)
 {
-  const Parameters parameters =
+  Parameters parameters =
     Parameters::parse(std::move(arguments), inst->location(), {"angle", "start"}, {"convexity", "a"});
+  parameters.set_caller("rotate_extrude");
 
   auto node = std::make_shared<RotateExtrudeNode>(inst, CurveDiscretizer(parameters, inst->location()));
 

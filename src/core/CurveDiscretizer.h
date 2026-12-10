@@ -8,7 +8,8 @@
 #include <sstream>
 #include <string>
 
-class Location;
+#include "core/AST.h"  // for Location
+
 class ModuleInstantiation;
 class Parameters;
 struct Outline2d;
@@ -17,9 +18,17 @@ class RoofDiscretizer;
 class CurveDiscretizer
 {
 public:
-  CurveDiscretizer(const Parameters& parameters);
+  // Default values of $fn, $fs, $fa and $fe.
+  static constexpr double DEFAULT_FN = 0.0;
+  static constexpr double DEFAULT_FS = 2.0;
+  static constexpr double DEFAULT_FA = 12.0;
+  static constexpr double DEFAULT_FE = 0.0;
 
-  CurveDiscretizer(const Parameters& parameters, const Location& loc);
+  /**
+   * Reads $fn, $fs, $fa (and $fe) from the parameters. Unusable values are replaced, with a
+   * warning unless loc is Location::NONE.
+   */
+  CurveDiscretizer(const Parameters& parameters, const Location& loc = Location::NONE);
 
   CurveDiscretizer(double segmentsPerCircle);
 
@@ -36,7 +45,10 @@ public:
    * Returns true if $fn, $fa, $fs (and $fe) all have their default values,
    * i.e. the user did not ask for a specific resolution.
    */
-  bool isDefault() const { return fn == 0.0 && fe == 0.0 && fa == 12.0 && fs == 2.0; }
+  bool isDefault() const
+  {
+    return fn == DEFAULT_FN && fe == DEFAULT_FE && fa == DEFAULT_FA && fs == DEFAULT_FS;
+  }
 
   /**
    * Calculate segments for a circle or circular arc.
@@ -94,6 +106,7 @@ public:
 
 private:
   CurveDiscretizer(double fn, double fs, double fa) : fn(fn), fs(fs), fa(fa) {}
+  void applyLimits(const Location& loc, const std::string& documentRoot);
 
 protected:
   friend class RoofDiscretizer;

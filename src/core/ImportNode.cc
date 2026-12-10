@@ -68,6 +68,7 @@ static std::shared_ptr<AbstractNode> do_import(const ModuleInstantiation *inst, 
   Parameters parameters = Parameters::parse(
     std::move(arguments), inst->location(), {"file", "layer", "convexity", "origin", "scale"},
     {"width", "height", "filename", "layername", "center", "dpi", "id"});
+  parameters.set_caller("import");
 
   const auto& v = parameters["file"];
   std::string filename;
@@ -134,18 +135,12 @@ static std::shared_ptr<AbstractNode> do_import(const ModuleInstantiation *inst, 
   if (node->scale <= 0) node->scale = 1;
 
   node->dpi = ImportNode::SVG_DEFAULT_DPI;
-  const auto& dpi = parameters["dpi"];
-  if (dpi.type() == Value::Type::NUMBER) {
-    double val = dpi.toDouble();
-    if (val < 0.001) {
-      std::string filePath =
-        fs_uncomplete(inst->location().filePath(), parameters.documentRoot()).generic_string();
-      LOG(message_group::Warning,
-          "Invalid dpi value giving, using default of %1$f dpi. Value must be positive and >= 0.001, "
-          "file %2$s, import() at line %3$d",
-          origin.toEchoStringNoThrow(), filePath, filePath, inst->location().firstLine());
+  double dpi;
+  if (parameters.validate_number("dpi", dpi)) {
+    if (dpi < 0.001) {
+      parameters.print_range_warning("dpi", Value(ImportNode::SVG_DEFAULT_DPI).toEchoStringNoThrow());
     } else {
-      node->dpi = val;
+      node->dpi = dpi;
     }
   }
 

@@ -1,0 +1,16 @@
+WARNING: $fn too large - setting to 0 in file invalid-argument-warnings.scad, line 2
+ECHO: 5
+WARNING: fragments(..., $fn=inf) argument cannot be infinite or nan in file invalid-argument-warnings.scad, line 3
+ECHO: 5
+WARNING: fragments(..., $fn="hello") Invalid type: expected number, found string in file invalid-argument-warnings.scad, line 4
+ECHO: 5
+WARNING: fragments(..., $fa=nan) argument cannot be infinite or nan in file invalid-argument-warnings.scad, line 5
+ECHO: 30
+WARNING: fragments(..., $fs=nan) argument cannot be infinite or nan in file invalid-argument-warnings.scad, line 6
+ECHO: 30
+WARNING: cylinder(..., h="a") Invalid type: expected number, found string in file invalid-argument-warnings.scad, line 9
+WARNING: cylinder(..., r1=[1]) Invalid type: expected number, found vector in file invalid-argument-warnings.scad, line 10
+WARNING: sphere(..., r="a") Invalid type: expected number, found string in file invalid-argument-warnings.scad, line 11
+WARNING: circle(..., d="x") Invalid type: expected number, found string in file invalid-argument-warnings.scad, line 12
+WARNING: import(..., dpi=0) argument is out of range, using 72 in file invalid-argument-warnings.scad, line 15
+WARNING: import(..., dpi="foo") Invalid type: expected number, found string in file invalid-argument-warnings.scad, line 16
