@@ -68,7 +68,7 @@ static std::shared_ptr<AbstractNode> builtin_color(const ModuleInstantiation *in
         }
       }
       node->color = color;
-    } else if (OpenSCAD::rangeCheck) {
+    } else {
       LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
           "color() expects c to be a list of 3 or 4 numbers, got %1$s",
           parameters["c"].toEchoStringNoThrow());
@@ -88,7 +88,7 @@ static std::shared_ptr<AbstractNode> builtin_color(const ModuleInstantiation *in
           "For a list of valid color names, see the <a href=\"open-window://colorlist\"><b>Color "
           "List</b></a> window.");
     }
-  } else if (!parameters["c"].isUndefined() && OpenSCAD::rangeCheck) {
+  } else if (parameters["c"].isDefined()) {
     LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
         "color() expects c to be a color name, a hex color string or a list of 3 or 4 numbers, got %1$s",
         parameters["c"].toEchoStringNoThrow());
@@ -99,7 +99,7 @@ static std::shared_ptr<AbstractNode> builtin_color(const ModuleInstantiation *in
       LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
           "color() expects alpha between 0.0 and 1.0. Value of %1$.1f is out of range", node->color.a());
     }
-  } else if (!parameters["alpha"].isUndefined() && OpenSCAD::rangeCheck) {
+  } else if (parameters["alpha"].isDefined()) {
     LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
         "color() expects alpha to be a number, got %1$s", parameters["alpha"].toEchoStringNoThrow());
   }
