@@ -132,14 +132,13 @@ These don't change the result, but stop rendering if warnings are made fatal (--
     * Console font configurable #3623
     * Make customizer font and size selectable. #4946
     * add auto clear console option to preferences #4228
-    * Add Option to Swap Mouse Buttons on 3DView #4241
-    * Configurable mouse behaviour for 3D navigation #5874
+    * Configurable mouse behaviour for 3D navigation, with presets #4241 #5874
     * Configurable application font #6064
 
 
 * Cmd-line
-  * --enable-all #3874
-  * --summary all|camera|cache|time|geometry|bounding-box #3877
+  * --enable=all #3874
+  * --summary all|camera|cache|time|geometry|bounding-box|area #3877
   * --summary-file filename|-
   * Linux: Can render files to PNG without X11/GLX
   * Rename --render=cgal to --render=force to force-convert to the current backend-specific geometry #4822
@@ -163,6 +162,7 @@ No longer supported. Most of these were deprecated in earlier releases:
 * The -s and -x cmd-line options #5733
 * The child() and assign() modules #6428
 * The triangles= parameter to polyhedron() #6825
+* The file=, layer= and origin= parameters of linear_extrude() and rotate_extrude(), and scale= of rotate_extrude(); use import() as the child instead #5559
 * The MCAD library is no longer bundled with OpenSCAD; it can be downloaded separately from https://github.com/openscad/MCAD/releases/tag/2026.11 #6982
 
 **Deprecations:**
