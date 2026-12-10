@@ -6,6 +6,7 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/lexical_cast.hpp>
 #include <boost/regex.hpp>
+#include <cctype>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -167,6 +168,19 @@ std::unique_ptr<PolySet> import_stl(const std::string& filename, const Location&
     }
     if (!reached_end) {
       AsciiError("file incomplete");
+    } else {
+      // Only the first solid is read. Warn if the file contains more than white space after it.
+      while (std::getline(f, line)) {
+        lineno++;
+        boost::trim_if(line,
+                       [](char c) { return std::isspace(static_cast<unsigned char>(c)) || c == '\0'; });
+        if (!line.empty()) {
+          LOG(message_group::Warning, loc, "",
+              "Ignoring data after the first solid, from line %1$d, importing file '%2$s'", lineno,
+              filename);
+          break;
+        }
+      }
     }
   } else if (binary && !f.eof() && f.good()) {
     try {
