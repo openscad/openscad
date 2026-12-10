@@ -121,32 +121,22 @@ std::optional<int> CurveDiscretizer::getCircularSegmentCount(double r, double an
     // $fe respects the minimums for $fa and $fs, but ignores their dynamic values.
     // aka specifying $fe means $fa/$fs are not used.
     if (fe >= GRID_FINE) {
-      double max_segments =
-        std::max(std::min(segments_given_fa(r, F_MINIMUM), segments_given_fs(r, F_MINIMUM)), 5.0);
-
       // Apothem = line from the center to the midpoint of an inscribed regular polygon
       // Apothem = `r-fe`
       // Circumradius (r) = apothem * sec(Pi/n)
       // Which we can rework to r*cos(Pi/n) = r-fe
       // then invcos(1-(fe/r)) = Pi/n
       // then n = Pi/invcos(1-(fe/r))
-      // Which looks like the kind of formula you need to sanitize your inputs for.
 
-      double ratio = fe / r;
-
-      // We want 5 to be our minimum number of segments, so we can combine the
-      // min segments and if ratio >= 1 into one check for the value of
-      // ratio which creates n==5.0000:
-      if (ratio >= 0.1909830056) {
-        result = 5.0;
-      } else {
-        result = M_PI / std::acos(1 - ratio);
-        // NaN is given for domain error for acos, but our input must be between 0 and 1
-        // because we checked fe>0 and r>0, NaN-ness, and their ratio<1.
-        // So we do not need to check for NaN.
-        result = std::min(max_segments, result);
-        // result gets ceil() applied to it below, so we don't need to do it here.
-      }
+      const double ratio = fe / r;
+      // If ratio >= 1, the allowed error is at least the radius: the formula doesn't apply (acos()
+      // is undefined for ratio > 2), and the minimum number of sides below is used.
+      result = ratio < 1 ? M_PI / std::acos(1 - ratio) : 0.0;
+      result =
+        std::min(result, std::min(segments_given_fa(r, F_MINIMUM), segments_given_fs(r, F_MINIMUM)));
+      // Round up to a multiple of four sides, as octaspheres do, so that circles have vertices
+      // on both axes and quarter arcs get a whole number of segments. The minimum is 8 sides.
+      result = std::max(8.0, 4.0 * std::ceil(result / 4.0));
     } else {
       result = std::ceil(std::max(std::min(segments_given_fa(r, fa), segments_given_fs(r, fs)), 5.0));
     }
