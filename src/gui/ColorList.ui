@@ -343,6 +343,7 @@
            </widget>
           </item>
           <item row="1" column="2">
+           <!-- Leave enough room in each RGB field for values such as 1.000. -->
            <layout class="QHBoxLayout" name="horizontalLayoutColorRgbSelected">
             <property name="leftMargin">
              <number>16</number>
@@ -357,7 +358,7 @@
             <item>
              <widget class="QLineEdit" name="lineEditColorRgbSelectedR">
               <property name="styleSheet">
-               <string notr="true">QLineEdit { max-width: 2em; }</string>
+               <string notr="true">QLineEdit { max-width: 3em; }</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -380,7 +381,7 @@
             <item>
              <widget class="QLineEdit" name="lineEditColorRgbSelectedG">
               <property name="styleSheet">
-               <string notr="true">QLineEdit { max-width: 2em; }</string>
+               <string notr="true">QLineEdit { max-width: 3em; }</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -403,7 +404,7 @@
             <item>
              <widget class="QLineEdit" name="lineEditColorRgbSelectedB">
               <property name="styleSheet">
-               <string notr="true">QLineEdit { max-width: 2em; }</string>
+               <string notr="true">QLineEdit { max-width: 3em; }</string>
               </property>
               <property name="alignment">
                <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
