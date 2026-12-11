@@ -20,3 +20,8 @@ color([0 : 1]) cube();
 // Non-numeric alpha.
 color("red", alpha = "x") cube();
 color(alpha = [0.5]) cube();
+
+// NaN and infinity.
+color([0/0, 0, 0]) cube();
+color([1/0, 0, 0]) cube();
+color("red", alpha = 0/0) cube();
