@@ -319,11 +319,11 @@ std::string SurfaceNode::toString() const
   std::ostringstream stream;
   fs::path path{static_cast<std::string>(this->filename)};  // gcc-4.6
 
-  stream << this->name()
-         << "(file = " << QuotedString(fs_uncomplete(path, this->documentRoot).generic_string())
-         << ", center = " << (this->center ? "true" : "false")
-         << ", invert = " << (this->invert ? "true" : "false")
-         << ", timestamp = " << fs_timestamp(path) << ")";
+  stream << this->name();
+  stream << "(file = " << QuotedString(fs_uncomplete(path, this->documentRoot).generic_string());
+  stream << ", center = " << (this->center ? "true" : "false");
+  stream << ", invert = " << (this->invert ? "true" : "false");
+  stream << ", timestamp = " << fs_timestamp(path) << ")";
 
   return stream.str();
 }
