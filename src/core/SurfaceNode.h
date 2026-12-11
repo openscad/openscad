@@ -74,7 +74,8 @@ public:
   std::string toString() const override;
   std::string name() const override { return "surface"; }
 
-  Filename filename;
+  std::string filename;
+  std::string documentRoot;
   bool center{false};
   bool invert{false};
   int convexity{1};
