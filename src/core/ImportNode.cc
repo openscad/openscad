@@ -65,23 +65,13 @@ using namespace boost::assign;  // bring 'operator+=()' into scope
 static std::shared_ptr<AbstractNode> do_import(const ModuleInstantiation *inst, Arguments arguments,
                                                ImportType type)
 {
-  Parameters parameters = Parameters::parse(
-    std::move(arguments), inst->location(), {"file", "layer", "convexity", "origin", "scale"},
-    {"width", "height", "filename", "layername", "center", "dpi", "id"});
+  Parameters parameters = Parameters::parse(std::move(arguments), inst->location(),
+                                            {"file", "layer", "convexity", "origin", "scale"},
+                                            {"width", "height", "center", "dpi", "id"});
 
   const auto& v = parameters["file"];
-  std::string filename;
-  if (v.isDefined()) {
-    filename = lookup_file(v.isUndefined() ? "" : v.toString(),
-                           inst->location().filePath().parent_path().string());
-  } else {
-    const auto& filename_val = parameters["filename"];
-    if (!filename_val.isUndefined()) {
-      LOG(message_group::Deprecated, "filename= is deprecated. Please use file=");
-    }
-    filename = lookup_file(filename_val.isUndefined() ? "" : filename_val.toString(),
-                           inst->location().filePath().parent_path().string());
-  }
+  const std::string filename =
+    lookup_file(v.isUndefined() ? "" : v.toString(), inst->location().filePath().parent_path().string());
   if (!filename.empty()) handle_dep(filename);
   ImportType actualtype = type;
   if (actualtype == ImportType::UNKNOWN) {
@@ -103,12 +93,6 @@ static std::shared_ptr<AbstractNode> do_import(const ModuleInstantiation *inst, 
   const auto& layerval = parameters["layer"];
   if (layerval.isDefined()) {
     node->layer = layerval.toString();
-  } else {
-    const auto& layername = parameters["layername"];
-    if (layername.isDefined()) {
-      LOG(message_group::Deprecated, "layername= is deprecated. Please use layer=");
-      node->layer = layername.toString();
-    }
   }
   const auto& idval = parameters["id"];
   if (idval.isDefined()) {
