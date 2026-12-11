@@ -358,10 +358,7 @@
             <item>
              <widget class="QLineEdit" name="lineEditColorRgbSelectedR">
               <property name="styleSheet">
-               <string notr="true">QLineEdit { max-width: 3em; }</string>
-              </property>
-              <property name="alignment">
-               <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+               <string notr="true">QLineEdit { max-width: 2.7em; }</string>
               </property>
               <property name="dragEnabled">
                <bool>true</bool>
@@ -381,10 +378,7 @@
             <item>
              <widget class="QLineEdit" name="lineEditColorRgbSelectedG">
               <property name="styleSheet">
-               <string notr="true">QLineEdit { max-width: 3em; }</string>
-              </property>
-              <property name="alignment">
-               <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+               <string notr="true">QLineEdit { max-width: 2.7em; }</string>
               </property>
               <property name="dragEnabled">
                <bool>true</bool>
@@ -404,10 +398,7 @@
             <item>
              <widget class="QLineEdit" name="lineEditColorRgbSelectedB">
               <property name="styleSheet">
-               <string notr="true">QLineEdit { max-width: 3em; }</string>
-              </property>
-              <property name="alignment">
-               <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+               <string notr="true">QLineEdit { max-width: 2.7em; }</string>
               </property>
               <property name="dragEnabled">
                <bool>true</bool>
