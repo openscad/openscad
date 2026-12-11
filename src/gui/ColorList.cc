@@ -290,12 +290,13 @@ void ColorList::updateSelectedColor()
   const auto styleSheet = QString("QLineEdit { color: %1; background-color: %2; }");
   const auto name = selectedColorLabel ? selectedColorLabel->colorName() : "";
   const auto colorRgb = selectedColorLabel ? selectedColorLabel->backgroundColor().name() : "";
+  // Display RGB channels on the 0–1 scale accepted by OpenSCAD's color() function.
   const auto colorRgbR =
-    selectedColorLabel ? QString::number(selectedColorLabel->backgroundColor().red()) : "";
+    selectedColorLabel ? QString::number(selectedColorLabel->backgroundColor().redF(), 'f', 3) : "";
   const auto colorRgbG =
-    selectedColorLabel ? QString::number(selectedColorLabel->backgroundColor().green()) : "";
+    selectedColorLabel ? QString::number(selectedColorLabel->backgroundColor().greenF(), 'f', 3) : "";
   const auto colorRgbB =
-    selectedColorLabel ? QString::number(selectedColorLabel->backgroundColor().blue()) : "";
+    selectedColorLabel ? QString::number(selectedColorLabel->backgroundColor().blueF(), 'f', 3) : "";
   const auto color =
     selectedColorLabel ? selectedColorLabel->backgroundColor() : defaultPalette.text().color();
   ui->lineEditColorNameSelected->setText(name);
