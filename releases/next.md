@@ -58,6 +58,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
   * modifiers not working properly with children() #1529
   * Can't pass special vars to children #2104
   * Allow trailing comma in let() or lists #2882
+  * text() strings containing a quote or backslash broke CSG export (the .csg could not be read back) and could share cached geometry with a different string #4556 #7410
 
 **Program Features**
 
@@ -148,6 +149,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
   * Add -O export option parameter #5577
   * --reset-window-settings to reset window placement and fonts #6065
   * -q no longer hides fatal errors #7327
+  * PNG export fails with an error instead of writing a black image when the offscreen framebuffer can't be created, e.g. for an image size too large for the graphics driver #7373
 
 
 **Removed:**
