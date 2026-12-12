@@ -49,6 +49,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
     * Support $fn, $fs, $fa #3994 #7294
     * Added id= and layer= parameters #4042 #4378
 * Non-ASCII identifiers following Unicode Standard Annex 31 #3736 #6968 #7101
+* Vector swizzling: v.zyx, v.xy, v.rgba etc. pick or reorder the first four elements of a vector #4010 #5522
 
 * Bugfixes
   * Relative includes could resolve to the wrong path #569
