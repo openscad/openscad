@@ -164,8 +164,12 @@ bool handle_triangle_color(PLib3MFPropertyHandler *propertyhandler, const std::u
     }
   } else if (ctx.usecolors) {
     const auto& col = ps->colors[color_index];
-    if (lib3mf_propertyhandler_setsinglecolorfloatrgba(propertyhandler, triangle_index, col.r(), col.g(),
-                                                       col.b(), col.a()) != LIB3MF_OK) {
+    float r = 0.0f, g = 0.0f, b = 0.0f, a = 1.0f;
+    if (!col.getRgba(r, g, b, a)) {
+      LOG(message_group::Warning, "Invalid color in 3MF export");
+    }
+    if (lib3mf_propertyhandler_setsinglecolorfloatrgba(propertyhandler, triangle_index, r, g, b, a) !=
+        LIB3MF_OK) {
       export_3mf_error("Can't set triangle color.", ctx.model);
       return false;
     }
@@ -216,7 +220,7 @@ bool append_polyset(const std::shared_ptr<const PolySet>& ps, ExportContext& ctx
       const auto colname = size == 0 ? "Default" : "Color " + std::to_string(size);
 
       DWORD id = 0;
-      uint8_t r = 0, g = 0, b = 0, a = 0;
+      uint8_t r = 0, g = 0, b = 0, a = 255;
       if (!col.getRgba(r, g, b, a)) {
         LOG(message_group::Warning, "Invalid color in 3MF export");
       }
@@ -281,7 +285,7 @@ bool append_polyset(const std::shared_ptr<const PolySet>& ps, ExportContext& ctx
     lib3mf_defaultpropertyhandler_setbasematerial(defaultpropertyhandler, ctx.basematerialid,
                                                   ctx.defaultColorId);
   } else if (ctx.usecolors) {
-    uint8_t r, g, b, a;
+    uint8_t r = 0, g = 0, b = 0, a = 255;
     if (!ctx.defaultColor.getRgba(r, g, b, a)) {
       LOG(message_group::Warning, "Invalid color in 3MF export");
     }
