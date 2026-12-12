@@ -99,6 +99,10 @@ void OpenSCADApp::showFontCacheDialog()
   this->fontCacheDialog->setMinimum(0);
   this->fontCacheDialog->setMaximum(0);
   this->fontCacheDialog->setCancelButton(nullptr);
+  // A quick font scan can close the dialog before Wayland finishes activating it.
+  if (platformName().startsWith("wayland")) {
+    this->fontCacheDialog->setAttribute(Qt::WA_ShowWithoutActivating);
+  }
   this->fontCacheDialog->exec();
 }
 
