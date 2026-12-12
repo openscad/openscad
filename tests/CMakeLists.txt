@@ -1150,6 +1150,15 @@ add_failing_test(png-render-too-large  SUFFIX png  FILES ${TEST_SCAD_DIR}/misc/c
 # Hardwarning Test
 add_failing_test(hardwarnings          SUFFIX echo FILES ${TEST_SCAD_DIR}/misc/errors-warnings.scad ARGS --retval=1 --hardwarnings)
 add_failing_test(hardwarnings-cgal     SUFFIX stl  FILES ${TEST_SCAD_DIR}/3D/misc/minkowski-quantize-warning.scad ARGS --retval=1 --backend=cgal --hardwarnings)
+# Write errors in non-geometry exports must give a non-zero exit code. /dev/full fails every write.
+if(EXISTS /dev/full)
+  foreach(FORMAT csg ast term param echo)
+    add_test(NAME write-error-${FORMAT} CONFIGURATIONS Default COMMAND ${OPENSCAD_BINPATH} --export-format ${FORMAT} -o /dev/full ${TEST_SCAD_DIR}/misc/echo-tests.scad)
+    set_tests_properties(write-error-${FORMAT} PROPERTIES WILL_FAIL TRUE)
+  endforeach()
+  add_test(NAME write-error-summary CONFIGURATIONS Default COMMAND ${OPENSCAD_BINPATH} --summary all --summary-file /dev/full -o write-error-summary.stl ${TEST_SCAD_DIR}/3D/features/cube-tests.scad)
+  set_tests_properties(write-error-summary PROPERTIES WILL_FAIL TRUE)
+endif()
 
 # Verify that test framework is paying attention to alpha channel, issue 1492
 #add_cmdline_test(openscad-colorscheme-cornfield-alphafail  ARGS --colorscheme=Cornfield SUFFIX png FILES ${EXAMPLES_DIR}/Basics/logo.scad)
