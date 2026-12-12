@@ -232,10 +232,6 @@ msgstr ""
 msgid "HIDAPI"
 msgstr ""
 
-#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:895
-msgid "QGamepad"
-msgstr ""
-
 #: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:896
 msgid "Joystick"
 msgstr ""
@@ -3017,10 +3013,6 @@ msgstr ""
 msgid ""
 "The Joystick driver uses the Linux joystick device (fixed to /dev/input/"
 "js0), Linux only."
-msgstr ""
-
-#: src/gui/input/AxisConfigWidget.h:100
-msgid "The QGAMEPAD driver is for multiplattform Gamepad Support."
 msgstr ""
 
 #: src/gui/input/ButtonConfigWidget.cc:249

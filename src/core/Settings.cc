@@ -279,7 +279,6 @@ SettingsEntryBool Settings::inputEnableDriverHIDAPI("input", "enableDriverHIDAPI
 SettingsEntryBool Settings::inputEnableDriverHIDAPILog("input", "enableDriverHIDAPILog", false);
 SettingsEntryBool Settings::inputEnableDriverSPNAV("input", "enableDriverSPNAV", false);
 SettingsEntryBool Settings::inputEnableDriverJOYSTICK("input", "enableDriverJOYSTICK", false);
-SettingsEntryBool Settings::inputEnableDriverQGAMEPAD("input", "enableDriverQGAMEPAD", false);
 SettingsEntryBool Settings::inputEnableDriverDBUS("input", "enableDriverDBUS", false);
 
 SettingsEntryEnum<std::string> Settings::inputTranslationX("input", "translationX", axisValues(), "+1");

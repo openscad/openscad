@@ -231,10 +231,6 @@ msgstr "SpaceNav"
 msgid "HIDAPI"
 msgstr "HIDAPI"
 
-#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:895
-msgid "QGamepad"
-msgstr "QGamepad"
-
 #: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:896
 msgid "Joystick"
 msgstr "Joystick"
@@ -3181,10 +3177,6 @@ msgid ""
 msgstr ""
 "Joystick սարքավարը օգտագործվում է Լինուքսի ղեկավարման սարքը (ֆիքսված հասցե "
 "՝ /dev/input/js0), հասանելի է միայն Լինուքսում։ "
-
-#: src/gui/input/AxisConfigWidget.h:100
-msgid "The QGAMEPAD driver is for multiplattform Gamepad Support."
-msgstr "The QGAMEPAD դրայվերը  multiplattform Gamepad֊ի աւակցման համար է։"
 
 #: src/gui/input/ButtonConfigWidget.cc:249
 msgid "Toggle Perspective"

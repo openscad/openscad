@@ -236,10 +236,6 @@ msgstr "Spacji"
 msgid "HIDAPI"
 msgstr "HIDAPI"
 
-#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:895
-msgid "QGamepad"
-msgstr "QGamepad"
-
 #: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:896
 msgid "Joystick"
 msgstr "Joystick"
@@ -3194,10 +3190,6 @@ msgid ""
 msgstr ""
 "Sterownik joysticka używa linuxowego urządzenia joysticka (na sztywno jest "
 "to /dev/input/js0)"
-
-#: src/gui/input/AxisConfigWidget.h:100
-msgid "The QGAMEPAD driver is for multiplattform Gamepad Support."
-msgstr "Sterownik QGAMEPAD obsługuje pady na wielu platformach."
 
 #: src/gui/input/ButtonConfigWidget.cc:249
 #, fuzzy
