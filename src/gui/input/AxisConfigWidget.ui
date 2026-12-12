@@ -1053,16 +1053,6 @@
        </item>
        <item row="1" column="0" colspan="2">
         <layout class="QGridLayout" name="gridLayout_2">
-         <item row="2" column="1">
-          <widget class="QCheckBox" name="checkBoxSpaceNav">
-           <property name="enabled">
-            <bool>false</bool>
-           </property>
-           <property name="text">
-            <string>SpaceNav</string>
-           </property>
-          </widget>
-         </item>
          <item row="2" column="0">
           <widget class="QCheckBox" name="checkBoxHIDAPI">
            <property name="enabled">
@@ -1073,13 +1063,13 @@
            </property>
           </widget>
          </item>
-         <item row="2" column="3">
-          <widget class="QCheckBox" name="checkBoxQGamepad">
+         <item row="2" column="1">
+          <widget class="QCheckBox" name="checkBoxSpaceNav">
            <property name="enabled">
             <bool>false</bool>
            </property>
            <property name="text">
-            <string>QGamepad</string>
+            <string>SpaceNav</string>
            </property>
           </widget>
          </item>
@@ -1093,7 +1083,7 @@
            </property>
           </widget>
          </item>
-         <item row="2" column="4">
+         <item row="2" column="3">
           <widget class="QCheckBox" name="checkBoxDBus">
            <property name="enabled">
             <bool>false</bool>
