@@ -47,6 +47,8 @@ void set_output_handler(OutputHandlerFunc *newhandler, OutputHandlerFunc2 *newha
   outputhandler_data = userdata;
 }
 
+OutputHandlerFunc2 *get_output_handler2() { return outputhandler2; }
+
 void no_exceptions_for_warnings()
 {
   no_throw = true;

@@ -36,6 +36,13 @@ bool ParameterSets::readFile(const std::string& filename)
     return false;
   }
 
+  extra.clear();
+  for (const auto& entry : root) {
+    if (entry.first != parameterSetsKey && entry.first != fileFormatVersionKey) {
+      extra.push_back(entry);
+    }
+  }
+
   for (const auto& entry : *sets) {
     ParameterSet set;
     set.setName(entry.first);
@@ -64,6 +71,7 @@ void ParameterSets::writeFile(const std::string& filename) const
   boost::property_tree::ptree root;
   root.put<std::string>(fileFormatVersionKey, fileFormatVersionValue);
   root.push_back(boost::property_tree::ptree::value_type(parameterSetsKey, sets));
+  for (const auto& entry : extra) root.push_back(entry);
 
   std::ofstream f(std::filesystem::u8path(filename));
   if (!f.good()) {

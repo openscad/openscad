@@ -115,6 +115,7 @@ extern bool rangeCheck;
 }  // namespace OpenSCAD
 
 void set_output_handler(OutputHandlerFunc *newhandler, OutputHandlerFunc2 *newhandler2, void *userdata);
+OutputHandlerFunc2 *get_output_handler2();
 void no_exceptions_for_warnings();
 bool would_have_thrown();
 
