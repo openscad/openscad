@@ -1,0 +1,13 @@
+WARNING: color() expects c to be a list of 3 or 4 numbers, got [0.5] in file color-argument-warnings.scad, line 9
+WARNING: color() expects c to be a list of 3 or 4 numbers, got [1, 0] in file color-argument-warnings.scad, line 10
+WARNING: color() expects c to be a list of 3 or 4 numbers, got [1, 0, 0, 1, 1] in file color-argument-warnings.scad, line 11
+WARNING: color() expects c to be a list of 3 or 4 numbers, got [1, "x", 0] in file color-argument-warnings.scad, line 12
+WARNING: color() expects c to be a list of 3 or 4 numbers, got [] in file color-argument-warnings.scad, line 13
+WARNING: color() expects c to be a color name, a hex color string or a list of 3 or 4 numbers, got 0.5 in file color-argument-warnings.scad, line 16
+WARNING: color() expects c to be a color name, a hex color string or a list of 3 or 4 numbers, got true in file color-argument-warnings.scad, line 17
+WARNING: color() expects c to be a color name, a hex color string or a list of 3 or 4 numbers, got [0 : 1 : 1] in file color-argument-warnings.scad, line 18
+WARNING: color(..., alpha="x") Invalid type: expected number, found string in file color-argument-warnings.scad, line 21
+WARNING: color(..., alpha=[0.5]) Invalid type: expected number, found vector in file color-argument-warnings.scad, line 22
+WARNING: color() expects c to be a list of 3 or 4 numbers, got [nan, 0, 0] in file color-argument-warnings.scad, line 25
+WARNING: color() expects c to be a list of 3 or 4 numbers, got [inf, 0, 0] in file color-argument-warnings.scad, line 26
+WARNING: color(..., alpha=nan) argument cannot be infinite or nan in file color-argument-warnings.scad, line 27

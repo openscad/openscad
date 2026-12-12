@@ -372,6 +372,7 @@ list(APPEND ECHO_FILES ${FUNCTION_FILES} ${MISC_FILES} ${REDEFINITION_FILES}
   ${TEST_SCAD_DIR}/misc/expression-precedence.scad
   ${TEST_SCAD_DIR}/misc/builtins-calling-vec3vec2.scad
   ${TEST_SCAD_DIR}/misc/leaf-module-warnings.scad
+  ${TEST_SCAD_DIR}/misc/color-argument-warnings.scad
   ${TEST_SCAD_DIR}/issues/issue1472.scad
   ${TEST_SCAD_DIR}/misc/empty-stl.scad
   ${TEST_SCAD_DIR}/issues/issue1516.scad
