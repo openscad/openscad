@@ -101,6 +101,7 @@ public slots:
   void onTabModified(EditorInterface *);
   bool saveAll();
   void closeCurrentTab();
+  void closeAllTabs();
   void nextTab();
   void prevTab();
   void setFocus();

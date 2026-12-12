@@ -419,6 +419,18 @@ void TabManager::closeAllButThisTab()
   });
 }
 
+void TabManager::closeAllTabs()
+{
+  if (!canCloseTabs()) return;
+  while (count() > 1) {
+    auto total = count();
+    closeTabRequested(static_cast<int>(total - 1));
+    if (count() == total) return;
+  }
+  createTab("");
+  closeTabRequested(0);
+}
+
 void TabManager::showContextMenuEvent(const QPoint& pos)
 {
   auto menu = editor->createStandardContextMenu();
@@ -471,10 +483,15 @@ void TabManager::showTabHeaderContextMenu(const QPoint& pos)
   closeAllButThisAction->setText(_("Close All But This Tab"));
   connect(closeAllButThisAction, &QAction::triggered, this, &TabManager::closeAllButThisTab);
 
+  auto *closeAllAction = new QAction(tabWidget);
+  closeAllAction->setText(_("Close All Tabs"));
+  connect(closeAllAction, &QAction::triggered, this, &TabManager::closeAllTabs);
+
   // Don't allow to close the last tab.
   if (tabWidget->count() <= 1) {
     closeAction->setDisabled(true);
     closeAllButThisAction->setDisabled(true);
+    closeAllAction->setDisabled(true);
   }
 
   menu.addAction(copyFileNameAction);
@@ -484,6 +501,7 @@ void TabManager::showTabHeaderContextMenu(const QPoint& pos)
   menu.addSeparator();
   menu.addAction(closeAction);
   menu.addAction(closeAllButThisAction);
+  menu.addAction(closeAllAction);
 
   QPoint globalCursorPos = QCursor::pos();
   menu.exec(globalCursorPos);
