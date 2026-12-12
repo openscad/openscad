@@ -323,7 +323,8 @@ std::string SurfaceNode::toString() const
   stream << "(file = " << QuotedString(fs_uncomplete(path, this->documentRoot).generic_string());
   stream << ", center = " << (this->center ? "true" : "false");
   stream << ", invert = " << (this->invert ? "true" : "false");
-  stream << ", timestamp = " << fs_timestamp(path) << ")";
+  stream << ", timestamp = " << fs_timestamp(path);
+  stream << ")";
 
   return stream.str();
 }
