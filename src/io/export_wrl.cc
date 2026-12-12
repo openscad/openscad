@@ -23,24 +23,20 @@
  *
  */
 
-#include "io/export.h"
-
-#include <ostream>
-#include <memory>
 #include <cstddef>
+#include <memory>
+#include <ostream>
 
-#include "Feature.h"
 #include "geometry/Geometry.h"
 #include "geometry/PolySet.h"
 #include "geometry/PolySetUtils.h"
+#include "io/export.h"
+#include "utils/printutils.h"
 
 void export_wrl(const std::shared_ptr<const Geometry>& geom, std::ostream& output)
 {
   // FIXME: In lazy union mode, should we export multiple IndexedFaceSets?
-  auto ps = PolySetUtils::getGeometryAsPolySet(geom);
-  if (Feature::ExperimentalPredictibleOutput.is_enabled()) {
-    ps = createSortedPolySet(*ps);
-  }
+  auto ps = createSortedPolySet(*PolySetUtils::getGeometryAsPolySet(geom));
 
   output << "#VRML V2.0 utf8\n\n";
 
@@ -61,7 +57,7 @@ void export_wrl(const std::shared_ptr<const Geometry>& geom, std::ostream& outpu
   const auto& v = ps->vertices;
   const size_t numverts = v.size();
   for (size_t i = 0; i < numverts; ++i) {
-    output << v[i][0] << " " << v[i][1] << " " << v[i][2];
+    output << formatExportVector(v[i]);
     if (i < numverts - 1) {
       output << ",";
     }

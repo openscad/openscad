@@ -21,12 +21,13 @@
 
 #pragma once
 
+#include <CGAL/Nef_3/SNC_decorator.h>
 #include <CGAL/Nef_S2/OGL_base_object.h>
 #include <CGAL/Simple_cartesian.h>
-#include <CGAL/Nef_3/SNC_decorator.h>
+
+#include <cstdlib>
 
 #include "glview/system-gl.h"
-#include <cstdlib>
 
 // Overridden in CGAL_renderer
 /*
@@ -318,37 +319,37 @@ namespace OGL {
     Bbox_3& bbox()       { return bbox_; }
 
     // Overridden in CGAL_renderer
-    virtual CGAL::Color getVertexColor(Vertex_iterator v) const
+    virtual CGAL::IO::Color getVertexColor(Vertex_iterator v) const
     {
       PRINTD("getVertexColor()");
 	(void)v;
-//	CGAL::Color cf(CGAL_NEF3_OGL_MARKED_VERTEX_COLOR),
+//	CGAL::IO::Color cf(CGAL_NEF3_OGL_MARKED_VERTEX_COLOR),
 //	  ct(CGAL_NEF3_OGL_UNMARKED_VERTEX_COLOR); // more blue-ish
-//	CGAL::Color c = v->mark() ? ct : cf;
-	CGAL::Color c(0,0,200);
+//	CGAL::IO::Color c = v->mark() ? ct : cf;
+	CGAL::IO::Color c(0,0,200);
 	return c;
     }
 
     virtual void draw(bool) const = 0;
 
     // Overridden in CGAL_renderer
-    virtual CGAL::Color getEdgeColor(Edge_iterator e) const
+    virtual CGAL::IO::Color getEdgeColor(Edge_iterator e) const
     {
       PRINTD("getEdgeColor)");
 	(void)e;
-//	CGAL::Color cf(CGAL_NEF3_OGL_MARKED_EDGE_COLOR),
+//	CGAL::IO::Color cf(CGAL_NEF3_OGL_MARKED_EDGE_COLOR),
 //	  ct(CGAL_NEF3_OGL_UNMARKED_EDGE_COLOR); // more blue-ish
-//	CGAL::Color c = e->mark() ? ct : cf;
+//	CGAL::IO::Color c = e->mark() ? ct : cf;
 	// Overridden in CGAL_renderer
-	CGAL::Color c(200,0,0);
+	CGAL::IO::Color c(200,0,0);
 	return c;
     }
 
 
 
     // Overridden in CGAL_renderer
-    virtual CGAL::Color getFacetColor(Halffacet_iterator /*f*/) const {
-      CGAL::Color c(0,200,0);
+    virtual CGAL::IO::Color getFacetColor(Halffacet_iterator /*f*/) const {
+      CGAL::IO::Color c(0,200,0);
       return c;
     }
 

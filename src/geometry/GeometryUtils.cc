@@ -1,32 +1,32 @@
 #include "geometry/GeometryUtils.h"
 
 #include <algorithm>
-#include <cassert>
-#include <unordered_map>
-#include <list>
-#include <utility>
 #include <boost/functional/hash.hpp>
-#include <cstddef>
+#include <cassert>
 #include <cmath>
+#include <cstddef>
+#include <list>
 #include <memory>
 #include <string>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "geometry/Geometry.h"
+#include "geometry/PolySet.h"
+#include "geometry/Reindexer.h"
 #include "geometry/linalg.h"
+#include "glview/RenderSettings.h"
 #include "libtess2/Include/tesselator.h"
 #include "utils/printutils.h"
-#include "geometry/Reindexer.h"
-#include "glview/RenderSettings.h"
-#include "geometry/PolySet.h"
 
 #ifdef ENABLE_CGAL
 #include "geometry/cgal/cgalutils.h"
 #endif
 
 #ifdef ENABLE_MANIFOLD
-#include "geometry/manifold/manifoldutils.h"
 #include "geometry/manifold/ManifoldGeometry.h"
+#include "geometry/manifold/manifoldutils.h"
 #endif
 
 static void *stdAlloc(void *userData, unsigned int size)
@@ -466,12 +466,12 @@ bool GeometryUtils::tessellatePolygon(const Polygon& polygon, Polygons& triangle
   return err;
 }
 
-int GeometryUtils::findUnconnectedEdges(const std::vector<std::vector<IndexedFace>>& polygons)
+int GeometryUtils::findUnconnectedEdges(const std::vector<MarkedIndexedFaces>& polygons)
 {
   EdgeDict edges;
   for (const auto& faces : polygons) {
-    for (const auto& face : faces) {
-      edges.add(face);
+    for (const auto& f : faces.faces) {
+      edges.add(f);
     }
   }
 #if 1  // for debugging
@@ -483,11 +483,11 @@ int GeometryUtils::findUnconnectedEdges(const std::vector<std::vector<IndexedFac
   return edges.size();
 }
 
-int GeometryUtils::findUnconnectedEdges(const std::vector<IndexedTriangle>& triangles)
+int GeometryUtils::findUnconnectedEdges(const std::vector<MarkedIndexedTriangle>& triangles)
 {
   EdgeDict edges;
   for (const auto& t : triangles) {
-    edges.add(t);
+    edges.add(t.tri);
   }
 #if 1  // for debugging
   if (!edges.empty()) {
@@ -509,8 +509,17 @@ Transform3d GeometryUtils::getResizeTransform(const BoundingBox& bbox, const Vec
 
   // Default scale (scale with 1 if the new size is 0)
   Vector3d scale(1, 1, 1);
-  for (int i = 0; i < 3; ++i)
-    if (newsize[i] > 0) scale[i] = newsize[i] / bbox.sizes()[i];
+  for (int i = 0; i < 3; ++i) {
+    if (newsize[i] > 0) {
+      // A flat object can't be scaled to a size in the direction it is flat in (that would
+      // need an infinite scale factor). Same behavior as the CGAL Nef version.
+      if (bbox.sizes()[i] == 0) {
+        LOG(message_group::Warning, "Resize in direction normal to flat object is not implemented");
+        return Transform3d::Identity();
+      }
+      scale[i] = newsize[i] / bbox.sizes()[i];
+    }
+  }
 
   // Autoscale where applicable
   double autoscale = scale[maxdim];

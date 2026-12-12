@@ -27,32 +27,37 @@
 #include "core/ImportNode.h"
 
 #include "geometry/Geometry.h"
-#include "io/import.h"
-
 #include "geometry/PolySet.h"
+#include "io/import.h"
 #ifdef ENABLE_CGAL
 #include "geometry/cgal/CGALNefGeometry.h"
+#include "geometry/cgal/cgalutils.h"
 #endif
-#include "geometry/Polygon2d.h"
+#include <sys/types.h>
+
+#ifdef ENABLE_MANIFOLD
+#include "glview/RenderSettings.h"
+#endif
+
+#include <boost/algorithm/string.hpp>
+#include <cmath>
+#include <filesystem>
+#include <ios>
+#include <memory>
+#include <sstream>
+#include <utility>
+
+#include "Feature.h"
 #include "core/Builtins.h"
 #include "core/Children.h"
-#include "core/module.h"
 #include "core/ModuleInstantiation.h"
 #include "core/Parameters.h"
+#include "core/module.h"
+#include "geometry/Polygon2d.h"
+#include "handle_dep.h"
 #include "io/DxfData.h"
 #include "io/fileutils.h"
 #include "utils/printutils.h"
-#include "Feature.h"
-#include "handle_dep.h"
-
-#include <cmath>
-#include <ios>
-#include <utility>
-#include <memory>
-#include <sys/types.h>
-#include <sstream>
-#include <boost/algorithm/string.hpp>
-#include <filesystem>
 namespace fs = std::filesystem;
 #include <boost/assign/std/vector.hpp>
 using namespace boost::assign;  // bring 'operator+=()' into scope
@@ -60,25 +65,13 @@ using namespace boost::assign;  // bring 'operator+=()' into scope
 static std::shared_ptr<AbstractNode> do_import(const ModuleInstantiation *inst, Arguments arguments,
                                                ImportType type)
 {
-  Parameters parameters = Parameters::parse(
-    std::move(arguments), inst->location(), {"file", "layer", "convexity", "origin", "scale"},
-    {"width", "height", "filename", "layername", "center", "dpi", "id"});
+  Parameters parameters = Parameters::parse(std::move(arguments), inst->location(),
+                                            {"file", "layer", "convexity", "origin", "scale"},
+                                            {"width", "height", "center", "dpi", "id"});
 
   const auto& v = parameters["file"];
-  std::string filename;
-  if (v.isDefined()) {
-    filename =
-      lookup_file(v.isUndefined() ? "" : v.toString(),
-                  inst->location().filePath().parent_path().string(), parameters.documentRoot());
-  } else {
-    const auto& filename_val = parameters["filename"];
-    if (!filename_val.isUndefined()) {
-      LOG(message_group::Deprecated, "filename= is deprecated. Please use file=");
-    }
-    filename =
-      lookup_file(filename_val.isUndefined() ? "" : filename_val.toString(),
-                  inst->location().filePath().parent_path().string(), parameters.documentRoot());
-  }
+  const std::string filename =
+    lookup_file(v.isUndefined() ? "" : v.toString(), inst->location().filePath().parent_path().string());
   if (!filename.empty()) handle_dep(filename);
   ImportType actualtype = type;
   if (actualtype == ImportType::UNKNOWN) {
@@ -89,7 +82,6 @@ static std::shared_ptr<AbstractNode> do_import(const ModuleInstantiation *inst, 
     else if (ext == ".dxf") actualtype = ImportType::DXF;
     else if (ext == ".nef3") actualtype = ImportType::NEF3;
     else if (ext == ".3mf") actualtype = ImportType::_3MF;
-    else if (ext == ".amf") actualtype = ImportType::AMF;
     else if (ext == ".svg") actualtype = ImportType::SVG;
     else if (ext == ".obj") actualtype = ImportType::OBJ;
   }
@@ -101,12 +93,6 @@ static std::shared_ptr<AbstractNode> do_import(const ModuleInstantiation *inst, 
   const auto& layerval = parameters["layer"];
   if (layerval.isDefined()) {
     node->layer = layerval.toString();
-  } else {
-    const auto& layername = parameters["layername"];
-    if (layername.isDefined()) {
-      LOG(message_group::Deprecated, "layername= is deprecated. Please use layer=");
-      node->layer = layername.toString();
-    }
   }
   const auto& idval = parameters["id"];
   if (idval.isDefined()) {
@@ -201,10 +187,6 @@ std::unique_ptr<const Geometry> ImportNode::createGeometry() const
     g = optionally_center(import_stl(this->filename, loc), this->center);
     break;
   }
-  case ImportType::AMF: {
-    g = optionally_center(import_amf(this->filename, loc), this->center);
-    break;
-  }
   case ImportType::_3MF: {
     g = optionally_center(import_3mf(this->filename, loc), this->center);
     break;
@@ -230,7 +212,24 @@ std::unique_ptr<const Geometry> ImportNode::createGeometry() const
   }
 #ifdef ENABLE_CGAL
   case ImportType::NEF3: {
-    g = import_nef3(this->filename, loc);
+    auto nef_geom = import_nef3(this->filename, loc);
+#ifdef ENABLE_MANIFOLD
+    if (RenderSettings::inst()->backend3D == RenderBackend3D::ManifoldBackend) {
+      if (!nef_geom->isEmpty()) {
+        if (auto ps = CGALUtils::createPolySetFromNefPolyhedron3(*nef_geom->p3)) {
+          ps->setConvexity(nef_geom->getConvexity());
+          g = std::move(ps);
+        }
+      }
+      if (!g) {
+        g = PolySet::createEmpty();
+      }
+    } else {
+      g = std::move(nef_geom);
+    }
+#else
+    g = std::move(nef_geom);
+#endif
     break;
   }
 #endif

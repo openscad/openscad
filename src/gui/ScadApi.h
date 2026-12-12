@@ -1,12 +1,15 @@
 #pragma once
 
+#include <Qsci/qsciapis.h>
+
 #include <QList>
-#include <utility>
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <unordered_set>
+#include <utility>
 
-#include <Qsci/qsciapis.h>
+#include "core/SourceFile.h"
 
 class ApiFunc
 {
@@ -80,4 +83,16 @@ public:
   void autoCompletionSelected(const QString& selection) override;
   QStringList callTips(const QStringList& context, int commas, QsciScintilla::CallTipsStyle style,
                        QList<int>& shifts) override;
+
+  void correctUserVarNamesForCompletionFromSourceFile(const SourceFile *sourceFile,
+                                                      bool flagAutoCompleteIncludeVariables,
+                                                      bool flagAutoCompleteIncludeModules,
+                                                      bool flagAutoCompleteIncludeFunctions);
+
+  void correctUserVarNamesForCompletionFromInputText(bool flagAutoCompleteIncludeVariables,
+                                                     bool flagAutoCompleteIncludeModules,
+                                                     bool flagAutoCompleteIncludeFunctions);
+
+private:
+  QStringList userVariableNames;
 };

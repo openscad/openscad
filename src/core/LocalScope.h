@@ -1,14 +1,15 @@
 #pragma once
 
-#include "core/Assignment.h"
-#include <utility>
-#include <ostream>
 #include <cstddef>
-#include <unordered_map>
 #include <memory>
-#include <string>
-#include <vector>
 #include <optional>
+#include <ostream>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+#include "core/Assignment.h"
 
 class AbstractNode;
 class Context;
@@ -39,6 +40,16 @@ public:
 
   AssignmentList assignments;
   std::vector<std::shared_ptr<ModuleInstantiation>> moduleInstantiations;
+
+  inline const std::unordered_map<std::string, std::shared_ptr<UserFunction>>& getUserFunctions() const
+  {
+    return functions;
+  }
+
+  inline const std::unordered_map<std::string, std::shared_ptr<UserModule>>& getUserModules() const
+  {
+    return modules;
+  }
 
 private:
   // Modules and functions are stored twice; once for lookup and once for AST serialization

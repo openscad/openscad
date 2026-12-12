@@ -1,5 +1,7 @@
 #include "gui/ImportUtils.h"
 
+#include <QString>
+
 QMap<QString, QString> Importer::knownFileExtensions;
 
 int Importer::init()
@@ -13,7 +15,6 @@ int Importer::init()
   knownFileExtensions["off"] = importStatement;
   knownFileExtensions["dxf"] = importStatement;
   knownFileExtensions["svg"] = importStatement;
-  knownFileExtensions["amf"] = importStatement;
   knownFileExtensions["dat"] = surfaceStatement;
   knownFileExtensions["png"] = surfaceStatement;
   knownFileExtensions["json"] = importFunction;

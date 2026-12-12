@@ -1,8 +1,15 @@
 #include "core/CurveDiscretizer.h"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
+#include <cstddef>
+#include <functional>
+#include <optional>
+#include <ostream>
 #include <queue>
+#include <utility>
+#include <vector>
 
 #include "Feature.h"
 #include "core/AST.h"  // for Location
@@ -49,7 +56,9 @@ CurveDiscretizer::CurveDiscretizer(const Parameters& parameters, const Location&
 CurveDiscretizer::CurveDiscretizer(const Parameters& parameters)
 {
   fn = std::max(parameters["$fn"].toDouble(), 0.0);
-  fe = std::max(parameters["$fe"].toDouble(), 0.0);
+  fe = Feature::ExperimentalDiscretizationByError.is_enabled()
+         ? std::max(parameters["$fe"].toDouble(), 0.0)
+         : 0.0;
   fs = std::max(parameters["$fs"].toDouble(), F_MINIMUM);
   fa = std::max(parameters["$fa"].toDouble(), F_MINIMUM);
 }
@@ -112,32 +121,22 @@ std::optional<int> CurveDiscretizer::getCircularSegmentCount(double r, double an
     // $fe respects the minimums for $fa and $fs, but ignores their dynamic values.
     // aka specifying $fe means $fa/$fs are not used.
     if (fe >= GRID_FINE) {
-      double max_segments =
-        std::max(std::min(segments_given_fa(r, F_MINIMUM), segments_given_fs(r, F_MINIMUM)), 5.0);
-
       // Apothem = line from the center to the midpoint of an inscribed regular polygon
       // Apothem = `r-fe`
       // Circumradius (r) = apothem * sec(Pi/n)
       // Which we can rework to r*cos(Pi/n) = r-fe
       // then invcos(1-(fe/r)) = Pi/n
       // then n = Pi/invcos(1-(fe/r))
-      // Which looks like the kind of formula you need to sanitize your inputs for.
 
-      double ratio = fe / r;
-
-      // We want 5 to be our minimum number of segments, so we can combine the
-      // min segments and if ratio >= 1 into one check for the value of
-      // ratio which creates n==5.0000:
-      if (ratio >= 0.1909830056) {
-        result = 5.0;
-      } else {
-        result = M_PI / std::acos(1 - ratio);
-        // NaN is given for domain error for acos, but our input must be between 0 and 1
-        // because we checked fe>0 and r>0, NaN-ness, and their ratio<1.
-        // So we do not need to check for NaN.
-        result = std::min(max_segments, result);
-        // result gets ceil() applied to it below, so we don't need to do it here.
-      }
+      const double ratio = fe / r;
+      // If ratio >= 1, the allowed error is at least the radius: the formula doesn't apply (acos()
+      // is undefined for ratio > 2), and the minimum number of sides below is used.
+      result = ratio < 1 ? M_PI / std::acos(1 - ratio) : 0.0;
+      result =
+        std::min(result, std::min(segments_given_fa(r, F_MINIMUM), segments_given_fs(r, F_MINIMUM)));
+      // Round up to a multiple of four sides, as octaspheres do, so that circles have vertices
+      // on both axes and quarter arcs get a whole number of segments. The minimum is 8 sides.
+      result = std::max(8.0, 4.0 * std::ceil(result / 4.0));
     } else {
       result = std::ceil(std::max(std::min(segments_given_fa(r, fa), segments_given_fs(r, fs)), 5.0));
     }
@@ -423,7 +422,10 @@ Outline2d splitOutlineByFn(const Outline2d& o, const double twist, const double 
       q.pop();
     }
 
-    if (seg_total + tmp_q.size() <= fn) {
+    const size_t budget = static_cast<size_t>(fn) - seg_total;
+    if (budget == 0) break;
+    if (tmp_q.size() <= budget) {
+      // The whole group fits: give every edge in it one more segment.
       while (!tmp_q.empty()) {
         current = tmp_q.back();
         tmp_q.pop_back();
@@ -433,13 +435,24 @@ Outline2d splitOutlineByFn(const Outline2d& o, const double twist, const double 
         q.push(current);
       }
     } else {
-      // fn too low to segment last group, push back onto queue without change.
-      while (!tmp_q.empty()) {
-        current = tmp_q.back();
-        tmp_q.pop_back();
-        q.push(current);
+      // The group doesn't fully fit. Used to give up on the whole group here, which
+      // left the outline under its requested segment count whenever the last group had
+      // more edges than there was room for (which happens often for symmetric shapes,
+      // where many edges tie on the metric). Spend the remaining budget by stepping
+      // through the group at an even stride (sorted by position around the outline)
+      // instead of an arbitrary subset, so the edges that do get an extra segment stay
+      // as spread out, and the result as symmetric, as the budget allows.
+      std::sort(tmp_q.begin(), tmp_q.end(), [](const segment_tracker& a, const segment_tracker& b) {
+        return a.edge_index < b.edge_index;
+      });
+      for (size_t i = 0; i < budget; ++i) {
+        segment_tracker& picked = tmp_q[(i * tmp_q.size()) / budget];
+        ++picked.segment_count;
+        ++segment_counts[picked.edge_index];
+        ++seg_total;
       }
-      break;
+      for (auto& edge : tmp_q) q.push(edge);
+      tmp_q.clear();
     }
   }
 
@@ -521,7 +534,7 @@ Outline2d CurveDiscretizer::splitOutline(const Outline2d& o, double twist, doubl
     if (fsOutline.vertices.size() >= fa_segs) {
       return splitOutlineByFn(o, twist, scale_x, scale_y, fa_segs, slices);
     } else {
-      return std::move(fsOutline);
+      return fsOutline;
     }
   }
 }

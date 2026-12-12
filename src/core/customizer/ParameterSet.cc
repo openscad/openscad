@@ -1,8 +1,13 @@
 #include "core/customizer/ParameterSet.h"
-#include "utils/printutils.h"
-#include <boost/property_tree/json_parser.hpp>
 
+#include <boost/property_tree/json_parser.hpp>
+#include <filesystem>
+#include <fstream>
 #include <string>
+#include <system_error>
+
+#include "core/str_utf8_wrapper.h"
+#include "utils/printutils.h"
 
 static std::string parameterSetsKey("parameterSets");
 static std::string fileFormatVersionKey("fileFormatVersion");
@@ -26,6 +31,8 @@ bool ParameterSets::readFile(const std::string& filename)
 
   boost::optional<boost::property_tree::ptree&> sets = root.get_child_optional(parameterSetsKey);
   if (!sets) {
+    LOG(message_group::Error, "Parameter Set '%1$s' is not valid: no '%2$s' entry", filename,
+        parameterSetsKey);
     return false;
   }
 
@@ -33,7 +40,10 @@ bool ParameterSets::readFile(const std::string& filename)
     ParameterSet set;
     set.setName(entry.first);
     for (const auto& value : entry.second) {
-      set[value.first] = value.second;
+      // Parameter names are compared against identifiers from the AST, which the
+      // lexer normalises to NFC. A key written in any other normalisation would
+      // silently fail to match and leave the parameter at its design default.
+      set[normalize_utf8_nfc(value.first)] = value.second;
     }
     push_back(set);
   }
@@ -64,5 +74,15 @@ void ParameterSets::writeFile(const std::string& filename) const
     boost::property_tree::write_json(f, root);
   } catch (const boost::property_tree::json_parser_error& e) {
     LOG(message_group::Error, "Cannot write Parameter Set '%1$s': %2$s", filename, e.what());
+  }
+}
+
+// Remove a parameter set file. A file that doesn't exist is not an error.
+void ParameterSets::removeFile(const std::string& filename)
+{
+  std::error_code ec;
+  std::filesystem::remove(std::filesystem::u8path(filename), ec);
+  if (ec) {
+    LOG(message_group::Error, "Cannot remove Parameter Set '%1$s': %2$s", filename, ec.message());
   }
 }

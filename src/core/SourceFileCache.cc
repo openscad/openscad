@@ -1,16 +1,19 @@
 #include "core/SourceFileCache.h"
-#include "core/StatCache.h"
-#include "core/SourceFile.h"
-#include "utils/printutils.h"
-#include "openscad.h"
-#include <ctime>
-#include <boost/format.hpp>
 
+#include <sys/stat.h>
+
+#include <algorithm>
+#include <boost/format.hpp>
 #include <cstdio>
+#include <ctime>
+#include <filesystem>
 #include <fstream>
 #include <string>
-#include <sys/stat.h>
-#include <algorithm>
+
+#include "core/SourceFile.h"
+#include "core/StatCache.h"
+#include "openscad.h"
+#include "utils/printutils.h"
 
 /*!
    FIXME: Implement an LRU scheme to avoid having an ever-growing source file cache
@@ -95,7 +98,9 @@ std::time_t SourceFileCache::process(const std::string& mainFile, const std::str
 
     std::string text;
     {
-      std::ifstream ifs(filename.c_str());
+      // filename is UTF-8. Opening through a path (instead of a char*) makes
+      // non-ASCII names work on Windows, where narrow names use the ANSI code page.
+      std::ifstream ifs(std::filesystem::u8path(filename));
       if (!ifs.is_open()) {
         LOG(message_group::Warning, "Can't open library file '%1$s'\n", filename);
         return 0;

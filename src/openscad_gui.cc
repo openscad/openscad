@@ -25,14 +25,9 @@
  */
 
 #include "openscad_gui.h"
-#include <QtCore/qstringliteral.h>
-#include <memory>
-#include <filesystem>
-#include <string>
-#include <vector>
 
-#include <QtGlobal>
-#include <Qt>
+#include <QtCore/qstringliteral.h>
+
 #include <QDialog>
 #include <QDir>
 #include <QFileInfo>
@@ -41,14 +36,22 @@
 #include <QIcon>
 #include <QObject>
 #include <QPalette>
-#include <QStyleHints>
+#include <QSurfaceFormat>
 #include <QStringList>
+#include <QStyleHints>
+#include <Qt>
 #include <QtConcurrentRun>
+#include <QtGlobal>
+#include <array>
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <vector>
 
 #include "Feature.h"
-#include "core/parsersettings.h"
-#include "core/Settings.h"
 #include "FontCache.h"
+#include "core/Settings.h"
+#include "core/parsersettings.h"
 #include "geometry/Geometry.h"
 #include "gui/AppleEvents.h"
 #include "gui/input/InputDriverManager.h"
@@ -71,8 +74,8 @@
 #include "gui/LaunchingScreen.h"
 #include "gui/MainWindow.h"
 #include "gui/OpenSCADApp.h"
-#include "gui/QSettingsCached.h"
 #include "gui/Preferences.h"
+#include "gui/QSettingsCached.h"
 #include "openscad.h"
 #include "platform/CocoaUtils.h"
 #include "utils/printutils.h"
@@ -108,7 +111,41 @@ bool isDarkMode()
 #endif  // QT_VERSION
 }
 
+void configureOpenGLContext()
+{
+  // Each QOpenGLWidget otherwise gets an unshared context with its own object
+  // name space, so two windows both hand out buffer name 1. Renderers are
+  // released outside of paintGL() (MainWindow::instantiateRoot()), where the
+  // current context belongs to whichever window painted last, and the
+  // glDeleteBuffers() in ~VertexStateContainer then destroys that window's
+  // identically-numbered buffers. It crashes on its next repaint, drawing from
+  // a buffer that no longer exists. Sharing gives all the widgets one name
+  // space, so a delete always reaches the buffer it was meant for.
+  QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
+
+#if defined(Q_OS_UNIX) && !defined(Q_OS_MACOS)
+  // OpenSCAD still relies on legacy OpenGL compatibility features and GLSL 1.20
+  // shaders, so a GLES context is not currently usable. On Wayland/EGL setups Qt
+  // can otherwise pick OpenGL ES by default.
+  if (qEnvironmentVariableIsEmpty("QT_OPENGL")) {
+    QCoreApplication::setAttribute(Qt::AA_UseDesktopOpenGL);
+  }
+
+  auto format = QSurfaceFormat::defaultFormat();
+  format.setRenderableType(QSurfaceFormat::OpenGL);
+  format.setProfile(QSurfaceFormat::CompatibilityProfile);
+  if (format.depthBufferSize() < 24) format.setDepthBufferSize(24);
+  if (format.stencilBufferSize() < 8) format.setStencilBufferSize(8);
+  QSurfaceFormat::setDefaultFormat(format);
+#endif
+}
+
 }  // namespace
+
+void setGlobalTheme()
+{
+  QIcon::setThemeName(isDarkMode() ? "chokusen-dark" : "chokusen");
+}
 
 namespace {
 
@@ -176,8 +213,9 @@ void registerDefaultIcon(const QString&)
 int gui(std::vector<std::string>& inputFiles, const std::filesystem::path& original_path, int argc,
         char **argv, const std::string& gui_test, const bool reset_window_settings)
 {
+  configureOpenGLContext();
   OpenSCADApp app(argc, argv);
-  QIcon::setThemeName(isDarkMode() ? "chokusen-dark" : "chokusen");
+  setGlobalTheme();
 
   // set up groups for QSettings
   QCoreApplication::setOrganizationName("OpenSCAD");

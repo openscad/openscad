@@ -19,19 +19,25 @@
 
 #include "gui/ColorList.h"
 
+#include <QApplication>
+#include <QClipboard>
+#include <QColor>
+#include <QColorDialog>
+#include <QObject>
+#include <QPalette>
+#include <QString>
+#include <QWidget>
+#include <algorithm>
 #include <cmath>
 #include <functional>
-#include <QPalette>
-#include <QColorDialog>
-#include <QClipboard>
 #include <optional>
+#include <utility>
 
 #include "core/ColorUtil.h"
 #include "core/Settings.h"
 #include "core/SettingsGuiEnums.h"
 #include "gui/ColorLabel.h"
 #include "gui/SettingsWriter.h"
-
 #include "gui/qtgettext.h"
 #include "ui_ColorList.h"
 
@@ -72,13 +78,12 @@ float get_warmth_sort_value(const QColor& color)
   return c;
 }
 
-float get_lightness_sort_value(const QColor& color)
+std::pair<float, float> get_lightness_sort_value(const QColor& color)
 {
-  const auto h = std::abs(color.hsvHueF());
-  const auto l = color.lightnessF();
-  const auto c = 100.0f * l + 20.0f * h;
+  const auto l = static_cast<float>(color.lightnessF());
+  const auto h = std::max(0.0f, static_cast<float>(color.hsvHueF()));
 
-  return c;
+  return {l, h};
 }
 
 }  // namespace
@@ -275,7 +280,7 @@ void ColorList::sortByLightness(const bool descending)
     const auto c1 = get_lightness_sort_value(label1->backgroundColor());
     const auto c2 = get_lightness_sort_value(label2->backgroundColor());
 
-    return descending ? c1 < c2 : c1 > c2;
+    return descending ? c1 > c2 : c1 < c2;
   });
 }
 
@@ -283,14 +288,15 @@ void ColorList::updateSelectedColor()
 {
   QPalette defaultPalette;
   const auto styleSheet = QString("QLineEdit { color: %1; background-color: %2; }");
-  const auto name = selectedColorLabel ? selectedColorLabel->text() : "";
+  const auto name = selectedColorLabel ? selectedColorLabel->colorName() : "";
   const auto colorRgb = selectedColorLabel ? selectedColorLabel->backgroundColor().name() : "";
+  // Display RGB channels on the 0–1 scale accepted by OpenSCAD's color() function.
   const auto colorRgbR =
-    selectedColorLabel ? QString::number(selectedColorLabel->backgroundColor().red()) : "";
+    selectedColorLabel ? QString::number(selectedColorLabel->backgroundColor().redF(), 'f', 3) : "";
   const auto colorRgbG =
-    selectedColorLabel ? QString::number(selectedColorLabel->backgroundColor().green()) : "";
+    selectedColorLabel ? QString::number(selectedColorLabel->backgroundColor().greenF(), 'f', 3) : "";
   const auto colorRgbB =
-    selectedColorLabel ? QString::number(selectedColorLabel->backgroundColor().blue()) : "";
+    selectedColorLabel ? QString::number(selectedColorLabel->backgroundColor().blueF(), 'f', 3) : "";
   const auto color =
     selectedColorLabel ? selectedColorLabel->backgroundColor() : defaultPalette.text().color();
   ui->lineEditColorNameSelected->setText(name);

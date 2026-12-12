@@ -1,22 +1,24 @@
 #pragma once
 
-#include <stdexcept>
-#include <utility>
-#include <string>
 #include <functional>
+#include <optional>
+#include <string>
+#include <utility>
 
+#include "boost/circular_buffer.hpp"
 #include "core/AST.h"
 #include "utils/defer_call.h"
 #include "utils/printutils.h"
-#include "boost/circular_buffer.hpp"
 
-class EvaluationException : public std::runtime_error
+class EvaluationException
 {
 public:
-  EvaluationException(const std::string& what_arg)
-    : std::runtime_error(what_arg), traceDepth(OpenSCAD::traceDepth), tail_msgs(OpenSCAD::traceDepth)
+  EvaluationException(std::string what_arg)
+    : traceDepth(OpenSCAD::traceDepth), tail_msgs(OpenSCAD::traceDepth), what_str(std::move(what_arg))
   {
   }
+
+  [[nodiscard]] const char *what() const noexcept { return what_str.c_str(); }
 
   template <typename... Args>
   void LOG(const message_group& msgGroup, Args&&...args)
@@ -49,6 +51,9 @@ public:
 public:
   int traceDepth = 0;
   boost::circular_buffer<std::function<std::optional<Message>()>> tail_msgs;
+
+private:
+  std::string what_str;
 };
 
 class AssertionFailedException : public EvaluationException

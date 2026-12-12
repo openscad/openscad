@@ -27,24 +27,26 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <iomanip>
+#include <lib3mf_implicit.hpp>
+#include <list>
 #include <memory>
 #include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
 
-#include <lib3mf_implicit.hpp>
-
 #include "core/AST.h"
+#include "core/enums.h"
 #include "geometry/Geometry.h"
-#include "geometry/linalg.h"
 #include "geometry/PolySet.h"
 #include "geometry/PolySetBuilder.h"
 #include "geometry/PolySetUtils.h"
+#include "geometry/linalg.h"
 #include "glview/RenderSettings.h"
+#include "io/lib3mf_utils.h"
 #include "utils/printutils.h"
 #include "utils/version_helper.h"
-#include "io/lib3mf_utils.h"
 
 namespace {
 
@@ -211,7 +213,7 @@ std::string import_3mf_mesh(const std::string& filename, unsigned int mesh_idx,
   const auto vertex_count = object->GetVertexCount();
   const auto triangle_count = object->GetTriangleCount();
   if (!vertex_count || !triangle_count) {
-    return "Empty mesh";
+    return "";  // Leaves ps empty, the caller skips it
   }
 
   const auto object_type = get_object_type_name(object->GetType());
@@ -476,7 +478,7 @@ std::unique_ptr<PolySet> import_3mf(const std::string& filename, const Location&
       return p;
     }
   } catch (const Lib3MF::ELib3MFException& e) {
-    LOG(message_group::Error, e.what());
-    return nullptr;
+    LOG(message_group::Error, "%1$s, import() at line %2$d", e.what(), loc.firstLine());
+    return PolySet::createEmpty();
   }
 }

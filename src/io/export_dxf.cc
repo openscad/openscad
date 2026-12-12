@@ -23,18 +23,16 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  *
  */
-#include "io/export.h"
-
 #include <cassert>
-#include <clocale>
 #include <limits>
 #include <memory>
 #include <ostream>
 
 #include "geometry/Geometry.h"
-#include "geometry/linalg.h"
-#include "geometry/Polygon2d.h"
 #include "geometry/PolySet.h"
+#include "geometry/Polygon2d.h"
+#include "geometry/linalg.h"
+#include "io/export.h"
 
 /*!
     Saves the current Polygon2d as DXF to the given absolute filename.
@@ -201,11 +199,9 @@ static void export_dxf_header(std::ostream& output, double xMin, double yMin, do
 
 static void export_dxf(const Polygon2d& poly, std::ostream& output)
 {
-  setlocale(LC_NUMERIC, "C");  // Ensure radix is . (not ,) in output
-
   // find limits
   double xMin, yMin, xMax, yMax;
-  xMin = yMin = std::numeric_limits<double>::max(), xMax = yMax = std::numeric_limits<double>::min();
+  xMin = yMin = std::numeric_limits<double>::max(), xMax = yMax = std::numeric_limits<double>::lowest();
   for (const auto& o : poly.outlines()) {
     for (const auto& p : o.vertices) {
       if (xMin > p[0]) xMin = p[0];
@@ -301,8 +297,6 @@ static void export_dxf(const Polygon2d& poly, std::ostream& output)
          << "ENDSEC\n";
   output << "  0\n"
          << "EOF\n";
-
-  setlocale(LC_NUMERIC, "");  // set default locale
 }
 
 void export_dxf(const std::shared_ptr<const Geometry>& geom, std::ostream& output)

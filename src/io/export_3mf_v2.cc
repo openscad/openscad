@@ -24,33 +24,31 @@
  *
  */
 
-#include "io/export.h"
-
 #include <algorithm>
-#include <cstddef>
 #include <cassert>
+#include <cstddef>
 #include <cstdint>
+#include <lib3mf_implicit.hpp>
 #include <memory>
 #include <ostream>
 #include <string>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
-#include <lib3mf_implicit.hpp>
-
-#include "export_enums.h"
-#include "Feature.h"
 #include "core/ColorUtil.h"
+#include "export_enums.h"
 #include "geometry/Geometry.h"
 #include "geometry/GeometryUtils.h"
-#include "geometry/linalg.h"
 #include "geometry/PolySet.h"
 #include "geometry/PolySetUtils.h"
+#include "geometry/linalg.h"
+#include "io/export.h"
 #include "utils/printutils.h"
 
 #ifdef ENABLE_CGAL
-#include "geometry/cgal/cgalutils.h"
 #include "geometry/cgal/CGALNefGeometry.h"
+#include "geometry/cgal/cgalutils.h"
 #endif
 #ifdef ENABLE_MANIFOLD
 #include "geometry/manifold/ManifoldGeometry.h"
@@ -66,23 +64,12 @@ struct ExportContext {
   Lib3MF::PColorGroup colorgroup;
   Lib3MF::PBaseMaterialGroup basematerialgroup;
   int modelcount;
-  ExportColorMap colors;
+  Lib3MF_uint32 defaultColorId;
+  ExportColorMap materialColors;
   Color4f selectedColor;
   const ExportInfo& info;
   const std::shared_ptr<const Export3mfOptions> options;
 };
-
-uint32_t lib3mf_write_callback(const char *data, uint32_t bytes, std::ostream *stream)
-{
-  stream->write(data, bytes);
-  return !(*stream);
-}
-
-uint32_t lib3mf_seek_callback(uint64_t pos, std::ostream *stream)
-{
-  stream->seekp(pos);
-  return !(*stream);
-}
 
 void export_3mf_error(std::string msg)
 {
@@ -114,10 +101,10 @@ void handle_triangle_color(const std::shared_ptr<const PolySet>& ps, ExportConte
   }
 
   const Color4f col = ps->colors[color_index];
-  const auto col_it = ctx.colors.find(col);
+  const auto col_it = ctx.materialColors.find(col);
 
   Lib3MF_uint32 col_idx = 0;
-  if (col_it == ctx.colors.end()) {
+  if (col_it == ctx.materialColors.end()) {
     Lib3MF::sColor materialcolor;
     if (!col.getRgba(materialcolor.m_Red, materialcolor.m_Green, materialcolor.m_Blue,
                      materialcolor.m_Alpha)) {
@@ -129,7 +116,7 @@ void handle_triangle_color(const std::shared_ptr<const PolySet>& ps, ExportConte
     } else if (ctx.colorgroup) {
       col_idx = ctx.colorgroup->AddColor(materialcolor);
     }
-    ctx.colors[col] = col_idx;
+    ctx.materialColors[col] = col_idx;
   } else {
     col_idx = (*col_it).second;
   }
@@ -192,10 +179,7 @@ bool append_polyset(const std::shared_ptr<const PolySet>& ps, ExportContext& ctx
       return true;
     };
 
-    std::shared_ptr<const PolySet> out_ps = ps;
-    if (Feature::ExperimentalPredictibleOutput.is_enabled()) {
-      out_ps = createSortedPolySet(*ps);
-    }
+    auto out_ps = createSortedPolySet(*ps);
 
     for (const auto& v : out_ps->vertices) {
       if (!vertexFunc(v)) {
@@ -346,6 +330,8 @@ void export_3mf(const std::shared_ptr<const Geometry>& geom, std::ostream& outpu
   // use default color that ultimately should come from the color scheme
   Color4f color = exportInfo.defaultColor;
 
+  ExportColorMap materialColors;
+  Lib3MF_uint32 defaultColorId = 0;
   Lib3MF::PColorGroup colorgroup;
   Lib3MF::PBaseMaterialGroup basematerialgroup;
   if (options3mf->colorMode != Export3mfColorMode::none) {
@@ -361,7 +347,8 @@ void export_3mf(const std::shared_ptr<const Geometry>& geom, std::ostream& outpu
         LOG(message_group::Warning, "Invalid color in 3MF export");
       }
       materialcolor.m_Alpha = 0xff;
-      basematerialgroup->AddMaterial("Default", materialcolor);
+      defaultColorId = basematerialgroup->AddMaterial("Default", materialcolor);
+      materialColors.insert(std::pair(color, defaultColorId));
     } else if (options3mf->materialType == Export3mfMaterialType::color) {
       colorgroup = model->AddColorGroup();
       Lib3MF::sColor groupcolor;
@@ -389,6 +376,8 @@ void export_3mf(const std::shared_ptr<const Geometry>& geom, std::ostream& outpu
                     .colorgroup = colorgroup,
                     .basematerialgroup = basematerialgroup,
                     .modelcount = 1,
+                    .defaultColorId = defaultColorId,
+                    .materialColors = materialColors,
                     .selectedColor = color,
                     .info = exportInfo,
                     .options = options3mf};
@@ -415,11 +404,15 @@ void export_3mf(const std::shared_ptr<const Geometry>& geom, std::ostream& outpu
     LOG(message_group::Export_Error, "Error setting decimal precision for export: %1$s", e.what());
   }
 
+  // Let lib3mf write to memory, then copy the result to the output. Write errors on the output are
+  // then reported by the caller from the stream state.
+  std::vector<Lib3MF_uint8> buffer;
   try {
-    writer->WriteToCallback((Lib3MF::WriteCallback)lib3mf_write_callback,
-                            (Lib3MF::SeekCallback)lib3mf_seek_callback, &output);
+    writer->WriteToBuffer(buffer);
   } catch (Lib3MF::ELib3MFException& e) {
     LOG(message_group::Export_Error, e.what());
+    return;
   }
-  output.flush();
+  output.write(reinterpret_cast<const char *>(buffer.data()),
+               static_cast<std::streamsize>(buffer.size()));
 }

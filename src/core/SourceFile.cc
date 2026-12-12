@@ -26,35 +26,38 @@
 
 #include "core/SourceFile.h"
 
-#include "core/EvaluationSession.h"
-#include "core/node.h"
-#include "core/ScopeContext.h"
-#include "core/SourceFileCache.h"
-#include "core/parsersettings.h"
-#include "core/StatCache.h"
-
-#include "utils/printutils.h"
-#include "utils/exceptions.h"
-
 #include <algorithm>
-#include <ctime>
-#include <ostream>
-#include <memory>
 #include <boost/algorithm/string.hpp>
+#include <ctime>
 #include <filesystem>
+#include <memory>
+#include <ostream>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "core/AST.h"
+#include "core/Context.h"
+#include "core/EvaluationSession.h"
+#include "core/ScopeContext.h"
+#include "core/SourceFileCache.h"
+#include "core/StatCache.h"
+#include "core/node.h"
+#include "core/parsersettings.h"
+#include "io/fileutils.h"
+#include "utils/exceptions.h"
+#include "utils/printutils.h"
+
 namespace fs = std::filesystem;
-#include "FontCache.h"
 #include <sys/stat.h>
+
+#include "FontCache.h"
 
 SourceFile::SourceFile(std::string path, std::string filename)
   : ASTNode(Location::NONE),
+    scope(std::make_shared<LocalScope>()),
     path(std::move(path)),
-    filename(std::move(filename)),
-    scope(std::make_shared<LocalScope>())
+    filename(std::move(filename))
 {
 }
 
@@ -143,10 +146,10 @@ time_t SourceFile::handleDependencies(bool is_root)
     auto found = true;
 
     // Get an absolute filename for the module
-    if (!fs::path(filename).is_absolute()) {
+    if (!fs_is_absolute(filename)) {
       auto fullpath = find_valid_path(this->path, filename);
       if (!fullpath.empty()) {
-        auto newfilename = fullpath.generic_string();
+        auto newfilename = fs_generic_string(fullpath);
         updates.emplace_back(filename, newfilename);
         filename = newfilename;
       } else {
@@ -201,10 +204,10 @@ std::shared_ptr<AbstractNode> SourceFile::instantiate(
 // please call getFilename first and use this method only as a fallback
 const std::string SourceFile::getFullpath() const
 {
-  if (fs::path(this->filename).is_absolute()) {
+  if (fs_is_absolute(this->filename)) {
     return this->filename;
   } else if (!this->path.empty()) {
-    return (fs::path(this->path) / fs::path(this->filename)).generic_string();
+    return fs_generic_string(fs::path(this->path) / fs::path(this->filename));
   } else {
     return "";
   }

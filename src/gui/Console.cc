@@ -29,24 +29,29 @@
 #include <QBrush>
 #include <QColor>
 #include <QContextMenuEvent>
-#include <QFocusEvent>
-#include <QPlainTextEdit>
-#include <QStringLiteral>
-#include <QTextCharFormat>
-#include <QWidget>
-#include <QWheelEvent>
-#include <QMenu>
-#include <QFileInfo>
+#include <QDir>
+#include <QFile>
 #include <QFileDialog>
-#include <QTextStream>
+#include <QFileInfo>
+#include <QFocusEvent>
+#include <QMenu>
+#include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QRegularExpression>
 #include <QString>
+#include <QStringLiteral>
+#include <QTextCharFormat>
+#include <QTextStream>
+#include <QWheelEvent>
+#include <QWidget>
 #include <algorithm>
 #include <cassert>
+#include <cmath>
+
 #include "gui/MainWindow.h"
-#include "utils/printutils.h"
 #include "gui/Preferences.h"
 #include "gui/UIUtils.h"
+#include "utils/printutils.h"
 
 Console::Console(QWidget *parent) : QPlainTextEdit(parent)
 {
@@ -184,13 +189,25 @@ void Console::on_actionSaveAs_triggered()
 {
   const auto& text = this->document()->toPlainText();
   const auto fileName = QFileDialog::getSaveFileName(this, _("Save console content"));
+  if (fileName.isEmpty()) return;
   QFile file(fileName);
-  if (file.open(QIODevice::ReadWrite)) {
-    QTextStream stream(&file);
-    stream << text;
-    stream.flush();
-    LOG("Console content saved to '%1$s'.", fileName.toStdString());
+  // Messages logged here don't reach the console window, so show errors in a message box.
+  if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    QMessageBox::warning(this, _("Save console content"),
+                         QString(_("Can't save the console content to %1:\n%2"))
+                           .arg(QDir::toNativeSeparators(fileName), file.errorString()));
+    return;
   }
+  QTextStream stream(&file);
+  stream << text;
+  stream.flush();
+  if (stream.status() != QTextStream::Ok || !file.flush()) {
+    QMessageBox::warning(this, _("Save console content"),
+                         QString(_("Error writing the console content to %1:\n%2"))
+                           .arg(QDir::toNativeSeparators(fileName), file.errorString()));
+    return;
+  }
+  LOG("Console content saved to '%1$s'.", fileName.toStdString());
 }
 
 void Console::contextMenuEvent(QContextMenuEvent *event)

@@ -2,32 +2,33 @@
 // in order to workaround gcc 4.9.1 crashing on systems with only 2GB of RAM
 #include "geometry/cgal/cgalutils.h"
 
-#include "geometry/Geometry.h"
-#include "geometry/linalg.h"
-#include "geometry/cgal/cgal.h"
-#include "geometry/PolySet.h"
-#include "utils/printutils.h"
-#include "geometry/Polygon2d.h"
-#include "geometry/PolySetUtils.h"
-#include "core/node.h"
-#include "utils/degree_trig.h"
-
-#include <cassert>
-#include <set>
-#include <utility>
-#include <memory>
 #include <CGAL/Aff_transformation_3.h>
-#include <CGAL/normal_vector_newell_3.h>
 #include <CGAL/Handle_hash_function.h>
 #include <CGAL/Surface_mesh.h>
-
 #include <CGAL/config.h>
+#include <CGAL/convex_hull_3.h>
+#include <CGAL/normal_vector_newell_3.h>
 #include <CGAL/version.h>
 
-#include <CGAL/convex_hull_3.h>
+#include <cassert>
+#include <cmath>
+#include <memory>
+#include <set>
+#include <utility>
 
-#include "geometry/Reindexer.h"
+#include "core/node.h"
+#include "geometry/Geometry.h"
 #include "geometry/GeometryUtils.h"
+#include "geometry/PolySet.h"
+#include "geometry/PolySetUtils.h"
+#include "geometry/Polygon2d.h"
+#include "geometry/Reindexer.h"
+#include "geometry/cgal/cgal.h"
+#include "geometry/linalg.h"
+#include "glview/ColorMap.h"
+#include "glview/RenderSettings.h"
+#include "utils/degree_trig.h"
+#include "utils/printutils.h"
 #ifdef ENABLE_MANIFOLD
 #include "geometry/manifold/ManifoldGeometry.h"
 #endif
@@ -58,9 +59,33 @@ std::unique_ptr<CGALNefGeometry> createNefPolyhedronFromPolySet(const PolySet& p
 
   // Since is_convex doesn't work well with non-planar faces,
   // we tessellate the polyset before checking.
-  PolySet psq(ps);
+  //
+  // Vertices are quantized to a grid to reduce the cost of exact arithmetic and to make
+  // almost-planar faces planar. However, if vertices are closer to each other than the grid
+  // resolution, quantization may invert or degenerate faces, creating a self-intersecting mesh
+  // which results in a corrupt Nef polyhedron (see issue #6582). In that case, retry with
+  // successively finer grids. Using power-of-two resolutions keeps the vertices exactly
+  // representable with small rationals.
+  constexpr int max_refinements = 3;
+  constexpr double refinement_factor = 16.0;
+  double grid_resolution = GRID_FINE;
+  std::unique_ptr<PolySet> quantized;
   std::vector<Vector3d> points3d;
-  psq.quantizeVertices(&points3d);
+  for (int i = 0;; ++i) {
+    quantized = std::make_unique<PolySet>(ps);
+    points3d.clear();
+    const size_t num_invalidated = quantized->quantizeVertices(&points3d, grid_resolution);
+    if (num_invalidated == 0) break;
+    if (i == max_refinements) {
+      LOG(message_group::Warning,
+          "Vertex quantization inverted or collapsed %1$d faces; CGAL operations may fail.",
+          num_invalidated);
+      break;
+    }
+    PRINTDB("Vertex quantization invalidated %d faces; refining grid", num_invalidated);
+    grid_resolution /= refinement_factor;
+  }
+  const PolySet& psq = *quantized;
   auto ps_tri = PolySetUtils::tessellate_faces(psq);
   if (ps_tri->isConvex()) {
     using Hull_kernel = CGAL::Epick;
@@ -91,7 +116,7 @@ std::unique_ptr<CGALNefGeometry> createNefPolyhedronFromPolySet(const PolySet& p
   auto plane_error = false;
   try {
     CGAL_Polyhedron P;
-    auto err = CGALUtils::createPolyhedronFromPolySet(psq, P);
+    auto err = CGALUtils::createPolyhedronFromPolySet(psq, P, grid_resolution);
     if (!err) {
       if (!P.is_closed()) {
         LOG(message_group::Error, "The given mesh is not closed! Unable to convert to CGALNefGeometry.");
@@ -115,7 +140,7 @@ std::unique_ptr<CGALNefGeometry> createNefPolyhedronFromPolySet(const PolySet& p
   }
   if (plane_error) try {
       CGAL_Polyhedron P;
-      auto err = CGALUtils::createPolyhedronFromPolySet(*ps_tri, P);
+      auto err = CGALUtils::createPolyhedronFromPolySet(*ps_tri, P, grid_resolution);
       if (!err) {
         PRINTDB("Polyhedron is closed: %d", P.is_closed());
         PRINTDB("Polyhedron is valid: %d", P.is_valid(false, 0));
@@ -297,7 +322,7 @@ std::unique_ptr<PolySet> createPolySetFromNefPolyhedron3(const CGAL_Nef_polyhedr
 
   // 1. Build Indexed PolyMesh
   Reindexer<Vector3f> allVertices;
-  std::vector<std::vector<IndexedFace>> polygons;
+  std::vector<MarkedIndexedFaces> polygons;
 
   typename Nef::Halffacet_const_iterator hfaceti;
   CGAL_forall_halffacets(hfaceti, N)
@@ -307,7 +332,9 @@ std::unique_ptr<PolySet> createPolySetFromNefPolyhedron3(const CGAL_Nef_polyhedr
     // To avoid passing equal vertices to the tessellator, we remove consecutively identical
     // vertices.
     polygons.emplace_back();
-    auto& faces = polygons.back();
+    auto& back = polygons.back();
+    back.mark = hfaceti->mark();
+    auto& faces = back.faces;
     // the 0-mark-volume is the 'empty' volume of space. skip it.
     if (!hfaceti->incident_volume()->mark()) {
       typename Nef::Halffacet_cycle_const_iterator cyclei;
@@ -338,7 +365,7 @@ std::unique_ptr<PolySet> createPolySetFromNefPolyhedron3(const CGAL_Nef_polyhedr
   }
   // 3. Triangulate each face
   const auto& verts = allVertices.getArray();
-  std::vector<IndexedTriangle> allTriangles;
+  std::vector<MarkedIndexedTriangle> allTriangles;
   for (const auto& faces : polygons) {
 #if 0   // For debugging
     std::cerr << "---\n";
@@ -381,13 +408,13 @@ std::unique_ptr<PolySet> createPolySetFromNefPolyhedron3(const CGAL_Nef_polyhedr
     // K::Vector_3 normal(CGAL::to_double(nvec.x()), CGAL::to_double(nvec.y()),
     // CGAL::to_double(nvec.z()));
     std::vector<IndexedTriangle> triangles;
-    auto err = GeometryUtils::tessellatePolygonWithHoles(verts, faces, triangles, nullptr);
+    auto err = GeometryUtils::tessellatePolygonWithHoles(verts, faces.faces, triangles, nullptr);
     if (!err) {
       for (const auto& t : triangles) {
         assert(t[0] >= 0 && t[0] < static_cast<int>(allVertices.size()));
         assert(t[1] >= 0 && t[1] < static_cast<int>(allVertices.size()));
         assert(t[2] >= 0 && t[2] < static_cast<int>(allVertices.size()));
-        allTriangles.push_back(t);
+        allTriangles.push_back({t, faces.mark});
       }
     }
   }
@@ -404,13 +431,21 @@ std::unique_ptr<PolySet> createPolySetFromNefPolyhedron3(const CGAL_Nef_polyhedr
   }
 
   auto polyset = PolySet::createEmpty();
+  polyset->colors.reserve(2);
+  auto colorScheme = ColorMap::instance().findColorScheme(RenderSettings::inst()->colorscheme);
+  polyset->colors.push_back(ColorMap::getColor(*colorScheme, RenderColor::CGAL_FACE_FRONT_COLOR));
+  polyset->colors.push_back(ColorMap::getColor(*colorScheme, RenderColor::CGAL_FACE_BACK_COLOR));
+
   polyset->vertices.reserve(verts.size());
   for (const auto& v : verts) {
     polyset->vertices.emplace_back(v.cast<double>());
   }
   polyset->indices.reserve(allTriangles.size());
+  polyset->color_indices.reserve(allTriangles.size());
   for (const auto& tri : allTriangles) {
-    polyset->indices.push_back({tri[0], tri[1], tri[2]});
+    const auto& t = tri.tri;
+    polyset->indices.push_back({t[0], t[1], t[2]});
+    polyset->color_indices.push_back(tri.mark ? 0 : 1);
   }
   polyset->setTriangular(true);
 

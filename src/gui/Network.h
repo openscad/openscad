@@ -1,6 +1,6 @@
 /*
  *  OpenSCAD (www.openscad.org)
- *  Copyright (C) 2009-2019 Clifford Wolf <clifford@clifford.at> and
+ *  Copyright (C) 2009-2026 Clifford Wolf <clifford@clifford.at> and
  *                          Marius Kintel <marius@kintel.net>
  *
  *  This program is free software; you can redistribute it and/or modify
@@ -30,21 +30,24 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
-#include <QTimer>
-#include <algorithm>
-#include <functional>
-#include <exception>
 #include <QObject>
+#include <QSslConfiguration>
+#include <QSslSocket>
 #include <QString>
+#include <QTimer>
 #include <QtNetwork>
-
-#include <utility>
+#include <algorithm>
+#include <exception>
+#include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
-#include "utils/printutils.h"
-#include "platform/PlatformUtils.h"
+#include "core/Settings.h"
+#include "gui/CaCerts.h"
 #include "gui/NetworkSignal.h"
+#include "platform/PlatformUtils.h"
+#include "utils/printutils.h"
 
 class NetworkException : public std::exception
 {
@@ -117,6 +120,20 @@ ResultType NetworkRequest<ResultType>::execute(const NetworkRequest::setup_func_
   request.setHeader(QNetworkRequest::UserAgentHeader,
                     QString::fromStdString(PlatformUtils::user_agent()));
   setup_func(request);
+
+  const auto caCertPath = QString::fromStdString(Settings::Settings::caCertPath.value());
+  const auto tlsSkipVerify = Settings::Settings::tlsSkipVerify.value();
+  if (!caCertPath.isEmpty() || tlsSkipVerify) {
+    QSslConfiguration sslConfig = request.sslConfiguration();
+    if (tlsSkipVerify) {
+      sslConfig.setPeerVerifyMode(QSslSocket::VerifyNone);
+    } else {
+      const auto certs = loadCustomCaCerts(caCertPath);
+      // requires Qt5.15 or Qt6
+      sslConfig.addCaCertificates(certs);
+    }
+    request.setSslConfiguration(sslConfig);
+  }
 
   QNetworkAccessManager nam;
   QNetworkReply *reply = reply_func(nam, request);

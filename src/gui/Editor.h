@@ -1,16 +1,17 @@
 #pragma once
 
-#include <QStringList>
 #include <QObject>
-#include <QString>
-#include <QWidget>
 #include <QScrollBar>
+#include <QString>
+#include <QStringList>
+#include <QTemporaryFile>
 #include <QTextEdit>
-#include "core/IndicatorData.h"
-#include "gui/parameter/ParameterWidget.h"
-
+#include <QWidget>
 #include <string>
 #include <vector>
+
+#include "core/IndicatorData.h"
+#include "gui/parameter/ParameterWidget.h"
 
 enum class EditorSelectionIndicatorStatus { SELECTED, IMPACTED };
 
@@ -19,6 +20,17 @@ class EditorInterface : public QWidget
   Q_OBJECT
 public:
   EditorInterface(QWidget *parent) : QWidget(parent) {}
+  virtual ~EditorInterface() { clearTemporaryFile(); }
+
+  void clearTemporaryFile()
+  {
+    if (this->tempFile) {
+      parameterWidget->removeBackupFile(this->tempFile->fileName());
+      delete this->tempFile;
+      this->tempFile = nullptr;
+    }
+  }
+
   QSize sizeHint() const override
   {
     QSize size;
@@ -92,6 +104,8 @@ public slots:
   virtual void nextBookmark() = 0;
   virtual void prevBookmark() = 0;
   virtual void jumpToNextError() = 0;
+  virtual void moveLineUp() = 0;
+  virtual void moveLineDown() = 0;
 
 private:
   QSize initialSizeHint;
@@ -103,4 +117,5 @@ public:
   std::string autoReloadId;
   std::vector<IndicatorData> indicatorData;
   ParameterWidget *parameterWidget;
+  QTemporaryFile *tempFile{nullptr};
 };

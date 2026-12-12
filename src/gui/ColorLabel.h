@@ -18,9 +18,11 @@
  */
 #pragma once
 
+#include <QColor>
 #include <QLabel>
-#include <QString>
 #include <QMouseEvent>
+#include <QString>
+#include <QWidget>
 
 class ColorLabel : public QLabel
 {
@@ -37,6 +39,7 @@ public:
   void mouseMoveEvent(QMouseEvent *event) override;
   void mouseDoubleClickEvent(QMouseEvent *event) override;
 
+  QString colorName() const;
   QString labelText();
   void setColorInfo(const QString& message, const QColor& bgColor);
   void setSelected(const bool selected);

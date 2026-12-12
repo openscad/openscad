@@ -24,18 +24,21 @@
  *
  */
 
-#include "geometry/GeometryUtils.h"
-#include "geometry/Geometry.h"
-#include "geometry/linalg.h"
+#include <cstddef>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
+
 #include "core/CurveDiscretizer.h"
 #include "core/ModuleInstantiation.h"
 #include "core/node.h"
+#include "geometry/Geometry.h"
+#include "geometry/GeometryUtils.h"
+#include "geometry/linalg.h"
 
-#include <memory>
-#include <cstddef>
-#include <sstream>
-#include <string>
-#include <vector>
+class PolySet;
 
 class CubeNode : public LeafNode
 {
@@ -68,6 +71,12 @@ public:
 
   CurveDiscretizer discretizer;
   double r = 1;
+  // "orig": rings of latitude; "octa": subdivided octahedron, see createGeometryOcta()
+  std::string style = "orig";
+
+private:
+  std::unique_ptr<PolySet> createGeometryOrig(int num_fragments) const;
+  std::unique_ptr<PolySet> createGeometryOcta(int num_fragments) const;
 };
 
 class CylinderNode : public LeafNode

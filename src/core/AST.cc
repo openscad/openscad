@@ -1,9 +1,11 @@
 #include "core/AST.h"
+
 #include <filesystem>
-#include <ostream>
 #include <memory>
+#include <ostream>
 #include <sstream>
 #include <string>
+
 #include "io/fileutils.h"
 
 const Location Location::NONE(0, 0, 0, 0, std::make_shared<fs::path>(fs::path{}));
@@ -28,8 +30,12 @@ bool Location::isNone() const
 std::string Location::toRelativeString(const std::string& docPath) const
 {
   if (this->isNone()) return "location unknown";
-  return "in file " + fs_uncomplete((*path), docPath).generic_string() + ", " + "line " +
-         std::to_string(this->firstLine());
+  if ((*path).empty()) {
+    return "on line " + std::to_string(this->firstLine());
+  } else {
+    return "in file " + fs_generic_string(fs_uncomplete((*path), docPath)) + ", " + "line " +
+           std::to_string(this->firstLine());
+  }
 }
 
 std::ostream& operator<<(std::ostream& stream, const ASTNode& ast)

@@ -26,36 +26,43 @@
 
 #include "io/export.h"
 
+#include <double-conversion/double-conversion.h>
+
 #include <algorithm>
 #include <cassert>
+#include <cerrno>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iomanip>
 #include <iostream>
+#include <locale>
 #include <map>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
 #ifdef _WIN32
-#include <io.h>
 #include <fcntl.h>
+#include <io.h>
 #endif
 
 #include "geometry/Geometry.h"
 #include "geometry/GeometryUtils.h"
-#include "geometry/linalg.h"
 #include "geometry/PolySet.h"
+#include "geometry/linalg.h"
 #include "glview/Camera.h"
 #include "glview/ColorMap.h"
 #include "glview/RenderSettings.h"
 #include "utils/printutils.h"
+#include "utils/scope_guard.hpp"
 
 #define QUOTE(x__) #x__
 #define QUOTED(x__) QUOTE(x__)
@@ -83,7 +90,6 @@ Containers& containers()
     add_item(*containers, {FileFormat::OBJ, "obj", "obj", "OBJ"});
     add_item(*containers, {FileFormat::OFF, "off", "off", "OFF"});
     add_item(*containers, {FileFormat::WRL, "wrl", "wrl", "VRML"});
-    add_item(*containers, {FileFormat::AMF, "amf", "amf", "AMF"});
     add_item(*containers, {FileFormat::_3MF, "3mf", "3mf", "3MF"});
     add_item(*containers, {FileFormat::DXF, "dxf", "dxf", "DXF"});
     add_item(*containers, {FileFormat::SVG, "svg", "svg", "SVG"});
@@ -168,8 +174,8 @@ bool is3D(FileFormat format)
 {
   return format == FileFormat::ASCII_STL || format == FileFormat::BINARY_STL ||
          format == FileFormat::OBJ || format == FileFormat::OFF || format == FileFormat::WRL ||
-         format == FileFormat::AMF || format == FileFormat::_3MF || format == FileFormat::NEFDBG ||
-         format == FileFormat::NEF3 || format == FileFormat::POV;
+         format == FileFormat::_3MF || format == FileFormat::NEFDBG || format == FileFormat::NEF3 ||
+         format == FileFormat::POV;
 }
 
 bool is2D(FileFormat format)
@@ -183,7 +189,7 @@ ExportInfo createExportInfo(const FileFormat& format, const FileFormatInfo& info
                             const std::string& filepath, const Camera *camera,
                             const CmdLineExportOptions& cmdLineOptions)
 {
-  const auto colorScheme = ColorMap::inst()->findColorScheme(RenderSettings::inst()->colorscheme);
+  const auto colorScheme = ColorMap::instance().findColorScheme(RenderSettings::inst()->colorscheme);
   auto exportInfo = ExportInfo{
     .format = format,
     .info = info,
@@ -205,16 +211,24 @@ ExportInfo createExportInfo(const FileFormat& format, const FileFormatInfo& info
   return exportInfo;
 }
 
-static void exportFile(const std::shared_ptr<const Geometry>& root_geom, std::ostream& output,
-                       const ExportInfo& exportInfo)
+void exportFile(const std::shared_ptr<const Geometry>& root_geom, std::ostream& output,
+                const ExportInfo& exportInfo)
 {
+  // Exported files always use '.' as the decimal point, whatever the global C++ locale is.
+  const std::locale previous_locale = output.imbue(std::locale::classic());
+  // Restore the caller's locale only after a successful flush. This works around libstdc++:
+  // basic_filebuf::imbue() writes out pending output, and if that write fails, it drops the
+  // stream's codecvt facet, so that close() then throws std::bad_cast instead of failing.
+  auto restore_locale = sg::make_scope_guard([&]() noexcept {
+    if (output.flush().good()) output.imbue(previous_locale);
+  });
+
   switch (exportInfo.format) {
   case FileFormat::ASCII_STL:  export_stl(root_geom, output, false); break;
   case FileFormat::BINARY_STL: export_stl(root_geom, output, true); break;
   case FileFormat::OBJ:        export_obj(root_geom, output); break;
   case FileFormat::OFF:        export_off(root_geom, output); break;
   case FileFormat::WRL:        export_wrl(root_geom, output); break;
-  case FileFormat::AMF:        export_amf(root_geom, output); break;
   case FileFormat::_3MF:       export_3mf(root_geom, output, exportInfo); break;
   case FileFormat::DXF:        export_dxf(root_geom, output); break;
   case FileFormat::SVG:        export_svg(root_geom, output, exportInfo); break;
@@ -233,7 +247,30 @@ bool exportFileStdOut(const std::shared_ptr<const Geometry>& root_geom, const Ex
 #ifdef _WIN32
   _setmode(_fileno(stdout), _O_BINARY);
 #endif
-  exportFile(root_geom, std::cout, exportInfo);
+  if (exportInfo.format == FileFormat::_3MF) {
+    // lib3mf needs to seek in its output, which isn't possible when stdout is a pipe
+    // (#6895), so build the file in memory first.
+    std::stringstream buffer;
+    exportFile(root_geom, buffer, exportInfo);
+    buffer.seekp(0, std::ios::end);
+    if (buffer.tellp() <= 0) {
+      // The exporter has already logged the reason
+      LOG(message_group::Error, _("Export failed, nothing was written to standard output."));
+      return false;
+    }
+    errno = 0;
+    std::cout << buffer.rdbuf();
+  } else {
+    errno = 0;
+    exportFile(root_geom, std::cout, exportInfo);
+  }
+  std::cout.flush();
+  if (!std::cout) {
+    const int error = errno;
+    LOG(message_group::Error, _("Error writing to standard output: %1$s"),
+        error != 0 ? std::strerror(error) : "unknown error");
+    return false;
+  }
   return true;
 }
 
@@ -250,24 +287,16 @@ bool exportFileByName(const std::shared_ptr<const Geometry>& root_geom, const st
   if (!fstream.is_open()) {
     LOG(_("Can't open file \"%1$s\" for export"), filename);
     return false;
-  } else {
-    bool onerror = false;
-    fstream.exceptions(std::ios::badbit | std::ios::failbit);
-    try {
-      exportFile(root_geom, fstream, exportInfo);
-    } catch (std::ios::failure&) {
-      onerror = true;
-    }
-    try {  // make sure file closed - resources released
-      fstream.close();
-    } catch (std::ios::failure&) {
-      onerror = true;
-    }
-    if (onerror) {
-      LOG(message_group::Error, _("\"%1$s\" write error. (Disk full?)"), filename);
-    }
-    return !onerror;
   }
+  // The stream doesn't throw: some exporters write through callbacks from C libraries (cairo,
+  // lib3mf), so write errors are detected from the stream state instead.
+  exportFile(root_geom, fstream, exportInfo);
+  fstream.close();
+  if (!fstream) {
+    LOG(message_group::Error, _("\"%1$s\" write error. (Disk full?)"), filename);
+    return false;
+  }
+  return true;
 }
 
 namespace {
@@ -314,6 +343,31 @@ std::string get_current_iso8601_date_time_utc()
   auto time = std::chrono::system_clock::to_time_t(now);
   return STR(
     std::put_time(gmtime(&time), "%Y-%m-%dT%H:%M:%SZ"));  // %F/%T not fully supported everywhere
+}
+
+std::string formatExportVector(const Vector3d& v)
+{
+  constexpr int flags = double_conversion::DoubleToStringConverter::UNIQUE_ZERO;
+  // The mesh exporters only write finite values.
+  constexpr const char *infinitySymbol = nullptr;
+  constexpr const char *nanSymbol = nullptr;
+  constexpr char exponentCharacter = 'e';
+  constexpr int decimalLowExponent = -6;
+  constexpr int decimalHighExponent = 21;
+  constexpr int maxLeadingZeroes = 5;
+  constexpr int maxTrailingZeroes = 0;
+  static const double_conversion::DoubleToStringConverter converter(
+    flags, infinitySymbol, nanSymbol, exponentCharacter, decimalLowExponent, decimalHighExponent,
+    maxLeadingZeroes, maxTrailingZeroes);
+  constexpr int bufferSize = 128;
+  char buffer[bufferSize];
+  double_conversion::StringBuilder builder(buffer, sizeof(buffer));
+  converter.ToShortest(v[0], &builder);
+  builder.AddCharacter(' ');
+  converter.ToShortest(v[1], &builder);
+  builder.AddCharacter(' ');
+  converter.ToShortest(v[2], &builder);
+  return builder.Finalize();
 }
 
 std::unique_ptr<PolySet> createSortedPolySet(const PolySet& ps)

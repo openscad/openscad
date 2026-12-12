@@ -1,14 +1,14 @@
 #pragma once
 
-#include <memory>
 #include <cstddef>
-#include "json/json.hpp"
+#include <memory>
 #include <string>
 #include <utility>
 #include <variant>
 #include <vector>
 
 #include "core/customizer/ParameterSet.h"
+#include "json/json.hpp"
 using json = nlohmann::json;
 
 class SourceFile;
@@ -20,7 +20,8 @@ public:
   enum class ParameterType { Bool, String, Number, Vector, Enum };
 
   virtual ~ParameterObject() = default;
-  static std::unique_ptr<ParameterObject> fromAssignment(const Assignment *assignment);
+  static std::unique_ptr<ParameterObject> fromAssignment(const Assignment *assignment,
+                                                         const std::string& docPath);
 
   [[nodiscard]] ParameterType type() const { return type_; }
   [[nodiscard]] const std::string& name() const { return name_; }

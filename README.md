@@ -55,25 +55,31 @@ frame is where you'll see the 3D rendering of your model.
 
 Let's make a tree! Type the following code into the left frame:
 
-    cylinder(h = 30, r = 8);
+```scad
+cylinder(h = 30, r = 8);
+```
 
 Then render the 3D model by hitting F5. Now you can see a cylinder for
 the trunk in our tree. Now let's add the bushy/leafy part of the tree
 represented by a sphere. To do so, we will union a cylinder and a
 sphere.
 
-    union() {
-      cylinder(h = 30, r = 8);
-      sphere(20);
-    }
+```scad
+union() {
+    cylinder(h = 30, r = 8);
+    sphere(20);
+}
+```
 
 But, it's not quite right! The bushy/leafy are around the base of the
 tree. We need to move the sphere up the z-axis.
 
-    union() {
-      cylinder(h = 30, r = 8);
-      translate([0, 0, 40]) sphere(20);
-    }
+```scad
+union() {
+    cylinder(h = 30, r = 8);
+    translate([0, 0, 40]) sphere(20);
+}
+```
 
 And that's it! You made your first 3D model! There are other primitive
 shapes that you can combine with other set operations (union,
@@ -104,7 +110,7 @@ Follow the instructions for the platform you're compiling on below.
 
 * A C++ compiler supporting C++17
 * [cmake (3.5 ->)](https://cmake.org/)
-* [Qt (5.12 ->)](https://qt.io/)
+* [Qt (5.15 ->)](https://qt.io/)
 * [QScintilla2 (2.9 ->)](https://riverbankcomputing.com/software/qscintilla/)
 * [CGAL (5.4 ->)](https://www.cgal.org/)
  * [GMP (5.x)](https://gmplib.org/)
@@ -124,7 +130,7 @@ Follow the instructions for the platform you're compiling on below.
 * [double-conversion (2.0.1 -> )](https://github.com/google/double-conversion/)
 
 For the test suite, additional requirements are:
-* Python3 (3.8 -> )
+* Python3 (3.9 -> )
 * [Ghostscript (10.x ->)](https://www.ghostscript.com/index.html)
 * [Catch2 (3.0 ->)](https://github.com/catchorg/Catch2)
 
@@ -136,7 +142,7 @@ Install git (https://git-scm.com/) onto your system. Then run a clone:
 
 This will download the latest sources into a directory named `openscad`.
 
-To pull the various submodules (incl. the [MCAD library](https://github.com/openscad/MCAD)), do the following:
+To pull the various submodules, do the following:
 
     cd openscad
     git submodule update --init --recursive
@@ -283,9 +289,47 @@ build-node/openscad.js --help
 > [!NOTE]
 > With a debug build (`-DCMAKE_BUILD_TYPE=Debug`), you can set C++ breakpoints in VSCode + Node ([needs an extension](https://code.visualstudio.com/docs/nodejs/nodejs-debugging#_debugging-webassembly)).
 
+#### node.js module build
+
+The following command creates `build-node/openscad.js`, which is a node module that can be imported into other node programs:
+
+```bash
+./scripts/wasm-base-docker-run.sh emcmake cmake -B build-node -DWASM_BUILD_TYPE=node-module -DCMAKE_BUILD_TYPE=Debug -DEXPERIMENTAL=1
+./scripts/wasm-base-docker-run.sh cmake --build build-node -j2
+```
+
+Example usage:
+
+```js
+import OpenSCAD from "./build-node/openscad.js";
+
+const instance = await OpenSCAD({
+    noInitialRun: true,
+    print: (text) => {
+        console.debug('stdout: ' + text);
+    },
+    printErr: (text) => {
+        console.debug('stderr: ' + text);
+    },
+});
+
+const inFile = "model.scad";
+const outFile = "model.stl";
+
+instance.callMain([
+    inFile,
+    "-o", outFile,
+    "--backend=manifold",
+    "--export-format=binstl",
+]);
+
+// Model is now generated
+```
+
 ### Compilation
 
-First, run `cmake -B build -DEXPERIMENTAL=1` to generate a Makefile in the `build` folder.
+First, run `cmake -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DEXPERIMENTAL=1` to generate a Makefile in the `build` folder.
+Without `CMAKE_BUILD_TYPE`, CMake adds no optimization flags and the build is much slower; use `Debug` instead of `RelWithDebInfo` for a debug build.
 
 Then run `cmake --build build`. Finally, on Linux you might run `cmake --install build` as root.
 

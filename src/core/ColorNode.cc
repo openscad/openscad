@@ -26,21 +26,21 @@
 
 #include "core/ColorNode.h"
 
-#include <utility>
-#include <memory>
+#include <boost/algorithm/string/case_conv.hpp>
+#include <boost/assign/list_of.hpp>
+#include <boost/assign/std/vector.hpp>
 #include <cctype>
 #include <cstddef>
+#include <memory>
 #include <string>
-#include <boost/algorithm/string/case_conv.hpp>
-#include <boost/assign/std/vector.hpp>
-#include <boost/assign/list_of.hpp>
+#include <utility>
 
 #include "core/Builtins.h"
 #include "core/Children.h"
-#include "core/module.h"
+#include "core/ColorUtil.h"
 #include "core/ModuleInstantiation.h"
 #include "core/Parameters.h"
-#include "core/ColorUtil.h"
+#include "core/module.h"
 #include "geometry/linalg.h"
 #include "utils/printutils.h"
 
@@ -68,9 +68,12 @@ static std::shared_ptr<AbstractNode> builtin_color(const ModuleInstantiation *in
     const auto parsed_color = OpenSCAD::parse_color(colorname);
     if (parsed_color) {
       node->color = *parsed_color;
+    } else if (!colorname.empty() && colorname[0] == '#') {
+      LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
+          "Invalid hex color \"%1$s\" (use #rgb, #rgba, #rrggbb or #rrggbbaa)", colorname);
     } else {
       LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
-          "Unable to parse color \"%1$s\"", colorname);
+          "Unknown color name \"%1$s\"", colorname);
       LOG(message_group::HtmlLink,
           "For a list of valid color names, see the <a href=\"open-window://colorlist\"><b>Color "
           "List</b></a> window.");

@@ -2,37 +2,40 @@
 
 #include <QApplication>
 #include <QStringBuilder>
+#include <string>
+#include <tuple>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <QKeyCombination>
 #endif
-#include <QPoint>
-#include <QTabBar>
-#include <QWidget>
-#include <cassert>
-#include <functional>
-#include <exception>
-#include <QFileInfo>
-#include <QFile>
-#include <QDir>
-#include <QByteArray>
-#include <QStringList>
-#include <QSaveFile>
-#include <QShortcut>
-#include <QTextStream>
-#include <QMessageBox>
-#include <QFileDialog>
-#include <QClipboard>
-#include <QDesktopServices>
 #include <Qsci/qscicommand.h>
 #include <Qsci/qscicommandset.h>
 
+#include <QByteArray>
+#include <QClipboard>
+#include <QDesktopServices>
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QMessageBox>
+#include <QPoint>
+#include <QSaveFile>
+#include <QShortcut>
+#include <QStringList>
+#include <QTabBar>
+#include <QTextStream>
+#include <QWidget>
+#include <cassert>
+#include <cstddef>
+#include <exception>
+#include <functional>
+
 #include "gui/Editor.h"
 #include "gui/ImportUtils.h"
-#include "gui/ScintillaEditor.h"
-#include "gui/Preferences.h"
 #include "gui/MainWindow.h"
-
-#include <cstddef>
+#include "gui/Preferences.h"
+#include "gui/ScintillaEditor.h"
+#include "utils/printutils.h"
 
 TabManager::TabManager(MainWindow *o, const QString& filename)
 {
@@ -97,9 +100,21 @@ void TabManager::tabSwitched(int x)
   emit currentEditorChanged(editor);
 }
 
+bool TabManager::canCloseTabs() const
+{
+  // While a preview or render is running, the rendered tab's node tree is still in use (a render
+  // evaluates it in a worker thread), and closing that tab would free it.
+  if (GuiLocker::isLocked()) {
+    LOG(message_group::UI_Warning, _("Can't close a tab during a preview or render."));
+    return false;
+  }
+  return true;
+}
+
 void TabManager::closeTabRequested(int x)
 {
   assert(tabWidget != nullptr);
+  if (!canCloseTabs()) return;
   if (!maybeSave(x)) return;
 
   auto *closingEditor = qobject_cast<EditorInterface *>(tabWidget->widget(x));
@@ -296,6 +311,16 @@ void TabManager::uncommentSelection()
   editor->uncommentSelection();
 }
 
+void TabManager::moveLineUp()
+{
+  editor->moveLineUp();
+}
+
+void TabManager::moveLineDown()
+{
+  editor->moveLineDown();
+}
+
 void TabManager::toggleBookmark()
 {
   editor->toggleBookmark();
@@ -383,6 +408,17 @@ void TabManager::closeTab()
   applyAction(QObject::sender(), [this](int idx, EditorInterface *) { closeTabRequested(idx); });
 }
 
+void TabManager::closeAllButThisTab()
+{
+  if (!canCloseTabs()) return;
+  applyAction(QObject::sender(), [this](int idx, EditorInterface *) {
+    int total = count();
+    for (int i = total - 1; i >= 0; i--) {
+      if (i != idx) closeTabRequested(i);
+    }
+  });
+}
+
 void TabManager::showContextMenuEvent(const QPoint& pos)
 {
   auto menu = editor->createStandardContextMenu();
@@ -430,8 +466,16 @@ void TabManager::showTabHeaderContextMenu(const QPoint& pos)
   closeAction->setText(_("Close Tab"));
   connect(closeAction, &QAction::triggered, this, &TabManager::closeTab);
 
+  auto *closeAllButThisAction = new QAction(tabWidget);
+  closeAllButThisAction->setData(idx);
+  closeAllButThisAction->setText(_("Close All But This Tab"));
+  connect(closeAllButThisAction, &QAction::triggered, this, &TabManager::closeAllButThisTab);
+
   // Don't allow to close the last tab.
-  if (tabWidget->count() <= 1) closeAction->setDisabled(true);
+  if (tabWidget->count() <= 1) {
+    closeAction->setDisabled(true);
+    closeAllButThisAction->setDisabled(true);
+  }
 
   menu.addAction(copyFileNameAction);
   menu.addAction(copyFilePathAction);
@@ -439,6 +483,7 @@ void TabManager::showTabHeaderContextMenu(const QPoint& pos)
   menu.addAction(openFolderAction);
   menu.addSeparator();
   menu.addAction(closeAction);
+  menu.addAction(closeAllButThisAction);
 
   QPoint globalCursorPos = QCursor::pos();
   menu.exec(globalCursorPos);
@@ -500,6 +545,8 @@ void TabManager::openTabFile(const QString& filename)
   auto [fname, fpath] = getEditorTabNameWithModifier(editor);
   setEditorTabName(fname, fpath, editor);
   parent->setWindowTitle(fname);
+  parent->updateDockTitles();
+  editor->clearTemporaryFile();
 
   emit editorContentReloaded(editor);
 }
@@ -560,6 +607,9 @@ bool TabManager::refreshDocument()
       }
       file_opened = true;
     }
+  }
+  if (file_opened) {
+    this->parent->fileChangedOnDisk();
   }
   return file_opened;
 }
@@ -732,6 +782,8 @@ bool TabManager::saveAs(EditorInterface *edt, const QString& filepath)
     auto [fname, fpath] = getEditorTabNameWithModifier(edt);
     setEditorTabName(fname, fpath, edt);
     parent->setWindowTitle(fname);
+    parent->updateDockTitles();
+    edt->clearTemporaryFile();
   }
   return saveOk;
 }
@@ -777,7 +829,7 @@ bool TabManager::saveACopy(EditorInterface *edt)
 
   QSaveFile file(savefile);
   if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
-    saveError(file, _("Failed to open file for writing"), path);
+    saveError(file, _("Failed to open file for writing"), savefile);
     return false;
   }
   QTextStream writer(&file);

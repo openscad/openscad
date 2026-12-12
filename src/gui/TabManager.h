@@ -1,10 +1,12 @@
 #pragma once
 
+#include <QObject>
+#include <QSet>
 #include <cstddef>
 #include <functional>
 #include <string>
-#include <QObject>
-#include <QSet>
+#include <tuple>
+
 #include "gui/Editor.h"
 
 class MainWindow;  // for circular dependency
@@ -64,6 +66,7 @@ private:
   QTabWidget *tabWidget;
 
   bool maybeSave(int);
+  [[nodiscard]] bool canCloseTabs() const;
   bool save(EditorInterface *edt, const QString& path);
   void saveError(const QIODevice& file, const std::string& msg, const QString& filepath);
   void applyAction(QObject *object, const std::function<void(int, EditorInterface *)>& func);
@@ -81,6 +84,7 @@ private slots:
   void copyFilePath();
   void openFolder();
   void closeTab();
+  void closeAllButThisTab();
 
   void showContextMenuEvent(const QPoint&);
   void showTabHeaderContextMenu(const QPoint&);
@@ -114,4 +118,6 @@ public slots:
   void nextBookmark();
   void prevBookmark();
   void jumpToNextError();
+  void moveLineUp();
+  void moveLineDown();
 };

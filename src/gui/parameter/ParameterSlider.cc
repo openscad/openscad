@@ -1,9 +1,13 @@
 #include "gui/parameter/ParameterSlider.h"
+
 #include <QWidget>
-#include <cmath>
 #include <cassert>
+#include <cmath>
 #include <limits>
+
+#include "core/customizer/ParameterObject.h"
 #include "gui/IgnoreWheelWhenNotFocused.h"
+#include "gui/parameter/ParameterVirtualWidget.h"
 
 ParameterSlider::ParameterSlider(QWidget *parent, NumberParameter *parameter,
                                  DescriptionStyle descriptionStyle)
@@ -133,6 +137,12 @@ void ParameterSlider::setValue()
 #endif
   int position = sliderPosition(parameter->value);
   lastApplied = lastSent = parameter->value;
+  // QSlider doesn't emit valueChanged() when the position doesn't change, so
+  // onSliderChanged() wouldn't update the spin box. Its initial value of 0 would
+  // then stay visible for a value at the minimum of a negative range.
+  doubleSpinBox->blockSignals(true);
+  doubleSpinBox->setValue(parameterValue(position));
+  doubleSpinBox->blockSignals(false);
   slider->setValue(position);
 }
 

@@ -65,7 +65,7 @@
        <item row="0" column="1">
         <widget class="QGroupBox" name="groupUnit">
          <property name="toolTip">
-          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Set the PDF page (paper) size.  &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+          <string>Set the unit of the exported file.</string>
          </property>
          <property name="title">
           <string>Unit</string>
@@ -82,7 +82,7 @@
                <bool>true</bool>
               </property>
               <property name="_settings_value" stdset="0">
-               <string>micron</string>
+               <string notr="true">micron</string>
               </property>
               <attribute name="buttonGroup">
                <string notr="true">buttonGroupUnit</string>
@@ -95,7 +95,7 @@
                <string>Millimeter (default)</string>
               </property>
               <property name="_settings_value" stdset="0">
-               <string>millimeter</string>
+               <string notr="true">millimeter</string>
               </property>
               <attribute name="buttonGroup">
                <string notr="true">buttonGroupUnit</string>
@@ -108,7 +108,7 @@
                <string>Centimeter</string>
               </property>
               <property name="_settings_value" stdset="0">
-               <string>centimeter</string>
+               <string notr="true">centimeter</string>
               </property>
               <attribute name="buttonGroup">
                <string notr="true">buttonGroupUnit</string>
@@ -121,7 +121,7 @@
                <string>Meter</string>
               </property>
               <property name="_settings_value" stdset="0">
-               <string>meter</string>
+               <string notr="true">meter</string>
               </property>
               <attribute name="buttonGroup">
                <string notr="true">buttonGroupUnit</string>
@@ -134,7 +134,7 @@
                <string>Inch</string>
               </property>
               <property name="_settings_value" stdset="0">
-               <string>inch</string>
+               <string notr="true">inch</string>
               </property>
               <attribute name="buttonGroup">
                <string notr="true">buttonGroupUnit</string>
@@ -147,7 +147,7 @@
                <string>Foot</string>
               </property>
               <property name="_settings_value" stdset="0">
-               <string>foot</string>
+               <string notr="true">foot</string>
               </property>
               <attribute name="buttonGroup">
                <string notr="true">buttonGroupUnit</string>
@@ -176,7 +176,7 @@
                <string>Use colors from model and color scheme</string>
               </property>
               <property name="_settings_value" stdset="0">
-               <string>model</string>
+               <string notr="true">model</string>
               </property>
               <attribute name="buttonGroup">
                <string notr="true">buttonGroupColors</string>
@@ -192,7 +192,7 @@
                <bool>true</bool>
               </property>
               <property name="_settings_value" stdset="0">
-               <string>none</string>
+               <string notr="true">none</string>
               </property>
               <attribute name="buttonGroup">
                <string notr="true">buttonGroupColors</string>
@@ -205,7 +205,7 @@
                <string>Use selected color for all objects</string>
               </property>
               <property name="_settings_value" stdset="0">
-               <string>selected-only</string>
+               <string notr="true">selected-only</string>
               </property>
               <attribute name="buttonGroup">
                <string notr="true">buttonGroupColors</string>
@@ -328,6 +328,9 @@
               <property name="enabled">
                <bool>true</bool>
               </property>
+              <property name="toolTip">
+               <string>A title for the document</string>
+              </property>
               <property name="placeholderText">
                <string>Title, leave empty to use the file name</string>
               </property>
@@ -340,6 +343,9 @@
              <widget class="QLineEdit" name="lineEditMetaDataDescription">
               <property name="enabled">
                <bool>true</bool>
+              </property>
+              <property name="toolTip">
+               <string>A description of the document</string>
               </property>
               <property name="placeholderText">
                <string>Description</string>
@@ -354,6 +360,9 @@
               <property name="enabled">
                <bool>true</bool>
               </property>
+              <property name="toolTip">
+               <string>A name for a designer of this document</string>
+              </property>
               <property name="placeholderText">
                <string>Designer</string>
               </property>
@@ -366,6 +375,9 @@
              <widget class="QLineEdit" name="lineEditMetaDataLicenseTerms">
               <property name="enabled">
                <bool>true</bool>
+              </property>
+              <property name="toolTip">
+               <string>License information associated with this document</string>
               </property>
               <property name="placeholderText">
                <string>License terms</string>
@@ -393,6 +405,9 @@
               <property name="enabled">
                <bool>true</bool>
               </property>
+              <property name="toolTip">
+               <string>A copyright associated with this document</string>
+              </property>
               <property name="text">
                <string/>
               </property>
@@ -415,6 +430,9 @@
              <widget class="QLineEdit" name="lineEditMetaDataRating">
               <property name="enabled">
                <bool>true</bool>
+              </property>
+              <property name="toolTip">
+               <string>An industry rating associated with this document</string>
               </property>
               <property name="inputMask">
                <string/>

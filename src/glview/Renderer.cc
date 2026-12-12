@@ -1,10 +1,13 @@
 #include "glview/Renderer.h"
 #include "geometry/linalg.h"
+#include "glview/ShaderUtils.h"
+#include "core/Selection.h"
 #include "glview/ColorMap.h"
 #include "utils/printutils.h"
 #include "platform/PlatformUtils.h"
 #include "glview/system-gl.h"
 
+#include <cstdio>
 #include <sstream>
 #include <Eigen/LU>
 #include <fstream>
@@ -116,7 +119,7 @@ Renderer::Renderer()
   colormap_[ColorMode::HIGHLIGHT_EDGES] = {255, 171, 86, 128};
   colormap_[ColorMode::BACKGROUND_EDGES] = {150, 150, 150, 128};
 
-  Renderer::setColorScheme(ColorMap::inst()->defaultColorScheme());
+  Renderer::setColorScheme(ColorMap::instance().defaultColorScheme());
 
   PRINTD("Renderer() end");
 }

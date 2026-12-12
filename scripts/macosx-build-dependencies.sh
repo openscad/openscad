@@ -38,13 +38,13 @@ OPTION_X86_64=false
 
 PACKAGES=(
     # https://github.com/google/double-conversion/releases
-    "double_conversion 3.3.1"
+    "double_conversion 3.4.0"
 
     # https://www.boost.org/releases/latest/
-    "boost 1.88.0"
+    "boost 1.92.0 1"
 
     # https://gitlab.com/libeigen/eigen/-/releases
-    "eigen 3.4.0"
+    "eigen 5.0.1"
 
     # https://gmplib.org/#STATUS
     "gmp 6.3.0"
@@ -53,65 +53,68 @@ PACKAGES=(
     "mpfr 4.2.2"
 
     # https://savannah.gnu.org/news/?group=gettext
-    "gettext 0.22.5"
+    "gettext 1.0"
 
     # https://freetype.org/index.html#news
-    "freetype 2.13.3"
+    "freetype 2.15.0"
 
     # https://github.com/silnrsi/graphite/releases
-    "libgraphite2 1.3.14"
+    "libgraphite2 1.3.15"
 
     # https://github.com/harfbuzz/harfbuzz/releases
-    "harfbuzz 11.4.1 1"
+    "harfbuzz 15.0.0"
+
+    # https://github.com/openssl/openssl/releases
+    "openssl 3.6.5"
 
     # https://github.com/nih-at/libzip/releases
-    "libzip 1.11.4"
+    "libzip 1.12.1"
 
     # https://www.freedesktop.org/wiki/Software/fontconfig/
-    "fontconfig 2.16.0"
+    "fontconfig 2.18.3"
 
     # https://github.com/libusb/hidapi/releases
     "hidapi 0.15.0"
 
     # https://github.com/3MFConsortium/lib3mf/releases
-    "lib3mf 2.4.1 1"
+    "lib3mf 2.5.0"
 
     # https://github.com/PCRE2Project/pcre2/releases
-    "pcre2 10.45"
+    "pcre2 10.49"
 
     # https://gitlab.gnome.org/GNOME/glib/-/releases
-    "glib2 2.85.0"
+    "glib2 2.90.1"
 
     # https://gitlab.freedesktop.org/pixman/pixman/-/tags
-    "pixman 0.46.0"
+    "pixman 0.46.4 1"
 
     # https://www.cairographics.org/news/ 
-    "cairo 1.18.0"
+    "cairo 1.18.6"
 
     # https://github.com/CGAL/cgal/releases
-    "cgal 6.1"
+    "cgal 6.2.1"
 
-    # https://download.qt.io/official_releases/qt/6.8/
-    "qt6 6.8.3"
+    # https://download.qt.io/archive/qt/6.8/
+    "qt6 6.8.5"
 
     # https://opencsg.org/news.html
-    "opencsg 1.8.1"
+    "opencsg 1.8.2"
 
     # https://riverbankcomputing.com/software/qscintilla/download
-    "qscintilla 2.14.1"
+    "qscintilla 2.14.1 2"
 
     # https://github.com/uxlfoundation/oneTBB/releases
-    "onetbb 2022.3.0"
+    "onetbb 2023.2.0"
 
-    # https://github.com/AngusJohnson/Clipper2/releases
-    "clipper2 1.5.3"
+    # https://github.com/PolyClipping/Clipper2/releases
+    "clipper2 2.0.1"
 
     # https://github.com/elalish/manifold/releases
-    "manifold 3.3.2"
+    "manifold 3.5.4 1"
 )
 DEPLOY_PACKAGES=(
     # https://github.com/sparkle-project/Sparkle/releases
-    "sparkle 2.7.0"
+    "sparkle 2.10.1"
 )
 
 printUsage()
@@ -243,13 +246,15 @@ build_qt6()
   cd $BASEDIR/src
   v=(${version//./ }) # Split into array
   rm -rf qt-everywhere-src-$version
-  if [ ! -f qt-everywhere-src-$version.tar.xz ]; then
-    curl -LO --insecure https://download.qt.io/official_releases/qt/${v[0]}.${v[1]}/$version/single/qt-everywhere-src-$version.tar.xz
+  if [ ! -f qt-everywhere-opensource-src-$version.tar.xz ]; then
+    curl -LO --insecure https://download.qt.io/archive/qt/${v[0]}.${v[1]}/$version/single/qt-everywhere-opensource-src-$version.tar.xz
   fi
-  tar xjf qt-everywhere-src-$version.tar.xz
+  tar xjf qt-everywhere-opensource-src-$version.tar.xz
   cd qt-everywhere-src-$version
 
-  patch -p1 < $OPENSCADDIR/patches/qt6/qt-6.8.3-AGL-macos.patch
+  patch -p1 < $OPENSCADDIR/patches/qt6/qyieldcpu.patch
+  patch -p1 < $OPENSCADDIR/patches/qt6/dup3.patch
+  patch -p1 < $OPENSCADDIR/patches/qt6/coreaudio-preserve-device-sample-rate.patch
 
   mkdir build
   cd build
@@ -261,6 +266,8 @@ build_qt6()
     -no-feature-qtdiag \
     -- -DCMAKE_OSX_ARCHITECTURES="$ARCHS_COMBINED_REV"
   ninja
+  # Clean up any previous Qt installation before installing
+  rm -rf "$DEPLOYDIR"/lib/Qt*.framework "$DEPLOYDIR"/include/Qt* "$DEPLOYDIR"/lib/cmake/Qt6*
   ninja install
 }
 
@@ -274,7 +281,9 @@ build_qscintilla()
       curl -LO https://www.riverbankcomputing.com/static/Downloads/QScintilla/$version/"${QSCINTILLA_FILENAME}"
   fi
   tar xzf "${QSCINTILLA_FILENAME}"
-  cd QScintilla_src-$version/src
+  cd QScintilla_src-$version
+  patch -p1 < $OPENSCADDIR/patches/qscintilla-$version-a11y-textrange-crash.patch
+  cd src
   qmake qscintilla.pro QMAKE_APPLE_DEVICE_ARCHS="${ARCHS[*]}"
   make -j"$NUMCPU" install
 }
@@ -375,6 +384,7 @@ build_boost()
   done
 
   ./bootstrap.sh --prefix=$DEPLOYDIR --with-libraries=thread,program_options,chrono,system,regex,date_time,atomic
+  ./b2 headers
   ./b2 -j"$NUMCPU" -d+2 $BOOST_TOOLSET link=shared cflags="-mmacosx-version-min=$MAC_OSX_VERSION_MIN ${ARCH_FLAGS[*]}" linkflags="-mmacosx-version-min=$MAC_OSX_VERSION_MIN ${ARCH_FLAGS[*]} -headerpad_max_install_names" install
 }
 
@@ -410,7 +420,7 @@ build_onetbb()
   cd oneTBB-$version
   mkdir build
   cd build  
-  cmake .. -DCMAKE_INSTALL_PREFIX=$DEPLOYDIR -DCMAKE_BUILD_TYPE=Release -DTBB_TEST=OFF -DTBB_DISABLE_HWLOC_AUTOMATIC_SEARCH=ON -DCMAKE_OSX_DEPLOYMENT_TARGET="$MAC_OSX_VERSION_MIN" -DCMAKE_OSX_ARCHITECTURES="$ARCHS_COMBINED"
+  cmake .. -DCMAKE_INSTALL_PREFIX=$DEPLOYDIR -DCMAKE_BUILD_TYPE=Release -DTBB_TEST=OFF -DTCM_BUILD=OFF -DTBB_DISABLE_HWLOC_AUTOMATIC_SEARCH=ON -DCMAKE_OSX_DEPLOYMENT_TARGET="$MAC_OSX_VERSION_MIN" -DCMAKE_OSX_ARCHITECTURES="$ARCHS_COMBINED"
   make -j"$NUMCPU" install
 }
 
@@ -536,6 +546,65 @@ build_freetype()
   install_name_tool -id @rpath/libfreetype.dylib $DEPLOYDIR/lib/libfreetype.dylib
 }
 
+build_openssl()
+{
+  version=$1
+  OPENSSL_DIR="openssl-$version"
+  OPENSSL_FILENAME="${OPENSSL_DIR}.tar.gz"
+
+  cd "$BASEDIR/src"
+  rm -rf "$OPENSSL_DIR"
+  if [ ! -f "$OPENSSL_FILENAME" ]; then
+    curl -LO "https://github.com/openssl/openssl/releases/download/openssl-$version/$OPENSSL_FILENAME"
+  fi
+  tar xzf "$OPENSSL_FILENAME"
+
+  for i in ${!ARCHS[@]}; do
+    arch=${ARCHS[$i]}
+    arch_build_dir="${OPENSSL_DIR}-${arch}"
+    rm -rf "$arch_build_dir"
+    cp -R "$OPENSSL_DIR" "$arch_build_dir"
+    cd "$arch_build_dir"
+
+    case "$arch" in
+      arm64) openssl_target="darwin64-arm64-cc" ;;
+      x86_64) openssl_target="darwin64-x86_64-cc" ;;
+      *) echo "Unsupported OpenSSL architecture: $arch" >&2; exit 1 ;;
+    esac
+
+    CFLAGS="-arch $arch -mmacosx-version-min=$MAC_OSX_VERSION_MIN" \
+    CXXFLAGS="-arch $arch -mmacosx-version-min=$MAC_OSX_VERSION_MIN" \
+    LDFLAGS="-arch $arch -mmacosx-version-min=$MAC_OSX_VERSION_MIN" \
+    ./Configure "$openssl_target" shared no-tests no-module \
+      --prefix="$DEPLOYDIR" \
+      --openssldir="$DEPLOYDIR/ssl"
+    make -j"$NUMCPU"
+    make install_sw DESTDIR="$PWD/install"
+    cd ..
+  done
+
+  cp -R "${OPENSSL_DIR}-${ARCHS[0]}/install/$DEPLOYDIR/"* "$DEPLOYDIR"
+
+  if (( ${#ARCHS[@]} > 1 )); then
+    SSL_DYLIBS=()
+    CRYPTO_DYLIBS=()
+    for arch in ${ARCHS[*]}; do
+      SSL_DYLIBS+=("${OPENSSL_DIR}-${arch}/install/$DEPLOYDIR/lib/libssl.3.dylib")
+      CRYPTO_DYLIBS+=("${OPENSSL_DIR}-${arch}/install/$DEPLOYDIR/lib/libcrypto.3.dylib")
+    done
+    lipo -create "${SSL_DYLIBS[@]}" -output "$DEPLOYDIR/lib/libssl.3.dylib"
+    lipo -create "${CRYPTO_DYLIBS[@]}" -output "$DEPLOYDIR/lib/libcrypto.3.dylib"
+  fi
+
+  rm -f "$DEPLOYDIR/lib/libssl.a" "$DEPLOYDIR/lib/libcrypto.a"
+
+  ln -sf libssl.3.dylib "$DEPLOYDIR/lib/libssl.dylib"
+  ln -sf libcrypto.3.dylib "$DEPLOYDIR/lib/libcrypto.dylib"
+  install_name_tool -id @rpath/libssl.3.dylib "$DEPLOYDIR/lib/libssl.3.dylib"
+  install_name_tool -id @rpath/libcrypto.3.dylib "$DEPLOYDIR/lib/libcrypto.3.dylib"
+  install_name_tool -change "$DEPLOYDIR/lib/libcrypto.3.dylib" @rpath/libcrypto.3.dylib "$DEPLOYDIR/lib/libssl.3.dylib"
+}
+
 build_libzip()
 {
   version="$1"
@@ -559,23 +628,19 @@ build_fontconfig()
   version=$1
   cd "$BASEDIR"/src
   rm -rf "fontconfig-$version"
-  if [ ! -f "fontconfig-$version.tar.xz" ]; then
-    curl -LO "https://www.freedesktop.org/software/fontconfig/release/fontconfig-$version.tar.xz"
+  if [ ! -f "fontconfig-$version.tar.gz" ]; then
+    curl -LO "https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/$version/fontconfig-$version.tar.gz"
   fi
-  tar xzf "fontconfig-$version.tar.xz"
+  tar xzf "fontconfig-$version.tar.gz"
   cd "fontconfig-$version"
 #  patch -p1 < $OPENSCADDIR/patches/fontconfig-arm64.patch
 
   # Build each arch separately
-  for i in ${!ARCHS[@]}; do
-    arch=${ARCHS[$i]}
-    mkdir build-$arch
-    cd build-$arch
-    # FIXME: The "ac_cv_func_mkostemp=no" is a workaround for fontconfig's autotools config not respecting any passed
-    # -no_weak_imports linker flag. This may be improved in future versions of fontconfig
-    ../configure --prefix=$DEPLOYDIR CFLAGS="-arch $arch -mmacos-version-min=$MAC_OSX_VERSION_MIN" LDFLAGS="-arch $arch -mmacos-version-min=$MAC_OSX_VERSION_MIN -Wl,-rpath,$DEPLOYDIR/lib" --enable-libxml2  --host=${GNU_ARCHS[$i]}-apple-darwin17.0.0 ac_cv_func_mkostemp=no
-    make -j"$NUMCPU" install DESTDIR=$PWD/install/
-    cd ..
+  for arch in ${ARCHS[*]}; do
+    sed -e "s,@MAC_OSX_VERSION_MIN@,$MAC_OSX_VERSION_MIN,g" -e "s,@DEPLOYDIR@,$DEPLOYDIR,g" $OPENSCADDIR/scripts/macos-$arch.txt.in > macos-$arch.txt
+    meson setup --prefix $DEPLOYDIR --cross-file macos-$arch.txt -Dtests=disabled -Dnls=disabled build-$arch
+    meson compile -C build-$arch
+    DESTDIR=install/ meson install -C build-$arch
   done
 
   # Install the first arch
@@ -662,7 +727,7 @@ build_glib2()
   # Build each arch separately
   for arch in ${ARCHS[*]}; do
     sed -e "s,@MAC_OSX_VERSION_MIN@,$MAC_OSX_VERSION_MIN,g" -e "s,@DEPLOYDIR@,$DEPLOYDIR,g" $OPENSCADDIR/scripts/macos-$arch.txt.in > macos-$arch.txt
-    meson setup --prefix $DEPLOYDIR --cross-file macos-$arch.txt -Ddocumentation=false -Dman-pages=disabled -Ddtrace=disabled -Dtests=false build-$arch
+    meson setup --prefix $DEPLOYDIR --cross-file macos-$arch.txt -Ddocumentation=false -Dman-pages=disabled -Ddtrace=disabled -Dtests=false -Dintrospection=disabled -Dsysprof=disabled build-$arch
     meson compile -C build-$arch
     DESTDIR=install/ meson install -C build-$arch
   done
@@ -711,7 +776,7 @@ build_harfbuzz()
   # Build each arch separately
   for arch in ${ARCHS[*]}; do
     sed -e "s,@MAC_OSX_VERSION_MIN@,$MAC_OSX_VERSION_MIN,g" -e "s,@DEPLOYDIR@,$DEPLOYDIR,g" $OPENSCADDIR/scripts/macos-$arch.txt.in > macos-$arch.txt
-    meson setup --prefix $PWD/../../install --cross-file macos-$arch.txt build-$arch -Dfreetype=enabled -Dgraphite2=enabled -Dgobject=disabled -Dcairo=disabled -Dicu=disabled -Dcoretext=auto -Dglib=disabled -Dtests=disabled -Ddocs=disabled
+    meson setup --prefix $DEPLOYDIR --cross-file macos-$arch.txt build-$arch -Dfreetype=enabled -Dgraphite2=enabled -Dgobject=disabled -Dcairo=disabled -Dicu=disabled -Dcoretext=auto -Dglib=disabled -Dchafa=disabled -Dpng=disabled -Draster=disabled -Dvector=disabled -Dgpu=disabled -Dutilities=disabled -Dtests=disabled -Ddocs=disabled
     meson compile -C build-$arch
     DESTDIR=install/ meson install -C build-$arch
   done
@@ -772,13 +837,14 @@ build_lib3mf()
 {
   version=$1
   cd $BASEDIR/src
- rm -rf lib3mf-$version
- if [ ! -f $version.tar.gz ]; then
-   curl -L https://github.com/3MFConsortium/lib3mf/archive/v$version.tar.gz -o lib3mf-$version.tar.gz
- fi
- tar xzf lib3mf-$version.tar.gz
+  rm -rf lib3mf-$version
+  if [ ! -f lib3mf-$version.tar.gz ]; then
+    curl -L https://github.com/3MFConsortium/lib3mf/archive/v$version.tar.gz -o lib3mf-$version.tar.gz
+  fi
+  tar xzf lib3mf-$version.tar.gz
   cd lib3mf-$version
-  patch -p1 < $OPENSCADDIR/patches/lib3mf-macos.patch
+  mkdir -p submodules/fast_float/include
+  ln -s ../../../Libraries/fast_float/Include submodules/fast_float/include/fast_float
   cmake -DLIB3MF_TESTS=false -DCMAKE_PREFIX_PATH=$DEPLOYDIR -DCMAKE_INSTALL_PREFIX=$DEPLOYDIR -DUSE_INCLUDED_ZLIB=OFF -DUSE_INCLUDED_LIBZIP=OFF -DCMAKE_OSX_DEPLOYMENT_TARGET="$MAC_OSX_VERSION_MIN" -DCMAKE_OSX_ARCHITECTURES="$ARCHS_COMBINED" .
   make -j"$NUMCPU" VERBOSE=1
   make -j"$NUMCPU" install
@@ -801,7 +867,7 @@ build_pixman()
   # Build each arch separately
   for arch in ${ARCHS[*]}; do
     sed -e "s,@MAC_OSX_VERSION_MIN@,$MAC_OSX_VERSION_MIN,g" -e "s,@DEPLOYDIR@,$DEPLOYDIR,g" $OPENSCADDIR/scripts/macos-$arch.txt.in > macos-$arch.txt
-    meson setup --prefix $PWD/../../install --cross-file macos-$arch.txt build-$arch -Dlibpng=disabled -Dgtk=disabled -Dtests=disabled -Dneon=disabled -Ddemos=disabled
+    meson setup --prefix $DEPLOYDIR --cross-file macos-$arch.txt build-$arch -Dlibpng=disabled -Dgtk=disabled -Dtests=disabled -Dneon=disabled -Ddemos=disabled
     meson compile -C build-$arch
     DESTDIR=install/ meson install -C build-$arch
   done
@@ -835,17 +901,10 @@ build_cairo()
   tar xzf "${CAIRO_FILENAME}"
   cd "$CAIRO_DIR"
 
-  # FIXME: Cairo cannot disable lzo2, so we patch it
-  patch -p1 < $OPENSCADDIR/patches/cairo-lzo2-macos.patch
-  
-  # Fix for cairo-1.18 build issue against freetype-2.13
-  # https://lore.kernel.org/buildroot/20231116145113.1828682-1-thomas.devoogdt@barco.com/T/
-  patch -p1 < $OPENSCADDIR/patches/cairo-ft-private.h-fix-missing-FT_Color-error.patch
-  
   # Build each arch separately
   for arch in ${ARCHS[*]}; do
     sed -e "s,@MAC_OSX_VERSION_MIN@,$MAC_OSX_VERSION_MIN,g" -e "s,@DEPLOYDIR@,$DEPLOYDIR,g" $OPENSCADDIR/scripts/macos-$arch.txt.in > macos-$arch.txt
-    meson setup --prefix $DEPLOYDIR --cross-file macos-$arch.txt -Dfreetype=enabled -Dfontconfig=enabled -Dxlib=disabled -Dxcb=disabled -Dpng=disabled -Dglib=disabled -Dtests=disabled -Dquartz=disabled build-$arch
+    meson setup --prefix $DEPLOYDIR --cross-file macos-$arch.txt -Dfreetype=enabled -Dfontconfig=enabled -Dxlib=disabled -Dxcb=disabled -Dpng=disabled -Dglib=disabled -Dlzo=disabled -Dspectre=disabled -Dsymbol-lookup=disabled -Dtests=disabled -Dquartz=disabled build-$arch
     meson compile -C build-$arch
     DESTDIR=install/ meson install -C build-$arch
   done
@@ -871,7 +930,7 @@ build_clipper2()
   cd $BASEDIR/src
   rm -rf "Clipper2-Clipper2_$version"
   if [ ! -f "Clipper2_$version.tar.gz" ]; then
-    curl -LO https://github.com/AngusJohnson/Clipper2/archive/refs/tags/Clipper2_$version.tar.gz
+    curl -LO https://github.com/PolyClipping/Clipper2/archive/refs/tags/Clipper2_$version.tar.gz
   fi
   tar xzf "Clipper2_$version.tar.gz"
   cd "Clipper2-Clipper2_$version"

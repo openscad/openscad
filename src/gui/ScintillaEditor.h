@@ -1,26 +1,25 @@
 #pragma once
 
-#include <QStringList>
-#include <filesystem>
-#include <map>
-#include <functional>
-#include <memory>
-#include <string>
-#include <vector>
-
-#include <boost/property_tree/ptree.hpp>
-#include <boost/property_tree/json_parser.hpp>
+#include <Qsci/qsciscintilla.h>
 
 #include <QMap>
 #include <QObject>
 #include <QString>
-#include <QWidget>
+#include <QStringList>
 #include <QVBoxLayout>
-#include <Qsci/qsciscintilla.h>
+#include <QWidget>
+#include <boost/property_tree/json_parser.hpp>
+#include <boost/property_tree/ptree.hpp>
+#include <filesystem>
+#include <functional>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
 
 #include "gui/Editor.h"
-#include "gui/ScadApi.h"
 #include "gui/EditorColorMap.h"
+#include "gui/ScadApi.h"
 
 // don't need the full definition, because it confuses Qt
 class ScadLexer;
@@ -61,6 +60,14 @@ public:
 
   void setFocus() override;
   void setupAutoComplete(const bool forceOff = false);
+
+  void correctUserVarNamesForCompletionFromSourceFile(const SourceFile *sourceFile,
+                                                      bool flagAutoCompleteIncludeVariables,
+                                                      bool flagAutoCompleteIncludeModules,
+                                                      bool flagAutoCompleteIncludeFunctions);
+  void correctUserVarNamesForCompletionFromInputText(bool flagAutoCompleteIncludeVariables,
+                                                     bool flagAutoCompleteIncludeModules,
+                                                     bool flagAutoCompleteIncludeFunctions);
 
 private:
   void getRange(int *lineFrom, int *lineTo);
@@ -125,6 +132,8 @@ public slots:
   void applySettings();
   void onAutocompleteChanged(bool state);
   void onCharacterThresholdChanged(int val);
+  void moveLineUp() override;
+  void moveLineDown() override;
 
 private slots:
   void onTextChanged();
@@ -141,9 +150,12 @@ private:
   static const int findIndicatorNumber = 9;
   static const int hyperlinkIndicatorNumber = 10;
   static const int hyperlinkIndicatorOffset = 100;
+
+  // Note:  Marker numbers 25-31 are reserved for line-folding markers.
   static const int errMarkerNumber = 2;
   static const int bmMarkerNumber = 3;
-  static const int selectionMarkerLevelNumber = 20;  // 20 - 25, there is at max 5 level of depth
+  static const int selectionMarkerLevelNumber = 4;  // 4-9, there is at max 5 level of depth
+
   static const int selectionIndicatorIsActiveNumber =
     11;  // Represents the active selected area text 11 - 12
   static const int selectionIndicatorIsImpactedNumber =

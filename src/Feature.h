@@ -1,7 +1,7 @@
 #pragma once
 
-#include <string>
 #include <map>
+#include <string>
 #include <vector>
 
 #include "utils/exceptions.h"
@@ -16,12 +16,9 @@ public:
   static const Feature ExperimentalInputDriverDBus;
   static const Feature ExperimentalLazyUnion;
   static const Feature ExperimentalVxORenderersIndexing;
-  static const Feature ExperimentalTextMetricsFunctions;
-  static const Feature ExperimentalImportFunction;
-  static const Feature ExperimentalObjectFunction;
-  static const Feature ExperimentalPredictibleOutput;
   static const Feature ExperimentalVectorSwizzle;
   static const Feature ExperimentalDiscretizationByError;
+  static const Feature ExperimentalAiFeatures;
 #ifdef ENABLE_PYTHON
   static const Feature ExperimentalPythonEngine;
 #endif

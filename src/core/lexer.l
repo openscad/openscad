@@ -32,16 +32,24 @@
 
 #include "handle_dep.h"
 #include "core/str_utf8_wrapper.h"
+#include "core/UnicodeIdentifier.h"
 #include "utils/printutils.h"
 #include "core/parsersettings.h"
 #include "core/Assignment.h"
 #include "parser.hxx"
 #include "core/SourceFile.h"
+#include "io/fileutils.h"
+#include "platform/PlatformUtils.h"
 #include <assert.h>
+#include <boost/cast.hpp>
 #include <boost/lexical_cast.hpp>
 #include <filesystem>
 namespace fs = std::filesystem;
 
+#ifdef _MSC_VER
+#include <io.h>
+#define isatty _isatty
+#endif
 std::string stringcontents;
 int lexerget_lineno(void);
 extern const char *parser_input_buffer;
@@ -85,13 +93,26 @@ extern YYLTYPE parserlloc;
             (loc).last_line++; \
             (loc).last_column = 1; \
         } \
-    } 
+    }
 
 #define YY_USER_ACTION parserlloc.last_column += yyleng;
 
 extern void parsererror(char const *s);
+
+// Whether d converts back to exactly ull. numeric_cast throws when d is out of range,
+// where a plain conversion would be undefined behavior.
+static bool converts_back_to(double d, unsigned long long ull)
+{
+  try {
+    return boost::numeric_cast<unsigned long long>(d) == ull;
+  } catch (const boost::bad_numeric_cast&) {
+    return false;
+  }
+}
 void to_utf8(const char *, char *);
 void includefile(const Location& loc);
+static void check_mcad_missing(const fs::path& localpath);
+static int unicode_identifier(const char *text, size_t length);
 std::shared_ptr<fs::path> sourcefile();
 std::shared_ptr<fs::path> parser_sourcefile;
 std::vector<std::shared_ptr<fs::path>> filename_stack;
@@ -123,8 +144,27 @@ U3      [\xe0-\xef]
 U4      [\xf0-\xf4]
 UNICODE {U2}{U}|{U3}{U}{U}|{U4}{U}{U}{U}
 
+/*
+ Non-ASCII UTF-8 characters that may appear in an identifier. This is {UNICODE}
+ minus the two sequences treated as whitespace below, U+00A0 (C2 A0) and U+FEFF
+ (EF BB BF); those have to keep terminating an identifier instead of being
+ swallowed by it.
+
+ Note that this is only a coarse approximation of the identifier character set:
+ it matches any non-ASCII code point, and even accepts overlong forms,
+ surrogates and values above U+10FFFF. Deciding which code points are actually
+ permitted is left to unicode_identifier() below, because encoding the ~700
+ UAX #31 code point ranges as UTF-8 byte patterns here would grow the scanner
+ tables by more than an order of magnitude.
+*/
+U2ID    \xc2[\x80-\x9f\xa1-\xbf]|[\xc3-\xdf]{U}
+U3ID    [\xe0-\xee]{U}{U}|\xef[\x80-\xba\xbc-\xbf]{U}|\xef\xbb[\x80-\xbe]
+UNICODEID {U2ID}|{U3ID}|{U4}{U}{U}{U}
+
 IDSTART [a-zA-Z_$]
 IDREST  [a-zA-Z0-9_]
+UIDSTART ({IDSTART}|{UNICODEID})
+UIDREST  ({IDREST}|{UNICODEID})
 
 %%
 
@@ -146,7 +186,7 @@ include[ \t\r\n]*"<"    { BEGIN(cond_include); filepath = filename = ""; LOCATIO
 }
 
 
-use[ \t\r\n]*"<"        { BEGIN(cond_use); LOCATION_COUNT_LINES(parserlloc, yytext); }
+use[ \t\r\n]*"<"        { BEGIN(cond_use); filename = ""; LOCATION_COUNT_LINES(parserlloc, yytext); }
 <cond_use>{
 [\n\r]                  {
                             LOCATION_ADD_LINES(parserlloc, yyleng);
@@ -159,9 +199,10 @@ use[ \t\r\n]*"<"        { BEGIN(cond_use); LOCATION_COUNT_LINES(parserlloc, yyte
                             fs::path fullpath = find_valid_path(sourcefile()->parent_path(), fs::path(filename), &openfilenames);
                             if (fullpath.empty()) {
                             LOG(message_group::Warning,LOCATION(parserlloc),"","Can't open library '%1$s'.",filename);
+                                check_mcad_missing(fs::path(filename));
                                 parserlval.text = strdup(filename.c_str());
                             } else {
-                                handle_dep(fullpath.generic_string());
+                                handle_dep(fs_generic_string(fullpath));
                                 parserlval.text = strdup(fullpath.string().c_str());
                             }
                             return TOK_USE;
@@ -176,6 +217,7 @@ use[ \t\r\n]*"<"        { BEGIN(cond_use); LOCATION_COUNT_LINES(parserlloc, yyte
 <<EOF>>                 { parsererror("Unterminated string"); return TOK_ERROR; }
 
 %{/* Escape sequences */%}
+\\\r?\n                  { LOCATION_ADD_LINES(parserlloc, 1); }
 \\n                     { stringcontents += '\n'; }
 \\t                     { stringcontents += '\t'; }
 \\r                     { stringcontents += '\r'; }
@@ -195,7 +237,8 @@ use[ \t\r\n]*"<"        { BEGIN(cond_use); LOCATION_COUNT_LINES(parserlloc, yyte
 }
 
 [\t ]                   { LOCATION_NEXT(parserlloc); }
-[\n\r]                  { LOCATION_ADD_LINES(parserlloc, yyleng); }
+[\n]                    { LOCATION_ADD_LINES(parserlloc, yyleng); }
+[\r]                    ;
 
 \/\/                    { BEGIN(cond_lcomment); }
 <cond_lcomment>{
@@ -266,10 +309,9 @@ use[ \t\r\n]*"<"        { BEGIN(cond_use); LOCATION_COUNT_LINES(parserlloc, yyte
 \xef\xbb\xbf
 
 %{/*
- Reject any other non-ASCII UTF-8.  We will want to change this if we ever support
- non-ASCII identifiers.
+ Any other non-ASCII UTF-8 is picked up by the identifier rule below, which
+ reports why the code point was rejected instead of failing without a message.
 */%}
-{UNICODE}              { parser_error_pos -= strlen(yytext); return TOK_ERROR; }
 
 %{/*
  A0 is a non-break space in ISO 8859-1 / Latin-1.  A naked A0 is illegal in UTF-8.
@@ -286,7 +328,7 @@ use[ \t\r\n]*"<"        { BEGIN(cond_use); LOCATION_COUNT_LINES(parserlloc, yyte
                             if (errno != 0) {
                                 LOG(message_group::Warning, LOCATION(parserlloc), "",
                                     "Hexadecimal constant \"%1$s\" too large", yytext);
-                            } else if ((unsigned long long)parserlval.number != ull) {
+                            } else if (!converts_back_to(parserlval.number, ull)) {
                                 LOG(message_group::Warning, LOCATION(parserlloc), "",
                                     "Integer \"%1$s\" cannot be represented precisely",
                                     yytext);
@@ -305,7 +347,7 @@ use[ \t\r\n]*"<"        { BEGIN(cond_use); LOCATION_COUNT_LINES(parserlloc, yyte
                             errno = 0;  // strtoxxx have crummy error semantics
                             unsigned long long ull = strtoull(yytext, NULL, 10);
                             parserlval.number = ull;
-                            if (errno != 0 || (unsigned long long)parserlval.number != ull) {
+                            if (errno != 0 || !converts_back_to(parserlval.number, ull)) {
                                 LOG(message_group::Warning, LOCATION(parserlloc), "",
                                     "Integer \"%1$s\" cannot be represented precisely",
                                     yytext);
@@ -317,6 +359,12 @@ use[ \t\r\n]*"<"        { BEGIN(cond_use); LOCATION_COUNT_LINES(parserlloc, yyte
                         }
 
 {IDSTART}{IDREST}*      { parserlval.text = strdup(yytext); return TOK_ID; }
+%{/*
+ Identifiers containing non-ASCII characters. Both rules match a plain ASCII
+ identifier equally long, so flex picks the rule above for those and this one
+ never runs for ASCII-only input.
+*/%}
+{UIDSTART}{UIDREST}*    { return unicode_identifier(yytext, yyleng); }
 {D}{IDREST}*            {
                             LOG(message_group::Deprecated, LOCATION(parserlloc), "",
                                 "Variable names starting with digits (%1$s)"
@@ -337,6 +385,39 @@ use[ \t\r\n]*"<"        { BEGIN(cond_use); LOCATION_COUNT_LINES(parserlloc, yyte
 
 %%
 
+/*
+  Handle a token that matched the identifier pattern and contains non-ASCII
+  characters. Normalises it to NFC and checks it against the identifier profile
+  described in core/UnicodeIdentifier.h. Returns TOK_ID carrying the normalised
+  name, or TOK_ERROR after reporting why the token was rejected.
+*/
+static int unicode_identifier(const char *text, size_t length)
+{
+  std::string message;
+
+  const auto result = UnicodeIdentifier::normalize(text, length);
+  switch (result.status) {
+  case UnicodeIdentifier::Status::Valid:
+    parserlval.text = strdup(result.identifier.c_str());
+    return TOK_ID;
+  case UnicodeIdentifier::Status::InvalidEncoding:
+    message = "Malformed UTF-8 sequence in identifier";
+    break;
+  case UnicodeIdentifier::Status::InvalidStart:
+    message = "Identifier cannot start with "
+              + UnicodeIdentifier::formatCodePoint(result.codepoint);
+    break;
+  case UnicodeIdentifier::Status::InvalidContinue:
+    message = "Identifier cannot contain "
+              + UnicodeIdentifier::formatCodePoint(result.codepoint);
+    break;
+  }
+
+  parsererror(message.c_str());
+  parser_error_pos -= static_cast<int>(length);
+  return TOK_ERROR;
+}
+
 void lexer_set_parser_sourcefile(const fs::path& path)
 {
     parser_sourcefile = std::make_shared<fs::path>(path);
@@ -355,6 +436,19 @@ bool lexer_is_main_file()
   return loc_stack.empty();
 }
 
+static void check_mcad_missing(const fs::path& localpath)
+{
+  if (!localpath.empty() && *localpath.begin() == "MCAD") {
+    LOG(message_group::HtmlLink,
+        "The MCAD library is no longer bundled with OpenSCAD. Download "
+        "<a href=\"https://github.com/openscad/MCAD/releases/download/2026.11/MCAD.zip\">MCAD.zip</a> "
+        "from <a href=\"https://github.com/openscad/MCAD/releases/tag/2026.11\">"
+        "https://github.com/openscad/MCAD/releases/tag/2026.11</a> "
+        "and unzip it in your library folder '%1$s' (<b>File &rarr; Show Library Folder</b>).",
+        PlatformUtils::userLibraryPath());
+  }
+}
+
 /*
   Rules for include <path/file>
   1) include <sourcepath/path/file>
@@ -367,22 +461,23 @@ void includefile(const Location& loc)
   fs::path localpath = fs::path(filepath) / filename;
   fs::path fullpath = find_valid_path(sourcefile()->parent_path(), localpath, &openfilenames);
   if (!fullpath.empty()) {
-    rootfile->registerInclude(localpath.generic_string(), fullpath.generic_string(), lexer_is_main_file() ? loc : Location::NONE);
+    rootfile->registerInclude(localpath.generic_string(), fs_generic_string(fullpath), lexer_is_main_file() ? loc : Location::NONE);
   }
   else {
     rootfile->registerInclude(localpath.generic_string(), localpath.generic_string(), Location::NONE);
     LOG(message_group::Warning,LOCATION(parserlloc),"","Can't find include file '%1$s'.",localpath.generic_string());
+    check_mcad_missing(localpath);
     return;
   };
 
-  std::string fullname = fullpath.generic_string();
+  std::string fullname = fs_generic_string(fullpath);
 
   filepath.clear();
   filename_stack.push_back(std::make_shared<fs::path>(fullpath));
 
   handle_dep(fullname);
 
-  yyin = fopen(fullname.c_str(), "r");
+  yyin = PlatformUtils::fopen(fullpath, "r");
   if (!yyin) {
     LOG(message_group::Warning,LOCATION(parserlloc),"","Can't open include file '%1$s'.",localpath.generic_string());
     filename_stack.pop_back();
@@ -390,7 +485,7 @@ void includefile(const Location& loc)
   }
 
   loc_stack.push_back(parserlloc);
-  LOCATION_INIT(parserlloc);  
+  LOCATION_INIT(parserlloc);
   openfiles.push_back(yyin);
   openfilenames.push_back(fullname);
   filename.clear();

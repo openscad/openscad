@@ -1,26 +1,30 @@
 // Portions of this file are Copyright 2023 Google LLC, and licensed under GPL2+. See COPYING.
 #include "geometry/manifold/ManifoldGeometry.h"
-#include "geometry/Geometry.h"
-#include "geometry/linalg.h"
-#include "geometry/Polygon2d.h"
-#include <map>
-#include <set>
-#include <functional>
-#include <exception>
-#include <sstream>
-#include <utility>
-#include <cstdint>
+
 #include <manifold/cross_section.h>
 #include <manifold/manifold.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <functional>
+#include <map>
+#include <memory>
+#include <set>
+#include <sstream>
+#include <string>
+#include <utility>
+
+#include "geometry/Geometry.h"
 #include "geometry/PolySet.h"
 #include "geometry/PolySetBuilder.h"
 #include "geometry/PolySetUtils.h"
+#include "geometry/Polygon2d.h"
+#include "geometry/linalg.h"
 #include "geometry/manifold/manifoldutils.h"
 #include "glview/ColorMap.h"
 #include "glview/RenderSettings.h"
-#include <cstddef>
-#include <string>
-#include <memory>
+#include "utils/printutils.h"
 #ifdef ENABLE_CGAL
 #include "geometry/cgal/cgalutils.h"
 #endif
@@ -140,7 +144,7 @@ std::shared_ptr<PolySet> ManifoldGeometry::toPolySet() const
   ps->colors.reserve(originalIDToColor_.size());
   ps->color_indices.reserve(ps->indices.size());
 
-  auto colorScheme = ColorMap::inst()->findColorScheme(RenderSettings::inst()->colorscheme);
+  auto colorScheme = ColorMap::instance().findColorScheme(RenderSettings::inst()->colorscheme);
   int32_t faceFrontColorIndex = -1;
   int32_t faceBackColorIndex = -1;
 
@@ -174,7 +178,12 @@ std::shared_ptr<PolySet> ManifoldGeometry::toPolySet() const
     if (colorIt == originalIDToColor_.end()) {
       return getFaceFrontColorIndex();
     }
-    const auto& color = colorIt->second;
+    Color4f color = colorIt->second;
+    if (!color.isValid()) {
+      const auto front = ColorMap::getColor(*colorScheme, RenderColor::CGAL_FACE_FRONT_COLOR);
+      if (!color.hasRgb()) color.setRgb(front.r(), front.g(), front.b());
+      if (!color.hasAlpha()) color.setAlpha(front.a());
+    }
 
     auto pair = colorToIndex.insert({color, ps->colors.size()});
     if (pair.second) {
@@ -328,9 +337,19 @@ ManifoldGeometry ManifoldGeometry::operator-(const ManifoldGeometry& other) cons
 
 ManifoldGeometry ManifoldGeometry::minkowski(const ManifoldGeometry& other) const
 {
+#if defined(USE_MANIFOLD_MINKOWSKI)
+  auto result = getManifold().MinkowskiSum(other.getManifold());
+  std::set<uint32_t> originalIDs;
+  auto id = result.OriginalID();
+  if (id >= 0) {
+    originalIDs.insert(id);
+  }
+  return {result, originalIDs};
+#else
   std::shared_ptr<ManifoldGeometry> geom = minkowskiOp(*this, other);
   if (geom) return *geom;
   else return {};
+#endif
 }
 
 Polygon2d ManifoldGeometry::slice() const
