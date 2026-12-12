@@ -312,30 +312,45 @@ int gui(std::vector<std::string>& inputFiles, const std::filesystem::path& origi
 #endif
 
   if (showLauncher) {
-    LaunchingScreen launcher;
-    if (launcher.exec() == QDialog::Accepted) {
-      if (launcher.isForceShowEditor()) {
-        settings.setValue("view/hideEditor", false);
-      }
-      const QStringList files = launcher.selectedFiles();
-      // If nothing is selected in the launching screen, leave
-      // the "" dummy in inputFiles to open an empty MainWindow.
-      if (!files.empty()) {
-        inputFiles.clear();
-        for (const auto& f : files) {
-          inputFiles.push_back(f.toStdString());
+    // Show the launching screen without a nested modal event loop (exec()).
+    // On macOS, a file opened from Finder arrives as an Apple Event once
+    // NSApplication has finished launching. Running a modal session before
+    // app.exec() can keep AppKit from finishing its launch sequence, so the
+    // open-document event is never delivered and the file is silently lost.
+    // Showing the dialog non-modally and running the normal event loop lets
+    // the event reach SCADEventFilter, which forwards it to the launcher.
+    auto launcher = new LaunchingScreen();
+    // The launcher is the only window; don't quit when it is hidden on accept.
+    app.setQuitOnLastWindowClosed(false);
+    QObject::connect(launcher, &QDialog::finished, &app, [launcher, original_path](int result) {
+      if (result == QDialog::Accepted) {
+        if (launcher->isForceShowEditor()) {
+          QSettingsCached{}.setValue("view/hideEditor", false);
         }
+        QStringList inputFilesList;
+        // If nothing is selected in the launching screen, pass a single empty
+        // name to open an empty MainWindow.
+        for (const auto& f : launcher->selectedFiles()) {
+          inputFilesList.append(assemblePath(original_path, f.toStdString()));
+        }
+        if (inputFilesList.empty()) inputFilesList.append(assemblePath(original_path, ""));
+        new MainWindow(inputFilesList);
+        scadApp->setQuitOnLastWindowClosed(true);
+      } else if (scadApp->windowManager.getWindows().empty()) {
+        QCoreApplication::quit();
+      } else {
+        scadApp->setQuitOnLastWindowClosed(true);
       }
-    } else {
-      return 0;
+      launcher->deleteLater();
+    });
+    launcher->show();
+  } else {
+    QStringList inputFilesList;
+    for (const auto& infile : inputFiles) {
+      inputFilesList.append(assemblePath(original_path, infile));
     }
+    new MainWindow(inputFilesList);
   }
-
-  QStringList inputFilesList;
-  for (const auto& infile : inputFiles) {
-    inputFilesList.append(assemblePath(original_path, infile));
-  }
-  new MainWindow(inputFilesList);
   QObject::connect(&app, &QCoreApplication::aboutToQuit, []() {
     QSettingsCached{}.release();
 #ifdef Q_OS_MACOS
