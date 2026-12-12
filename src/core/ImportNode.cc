@@ -90,6 +90,8 @@ static std::shared_ptr<AbstractNode> do_import(const ModuleInstantiation *inst, 
     std::make_shared<ImportNode>(inst, actualtype, CurveDiscretizer(parameters, inst->location()));
 
   node->filename = filename;
+  node->documentRoot = parameters.documentRoot();
+
   const auto& layerval = parameters["layer"];
   if (layerval.isDefined()) {
     node->layer = layerval.toString();
@@ -250,7 +252,7 @@ std::string ImportNode::toString() const
   fs::path path((std::string)this->filename);
 
   stream << this->name();
-  stream << "(file = " << this->filename;
+  stream << "(file = " << QuotedString(fs_uncomplete(path, this->documentRoot).generic_string());
   if (this->id) {
     stream << ", id = " << QuotedString(this->id.get());
   }

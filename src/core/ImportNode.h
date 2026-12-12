@@ -34,7 +34,8 @@ public:
   std::string name() const override;
 
   ImportType type;
-  Filename filename;
+  std::string filename;
+  std::string documentRoot;
   boost::optional<std::string> id;
   boost::optional<std::string> layer;
   int convexity;
