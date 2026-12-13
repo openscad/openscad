@@ -356,10 +356,7 @@
              </widget>
             </item>
             <item>
-             <widget class="QLineEdit" name="lineEditColorRgbSelectedR">
-              <property name="styleSheet">
-               <string notr="true">QLineEdit { max-width: 2.7em; }</string>
-              </property>
+             <widget class="RgbChannelEdit" name="lineEditColorRgbSelectedR">
               <property name="dragEnabled">
                <bool>true</bool>
               </property>
@@ -376,10 +373,7 @@
              </widget>
             </item>
             <item>
-             <widget class="QLineEdit" name="lineEditColorRgbSelectedG">
-              <property name="styleSheet">
-               <string notr="true">QLineEdit { max-width: 2.7em; }</string>
-              </property>
+             <widget class="RgbChannelEdit" name="lineEditColorRgbSelectedG">
               <property name="dragEnabled">
                <bool>true</bool>
               </property>
@@ -396,10 +390,7 @@
              </widget>
             </item>
             <item>
-             <widget class="QLineEdit" name="lineEditColorRgbSelectedB">
-              <property name="styleSheet">
-               <string notr="true">QLineEdit { max-width: 2.7em; }</string>
-              </property>
+             <widget class="RgbChannelEdit" name="lineEditColorRgbSelectedB">
               <property name="dragEnabled">
                <bool>true</bool>
               </property>
@@ -421,7 +412,7 @@
            </widget>
           </item>
           <item row="1" column="1">
-           <widget class="QLineEdit" name="lineEditColorRgbSelected">
+           <widget class="HexColorEdit" name="lineEditColorRgbSelected">
             <property name="sizePolicy">
              <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
               <horstretch>1</horstretch>
@@ -529,6 +520,18 @@
    </property>
   </action>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>RgbChannelEdit</class>
+   <extends>QLineEdit</extends>
+   <header>gui/ColorList.h</header>
+  </customwidget>
+  <customwidget>
+   <class>HexColorEdit</class>
+   <extends>QLineEdit</extends>
+   <header>gui/ColorList.h</header>
+  </customwidget>
+ </customwidgets>
  <resources>
   <include location="../../resources/common.qrc"/>
  </resources>

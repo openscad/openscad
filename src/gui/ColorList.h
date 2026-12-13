@@ -19,6 +19,7 @@
 #pragma once
 
 #include <QColor>
+#include <QLineEdit>
 #include <QList>
 #include <QString>
 #include <QWidget>
@@ -27,6 +28,21 @@
 #include "gui/ColorLayout.h"
 #include "gui/ColorList.h"
 #include "gui/InitConfigurator.h"
+
+class RgbChannelEdit : public QLineEdit
+{
+public:
+  explicit RgbChannelEdit(QWidget *parent);
+  QSize sizeHint() const override;
+  QSize minimumSizeHint() const override { return sizeHint(); }
+};
+
+class HexColorEdit : public QLineEdit
+{
+public:
+  using QLineEdit::QLineEdit;
+  QSize minimumSizeHint() const override;
+};
 
 class Ui_ColorListWidget;
 
