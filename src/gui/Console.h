@@ -96,6 +96,5 @@ public slots:
   void clear();
   void on_actionSaveAs_triggered();
   void hyperlinkClicked(const QString& loc);
-  void setConsoleFont(const QString& fontFamily, uint ptSize);
   void update();
 };

@@ -247,14 +247,17 @@ int gui(std::vector<std::string>& inputFiles, const std::filesystem::path& origi
     localization_init();
   }
   if (reset_window_settings) {
-    const auto keys = std::array<std::string, 20>{
+    const auto keys = std::array<std::string, 23>{
       "editor/fontfamily",
+      "editor/fontstyle",
       "editor/fontsize",
       "advanced/applicationFontSize",
       "advanced/applicationFontFamily",
       "advanced/consoleFontFamily",
+      "advanced/consoleFontStyle",
       "advanced/consoleFontSize",
       "advanced/customizerFontFamily",
+      "advanced/customizerFontStyle",
       "advanced/customizerFontSize",
       "advanced/undockableWindows",
       "window/state",

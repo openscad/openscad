@@ -33,6 +33,7 @@
 #include <QFont>
 #include <QFontComboBox>
 #include <QFontDatabase>
+#include <QFontInfo>
 #include <QKeyEvent>
 #include <QListWidget>
 #include <QListWidgetItem>
@@ -178,6 +179,7 @@ void Preferences::init()
   const QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
   const QString found_family{QFontInfo{font}.family()};
   this->defaultmap["editor/fontfamily"] = found_family;
+  this->defaultmap["editor/fontstyle"] = QString();
   this->defaultmap["editor/fontsize"] = 12;
   this->defaultmap["editor/syntaxhighlight"] = "For Light Background";
 
@@ -187,10 +189,12 @@ void Preferences::init()
 
   // Leave Console font with default if user has not chosen another.
   this->defaultmap["advanced/consoleFontFamily"] = applicationFont.family();
+  this->defaultmap["advanced/consoleFontStyle"] = QString();
   this->defaultmap["advanced/consoleFontSize"] = applicationFont.pointSize();
 
   // Leave Customizer font with default if user has not chosen another.
   this->defaultmap["advanced/customizerFontFamily"] = applicationFont.family();
+  this->defaultmap["advanced/customizerFontStyle"] = QString();
   this->defaultmap["advanced/customizerFontSize"] = applicationFont.pointSize();
 
 #ifdef Q_OS_MACOS
@@ -642,11 +646,83 @@ void Preferences::on_colorSchemeChooser_itemSelectionChanged()
   emit colorSchemeChanged(scheme);
 }
 
+static QStringList fontStyles(const QString& family)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+  return QFontDatabase::styles(family);
+#else
+  return QFontDatabase().styles(family);
+#endif
+}
+
+static QFont selectedFont(const QString& family, const QString& style, int size)
+{
+  if (style.isEmpty() || !fontStyles(family).contains(style)) return QFont(family, size);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+  return QFontDatabase::font(family, style, size);
+#else
+  return QFontDatabase().font(family, style, size);
+#endif
+}
+
+static void updateFontStyles(QComboBox *selector, const QString& family, QString style)
+{
+  auto styles = fontStyles(family);
+  styles.removeDuplicates();
+  if (!styles.contains(style)) {
+    const QFont font(family);
+    style = QFontInfo(font).styleName();
+    // A family alias can expose a different style name than the underlying face.
+    if (!styles.contains(style)) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+      style = QFontDatabase::styleString(QFontDatabase::font(family, {}, font.pointSize()));
+#else
+      QFontDatabase database;
+      style = database.styleString(database.font(family, {}, font.pointSize()));
+#endif
+    }
+  }
+  BlockSignals<QComboBox *> box(selector);
+  box->clear();
+  box->addItems(styles);
+  box->setCurrentText(style);
+  box->setEnabled(styles.size() > 1);
+}
+
+QFont Preferences::editorFont() const
+{
+  return selectedFont(getValue("editor/fontfamily").toString(), getValue("editor/fontstyle").toString(),
+                      getValue("editor/fontsize").toInt());
+}
+
+QFont Preferences::consoleFont() const
+{
+  return selectedFont(getValue("advanced/consoleFontFamily").toString(),
+                      getValue("advanced/consoleFontStyle").toString(),
+                      getValue("advanced/consoleFontSize").toInt());
+}
+
+QFont Preferences::customizerFont() const
+{
+  return selectedFont(getValue("advanced/customizerFontFamily").toString(),
+                      getValue("advanced/customizerFontStyle").toString(),
+                      getValue("advanced/customizerFontSize").toInt());
+}
+
 void Preferences::on_fontChooser_currentFontChanged(const QFont& font)
 {
   QSettingsCached settings;
   settings.setValue("editor/fontfamily", font.family());
-  emit fontChanged(font.family(), getValue("editor/fontsize").toUInt());
+  updateFontStyles(fontStyle, font.family(), fontStyle->currentText());
+  settings.setValue("editor/fontstyle", fontStyle->currentText());
+  emit fontChanged(editorFont());
+}
+
+void Preferences::on_fontStyle_currentTextChanged(const QString& style)
+{
+  QSettingsCached settings;
+  settings.setValue("editor/fontstyle", style);
+  emit fontChanged(editorFont());
 }
 
 void Preferences::on_fontSize_currentIndexChanged(int index)
@@ -654,7 +730,7 @@ void Preferences::on_fontSize_currentIndexChanged(int index)
   uint intsize = this->fontSize->itemText(index).toUInt();
   QSettingsCached settings;
   settings.setValue("editor/fontsize", intsize);
-  emit fontChanged(getValue("editor/fontfamily").toString(), intsize);
+  emit fontChanged(editorFont());
 }
 
 void Preferences::on_syntaxHighlight_currentTextChanged(const QString& s)
@@ -955,7 +1031,16 @@ void Preferences::on_consoleFontChooser_currentFontChanged(const QFont& font)
 {
   QSettingsCached settings;
   settings.setValue("advanced/consoleFontFamily", font.family());
-  emit consoleFontChanged(font.family(), getValue("advanced/consoleFontSize").toUInt());
+  updateFontStyles(consoleFontStyle, font.family(), consoleFontStyle->currentText());
+  settings.setValue("advanced/consoleFontStyle", consoleFontStyle->currentText());
+  emit consoleFontChanged(consoleFont());
+}
+
+void Preferences::on_consoleFontStyle_currentTextChanged(const QString& style)
+{
+  QSettingsCached settings;
+  settings.setValue("advanced/consoleFontStyle", style);
+  emit consoleFontChanged(consoleFont());
 }
 
 void Preferences::on_consoleFontSize_currentIndexChanged(int index)
@@ -963,14 +1048,23 @@ void Preferences::on_consoleFontSize_currentIndexChanged(int index)
   uint intsize = this->consoleFontSize->itemText(index).toUInt();
   QSettingsCached settings;
   settings.setValue("advanced/consoleFontSize", intsize);
-  emit consoleFontChanged(getValue("advanced/consoleFontFamily").toString(), intsize);
+  emit consoleFontChanged(consoleFont());
 }
 
 void Preferences::on_customizerFontChooser_currentFontChanged(const QFont& font)
 {
   QSettingsCached settings;
   settings.setValue("advanced/customizerFontFamily", font.family());
-  emit customizerFontChanged(font.family(), getValue("advanced/customizerFontSize").toUInt());
+  updateFontStyles(customizerFontStyle, font.family(), customizerFontStyle->currentText());
+  settings.setValue("advanced/customizerFontStyle", customizerFontStyle->currentText());
+  emit customizerFontChanged(customizerFont());
+}
+
+void Preferences::on_customizerFontStyle_currentTextChanged(const QString& style)
+{
+  QSettingsCached settings;
+  settings.setValue("advanced/customizerFontStyle", style);
+  emit customizerFontChanged(customizerFont());
 }
 
 void Preferences::on_customizerFontSize_currentIndexChanged(int index)
@@ -978,7 +1072,7 @@ void Preferences::on_customizerFontSize_currentIndexChanged(int index)
   uint intsize = this->customizerFontSize->itemText(index).toUInt();
   QSettingsCached settings;
   settings.setValue("advanced/customizerFontSize", intsize);
-  emit customizerFontChanged(getValue("advanced/customizerFontFamily").toString(), intsize);
+  emit customizerFontChanged(customizerFont());
 }
 
 void Preferences::on_checkBoxEnableAutocomplete_toggled(bool state)
@@ -1899,6 +1993,8 @@ void Preferences::updateGUI()
     BlockSignals<QListWidget *>(this->colorSchemeChooser)->setCurrentItem(found.first());
 
   updateGUIFontFamily(fontChooser, "editor/fontfamily");
+  updateFontStyles(fontStyle, fontChooser->currentFont().family(),
+                   getValue("editor/fontstyle").toString());
   updateGUIFontSize(fontSize, "editor/fontsize");
 
   const auto shighlight = getValue("editor/syntaxhighlight").toString();
@@ -1950,9 +2046,13 @@ void Preferences::updateGUI()
   updateGUIFontSize(comboBoxApplicationFontSize, "advanced/applicationFontSize");
 
   updateGUIFontFamily(consoleFontChooser, "advanced/consoleFontFamily");
+  updateFontStyles(consoleFontStyle, consoleFontChooser->currentFont().family(),
+                   getValue("advanced/consoleFontStyle").toString());
   updateGUIFontSize(consoleFontSize, "advanced/consoleFontSize");
 
   updateGUIFontFamily(customizerFontChooser, "advanced/customizerFontFamily");
+  updateFontStyles(customizerFontStyle, customizerFontChooser->currentFont().family(),
+                   getValue("advanced/customizerFontStyle").toString());
   updateGUIFontSize(customizerFontSize, "advanced/customizerFontSize");
 
   BlockSignals<QCheckBox *>(this->enableHardwarningsCheckBox)

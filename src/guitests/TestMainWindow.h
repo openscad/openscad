@@ -9,6 +9,7 @@ private slots:
   void checkOpenTabPropagateToWindow();
   void checkSaveToShouldUpdateWindowTitle();
   void checkFileDropLogsToConsole();
+  void fontStylesFollowFamily();
   void copyColorName_data();
   void copyColorName();
 };
