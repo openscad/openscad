@@ -1,6 +1,7 @@
 #include "io/export.h"
 
 #include <catch2/catch_all.hpp>
+#include <cstdint>
 #include <filesystem>
 #include <locale>
 #include <memory>
@@ -128,4 +129,30 @@ TEST_CASE("OFF and WRL exports handle invalid colors deterministically", "[io][e
 
   CHECK(export_to_string(invalid, FileFormat::OFF) == export_to_string(black, FileFormat::OFF));
   CHECK(export_to_string(invalid, FileFormat::WRL) == export_to_string(black, FileFormat::WRL));
+}
+
+TEST_CASE("Color4f::getRgba sets opaque black when invalid", "[io][export]")
+{
+  const Color4f unspecified;
+
+  int ri = -1, gi = -1, bi = -1, ai = -1;
+  CHECK_FALSE(unspecified.getRgba(ri, gi, bi, ai));
+  CHECK(ri == 0);
+  CHECK(gi == 0);
+  CHECK(bi == 0);
+  CHECK(ai == 255);
+
+  uint8_t ru = 1, gu = 1, bu = 1, au = 1;
+  CHECK_FALSE(unspecified.getRgba(ru, gu, bu, au));
+  CHECK(ru == 0);
+  CHECK(gu == 0);
+  CHECK(bu == 0);
+  CHECK(au == 255);
+
+  float rf = -1.0f, gf = -1.0f, bf = -1.0f, af = -1.0f;
+  CHECK_FALSE(unspecified.getRgba(rf, gf, bf, af));
+  CHECK(rf == 0.0f);
+  CHECK(gf == 0.0f);
+  CHECK(bf == 0.0f);
+  CHECK(af == 1.0f);
 }

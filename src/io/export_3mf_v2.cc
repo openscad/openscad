@@ -78,14 +78,8 @@ void export_3mf_error(std::string msg)
 
 Lib3MF::sColor to_lib3mf_color(const Color4f& col)
 {
-  Lib3MF::sColor result{};
-  if (!col.getRgba(result.m_Red, result.m_Green, result.m_Blue, result.m_Alpha)) {
-    LOG(message_group::Warning, "Invalid color in 3MF export");
-    result.m_Red = 0;
-    result.m_Green = 0;
-    result.m_Blue = 0;
-    result.m_Alpha = 0xff;
-  }
+  Lib3MF::sColor result;
+  col.getRgba(result.m_Red, result.m_Green, result.m_Blue, result.m_Alpha);
   return result;
 }
 

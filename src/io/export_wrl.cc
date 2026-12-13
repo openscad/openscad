@@ -31,7 +31,6 @@
 #include "geometry/PolySet.h"
 #include "geometry/PolySetUtils.h"
 #include "io/export.h"
-#include "utils/printutils.h"
 
 void export_wrl(const std::shared_ptr<const Geometry>& geom, std::ostream& output)
 {
@@ -82,10 +81,8 @@ void export_wrl(const std::shared_ptr<const Geometry>& geom, std::ostream& outpu
     output << "color Color { color [\n";
     for (size_t i = 0; i < ps->colors.size(); ++i) {
       auto color = ps->colors[i];
-      float r = 0.0f, g = 0.0f, b = 0.0f, a = 0.0f;
-      if (!color.getRgba(r, g, b, a)) {
-        LOG(message_group::Warning, "Invalid color in WRL export");
-      }
+      float r, g, b, a;
+      color.getRgba(r, g, b, a);
       // Alpha channel ignored as WRL colours are RGB not RGBA
       output << " " << r << " " << g << " " << b << ",\n";
     }
