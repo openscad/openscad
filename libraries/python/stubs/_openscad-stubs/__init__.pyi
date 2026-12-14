@@ -983,6 +983,10 @@ def polyhedron(
     convexity: int = 2,
     triangles: Optional[list[list[int]]] = None,
     colors: Optional[Sequence[Sequence[float]] | "npt.NDArray[np.float64]"] = None,
+    nurbs: Optional[dict[str, Any]] = None,
+    fn: Optional[float] = None,
+    fa: Optional[float] = None,
+    fs: Optional[float] = None,
 ) -> PyOpenSCAD:
     """Create a polyhedron primitive.
 
@@ -994,6 +998,20 @@ def polyhedron(
                into the points list.
         convexity: Convexity parameter for rendering optimization. Defaults to 2.
         triangles: Optional backwards compatibility parameter for triangular faces.
+        nurbs: Optional dict that turns the polyhedron into the control cage of
+               a smooth NURBS / subdivision surface. Only non-default entries
+               are needed, all keyed by the fixed vertex indices:
+
+               - ``"default_crease"``: ``"smooth"`` (default), ``"sharp"`` or a
+                 number > 0 (semi-sharp, larger is tighter)
+               - ``"crease"``: ``{(i, j): sharpness}`` per edge
+               - ``"corner"``: list of vertices that stay sharp corners
+               - ``"weight"``: ``{i: w}`` rational weight per vertex (default 1)
+               - ``"level"``: mesh subdivision depth 1..6, 0 = from fn/fa/fs
+               - ``"degree"``: only 3 is supported
+               - ``"exact"``: if True, raise an error when the limit surface
+                 cannot be represented exactly as NURBS
+        fn, fa, fs: Resolution used for the automatic ``level`` of ``nurbs``.
 
     Returns:
         A 3D geometric object.

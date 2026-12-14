@@ -20,7 +20,8 @@
     "mesh.py",
     "path_extrude.py",
     "offset.py",
-    "sdf.py"
+    "sdf.py",
+    "nurbs.py"
   ],
   "Functions": [
     "echo.scad",
