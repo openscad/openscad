@@ -3,7 +3,7 @@
 #include "geometry/brep/ExactShape.h"
 
 #include <algorithm>
-#include <atomic>
+#include <cstdint>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -56,6 +56,7 @@
 #include <BRepClass3d_SolidClassifier.hxx>
 #include <map>
 #include <numeric>
+#include <random>
 #include <tuple>
 #include <GeomAbs_SurfaceType.hxx>
 #include <BRepGProp.hxx>
@@ -936,6 +937,43 @@ bool ExactShapeUtils::importStep(const std::string& filename,
 // retry once with closed faces split. OCCT's STEP writer only writes to a file name
 // (stream output appeared in 7.7), so go through a temporary file to stay
 // compatible with older distro packages.
+namespace {
+
+/// A directory under the system temp directory that only this export uses:
+/// created exclusively under a random name, removed with everything in it.
+/// Concurrent exports, in this process or in others, never share files.
+struct PrivateTempDir {
+  std::filesystem::path path;
+
+  PrivateTempDir()
+  {
+    std::error_code ec;
+    const auto base = std::filesystem::temp_directory_path(ec);
+    if (ec) return;
+    std::random_device device;
+    std::mt19937_64 random((static_cast<uint64_t>(device()) << 32) ^ device());
+    for (int attempt = 0; attempt < 100; ++attempt) {
+      char name[40];
+      std::snprintf(name, sizeof(name), "pythonscad-%016llx", static_cast<unsigned long long>(random()));
+      // create_directory() is atomic and reports false if the name already exists
+      if (std::filesystem::create_directory(base / name, ec)) {
+        path = base / name;
+        return;
+      }
+      if (ec) return;
+    }
+  }
+  ~PrivateTempDir()
+  {
+    std::error_code ec;
+    if (!path.empty()) std::filesystem::remove_all(path, ec);
+  }
+  PrivateTempDir(const PrivateTempDir&) = delete;
+  PrivateTempDir& operator=(const PrivateTempDir&) = delete;
+};
+
+}  // namespace
+
 ExactShapeUtils::StepWriteResult ExactShapeUtils::writeStep(
   const std::vector<std::shared_ptr<const ExactShape>>& solids, std::ostream& output,
   const StepWriteOptions& options)
@@ -956,16 +994,12 @@ ExactShapeUtils::StepWriteResult ExactShapeUtils::writeStep(
   }
   const TopoDS_Shape shape = compoundOf(shapes);
 
-  static std::atomic<unsigned> counter{0};
-  std::error_code ec;
-  const auto tmpdir = std::filesystem::temp_directory_path(ec);
-  if (ec) {
+  const PrivateTempDir tmpdir;
+  if (tmpdir.path.empty()) {
     result.warning = "no temporary directory";
     return result;
   }
-  const auto tmpfile =
-    tmpdir / ("pythonscad-" + std::to_string(std::hash<std::string>{}(options.sourceFile)) + "-" +
-              std::to_string(counter++) + ".step");
+  const auto tmpfile = tmpdir.path / "model.step";
   try {
     const double expected = volumeOf(shape);
     double actual = expected;
@@ -1018,7 +1052,6 @@ ExactShapeUtils::StepWriteResult ExactShapeUtils::writeStep(
     result.warning = std::string("OpenCASCADE failed: ") +
                      (e.GetMessageString() ? e.GetMessageString() : "unknown error");
   }
-  std::filesystem::remove(tmpfile, ec);
   return result;
 }
 
