@@ -27,9 +27,9 @@
 #ifdef ENABLE_MANIFOLD
 #include "geometry/manifold/ManifoldGeometry.h"
 #include "geometry/manifold/manifoldutils.h"
+#endif
 #ifdef ENABLE_OCCT
 #include "geometry/brep/BRepGeometry.h"
-#endif
 #endif
 
 static void *stdAlloc(void *userData, unsigned int size)
@@ -562,7 +562,12 @@ std::shared_ptr<const Geometry> GeometryUtils::getBackendSpecificGeometry(
 #endif
 #if ENABLE_CGAL
   if (auto ps = std::dynamic_pointer_cast<const PolySet>(geom)) {
+#ifdef ENABLE_OCCT
+    return BRepUtils::carryExact(
+      *ps, std::shared_ptr<const Geometry>(CGALUtils::createNefPolyhedronFromPolySet(*ps)));
+#else
     return CGALUtils::createNefPolyhedronFromPolySet(*ps);
+#endif
   } else if (auto poly = std::dynamic_pointer_cast<const CGALNefGeometry>(geom)) {
     return geom;
   } else {

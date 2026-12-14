@@ -13,6 +13,7 @@
 #include "geometry/brep/ExactShape.h"
 
 struct ExportInfo;
+class CGALNefGeometry;
 class CurveDiscretizer;
 class Location;
 class LinearExtrudeNode;
@@ -113,6 +114,10 @@ std::shared_ptr<const ExactShape> exactOf(const Geometry *geom);
 std::shared_ptr<const Geometry> carryExact(const Geometry& src,
                                            std::shared_ptr<const Geometry> converted);
 std::shared_ptr<const PolySet> carryExact(const Geometry& src, std::shared_ptr<const PolySet> converted);
+#ifdef ENABLE_CGAL
+std::shared_ptr<const CGALNefGeometry> carryExact(const Geometry& src,
+                                                  std::shared_ptr<const CGALNefGeometry> converted);
+#endif
 
 /**
  * Attach the exact boolean of the children to result, the mesh result of the

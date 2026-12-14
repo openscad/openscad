@@ -255,6 +255,30 @@ SCAD_CASES = [
     ),
 ]
 
+# Booleans computed by the CGAL backend (Nef polyhedra) must keep their exact
+# companion as well: (name, Python body, checker), run with --backend=cgal
+CGAL_CASES = [
+    ("cgal-difference", "show(sphere(10) - cube(10))", expect(SPHERICAL_SURFACE=EXACT, PLANE=3, MANIFOLD_SOLID_BREP=1)),
+    (
+        "cgal-intersection",
+        "show(sphere(10) & cube(12, center=True))",
+        expect(SPHERICAL_SURFACE=EXACT, PLANE=6, MANIFOLD_SOLID_BREP=1),
+    ),
+    (
+        # nested booleans: the children of the outer difference are Nef results themselves
+        "cgal-nested",
+        "show((cube(20, center=True) - cylinder(r=4, h=30, center=True)) | sphere(6).translate([0, 0, 10]))",
+        expect(CYLINDRICAL_SURFACE=EXACT, SPHERICAL_SURFACE=EXACT, MANIFOLD_SOLID_BREP=1),
+    ),
+    (
+        # transforming a Nef result moves the exact solid along
+        "cgal-transformed-boolean",
+        "show((sphere(10) - cube(10)).rotate([30, 0, 45]).translate([5, 0, 0]))",
+        expect(SPHERICAL_SURFACE=EXACT, PLANE=3, MANIFOLD_SOLID_BREP=1),
+    ),
+    ("cgal-mixed-falls-back", f"show(sphere(5) - {MESH_ONLY})", MESH),
+]
+
 # STEP import through OpenCASCADE: (name, model written to STEP first, script using it as {src}, checker)
 IMPORT_CASES = [
     ("import-reexport", "sphere(10) - cube(10)", "show(osimport({src}))", expect(SPHERICAL_SURFACE=EXACT, PLANE=3)),
@@ -293,6 +317,7 @@ EXPECTED_REPORTS = {
     "cylinder": "exact (B-Rep): 1 solid, 3 faces (2 planar, 1 cylindrical)",
     "cone": "exact (B-Rep): 1 solid, 3 faces (2 planar, 1 conical)",
     "difference": "exact (B-Rep): 1 solid, 4 faces (3 planar, 1 spherical)",
+    "cgal-difference": "exact (B-Rep): 1 solid, 4 faces (3 planar, 1 spherical)",
     "drilled-plate": "exact (B-Rep): 1 solid, 7 faces (6 planar, 1 cylindrical)",
     "cylinder-explicit-fn-is-prism": "exact (B-Rep): 1 solid, 8 faces (8 planar)",
     "rotate-torus": "exact (B-Rep): 1 solid, 1 face (1 toroidal)",
@@ -330,14 +355,29 @@ def stl_volume(text: str) -> tuple[float, int]:
 
 
 def run(
-    pythonscad: str, workdir: str, name: str, script_text: str, out: str, occt: bool = True, suffix: str = ".py"
+    pythonscad: str,
+    workdir: str,
+    name: str,
+    script_text: str,
+    out: str,
+    occt: bool = True,
+    suffix: str = ".py",
+    backend: str | None = None,
 ) -> tuple[str | None, str]:
     script = os.path.join(workdir, f"{name}{suffix}")
     with open(script, "w", encoding="utf-8") as f:
         f.write(script_text)
     target = os.path.join(workdir, f"{name}-render.step")
     proc = subprocess.run(
-        [pythonscad, "--trust-python", *(["--enable=occt"] if occt else []), "-o", target, script],
+        [
+            pythonscad,
+            "--trust-python",
+            *(["--enable=occt"] if occt else []),
+            *([f"--backend={backend}"] if backend else []),
+            "-o",
+            target,
+            script,
+        ],
         capture_output=True,
         text=True,
         timeout=TIMEOUT_SECONDS,
@@ -365,11 +405,14 @@ def main() -> int:
         jobs = []
         for name, body, check in CASES:
             out = os.path.join(workdir, f"{name}-render.step")
-            jobs.append((name, f"from pythonscad import *\n{body}\n", out, check))
+            jobs.append((name, f"from pythonscad import *\n{body}\n", out, check, None))
+        for name, body, check in CGAL_CASES:
+            out = os.path.join(workdir, f"{name}-render.step")
+            jobs.append((name, f"from pythonscad import *\n{body}\n", out, check, "cgal"))
         for name, obj, check in EXPORT_CASES:
             out = os.path.join(workdir, f"{name}.step")
             script = f"from pythonscad import *\nexport({obj}, {out!r})\nshow(cube(1))\n"
-            jobs.append((name, script, out, check))
+            jobs.append((name, script, out, check, None))
 
         for name, model, body, check in IMPORT_CASES:
             src = os.path.join(workdir, f"{name}-source.step")
@@ -379,7 +422,7 @@ def main() -> int:
                 print(f"FAIL {name}: writing the source file failed\n{log}", file=sys.stderr)
                 continue
             out = os.path.join(workdir, f"{name}-render.step")
-            jobs.append((name, "from pythonscad import *\n" + body.format(src=repr(src)) + "\n", out, check))
+            jobs.append((name, "from pythonscad import *\n" + body.format(src=repr(src)) + "\n", out, check, None))
 
         for name, model, fn, exact, tolerance, min_triangles in IMPORT_MESH_CASES:
             src = os.path.join(workdir, f"{name}-source.step")
@@ -422,8 +465,8 @@ def main() -> int:
             else:
                 print(f"ok   {name}")
 
-        for name, script, out, check in jobs:
-            text, log = run(pythonscad, workdir, name, script, out)
+        for name, script, out, check, backend in jobs:
+            text, log = run(pythonscad, workdir, name, script, out, backend=backend)
             error = "export failed" if text is None else check(text)
             if not error and "FILE_DESCRIPTION(('PythonSCAD Model')" not in text:
                 error = "header does not describe the file as 'PythonSCAD Model'"

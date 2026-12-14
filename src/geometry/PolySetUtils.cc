@@ -193,7 +193,11 @@ std::shared_ptr<const PolySet> getGeometryAsPolySet(const std::shared_ptr<const 
     if (!N->isEmpty()) {
       if (auto ps = CGALUtils::createPolySetFromNefPolyhedron3(*N->p3)) {
         ps->setConvexity(N->getConvexity());
+#ifdef ENABLE_OCCT
+        return BRepUtils::carryExact(*N, std::shared_ptr<const PolySet>(std::move(ps)));
+#else
         return ps;
+#endif
       }
       LOG(message_group::Error, "Nef->PolySet failed.");
     }

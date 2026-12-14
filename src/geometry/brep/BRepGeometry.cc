@@ -32,6 +32,9 @@
 #ifdef ENABLE_MANIFOLD
 #include "geometry/brep/BRepManifoldGeometry.h"
 #endif
+#ifdef ENABLE_CGAL
+#include "geometry/brep/BRepCGALNefGeometry.h"
+#endif
 
 // OpenCASCADE headers must stay in ExactShape.cc: newer OCCT versions pull in OCCT's
 // class Message from many headers, which clashes with printutils.h's struct Message.
@@ -271,7 +274,12 @@ std::shared_ptr<const Geometry> wrap(const std::shared_ptr<const Geometry>& geom
   if (const auto *ps = dynamic_cast<const PolySet *>(geom.get())) {
     return std::make_shared<const BRepGeometry>(*ps, std::move(exact));
   }
-  return geom;  // e.g. CGAL Nef polyhedra: no exact companion (yet)
+#ifdef ENABLE_CGAL
+  if (const auto *nef = dynamic_cast<const CGALNefGeometry *>(geom.get())) {
+    return std::make_shared<const BRepCGALNefGeometry>(*nef, std::move(exact));
+  }
+#endif
+  return geom;
 }
 
 }  // namespace
@@ -286,6 +294,14 @@ std::shared_ptr<const PolySet> carryExact(const Geometry& src, std::shared_ptr<c
 {
   return std::static_pointer_cast<const PolySet>(wrap(converted, exactOf(&src)));
 }
+
+#ifdef ENABLE_CGAL
+std::shared_ptr<const CGALNefGeometry> carryExact(const Geometry& src,
+                                                  std::shared_ptr<const CGALNefGeometry> converted)
+{
+  return std::static_pointer_cast<const CGALNefGeometry>(wrap(converted, exactOf(&src)));
+}
+#endif
 
 std::shared_ptr<const Geometry> attachBoolean(OpenSCADOperator op, const Geometry::Geometries& children,
                                               std::shared_ptr<const Geometry> result)
