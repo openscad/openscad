@@ -27,9 +27,11 @@
 #include <QPalette>
 #include <QString>
 #include <QWidget>
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <optional>
+#include <utility>
 
 #include "core/ColorUtil.h"
 #include "core/Settings.h"
@@ -76,13 +78,12 @@ float get_warmth_sort_value(const QColor& color)
   return c;
 }
 
-float get_lightness_sort_value(const QColor& color)
+std::pair<float, float> get_lightness_sort_value(const QColor& color)
 {
-  const auto h = std::abs(color.hsvHueF());
-  const auto l = color.lightnessF();
-  const auto c = 100.0f * l + 20.0f * h;
+  const auto l = static_cast<float>(color.lightnessF());
+  const auto h = std::max(0.0f, static_cast<float>(color.hsvHueF()));
 
-  return c;
+  return {l, h};
 }
 
 }  // namespace
@@ -279,7 +280,7 @@ void ColorList::sortByLightness(const bool descending)
     const auto c1 = get_lightness_sort_value(label1->backgroundColor());
     const auto c2 = get_lightness_sort_value(label2->backgroundColor());
 
-    return descending ? c1 < c2 : c1 > c2;
+    return descending ? c1 > c2 : c1 < c2;
   });
 }
 
