@@ -16,7 +16,10 @@ one_edge = polyhedron(pts, fcs, nurbs={
     "crease": {(5, 6): "smooth"},
 })
 
-# 2) Pillow: all edges semi-sharp, bottom edges sharp, one heavier corner
+# 2) Pillow: all edges semi-sharp, bottom edges sharp, one heavier corner.
+#    Mesh density: fn/fa/fs set the segments for a quarter circle on the
+#    longest cage edge, each doubling adds one subdivision level (fn wins over
+#    fa/fs). For a fixed density set "level" (1..6) inside nurbs instead.
 pillow = polyhedron(pts, fcs, fn=64, nurbs={
     "default_crease": 2,
     "crease": {(0, 1): "sharp", (1, 2): "sharp", (2, 3): "sharp", (3, 0): "sharp"},

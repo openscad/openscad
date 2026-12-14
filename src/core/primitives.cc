@@ -904,6 +904,13 @@ int PolyhedronNode::nurbsMeshLevel(double maxEdgeLength) const
   }
   int level = 1;
   while ((1 << level) < segments && level < 6) level++;
+  // A semi-sharp crease of sharpness s squeezes the rounding into a band of
+  // roughly 2^-s of the edge, so it needs about s extra levels to look round.
+  double maxSemiSharp = std::isinf(this->nurbs->default_crease) ? 0.0 : this->nurbs->default_crease;
+  for (const auto& [key, s] : this->nurbs->crease) {
+    if (!std::isinf(s)) maxSemiSharp = std::max(maxSemiSharp, s);
+  }
+  level = std::min(6, level + static_cast<int>(std::ceil(maxSemiSharp)));
   // Keep the mesh at a sane size for big cages.
   const double maxFaces = 2e6;
   while (level > 1 && static_cast<double>(this->faces.size()) * (1 << (2 * level)) > maxFaces) level--;
