@@ -703,7 +703,14 @@ PyMethodDef PyOpenSCADFunctions[] = {
    "3D solid from points and faces.\n"
    "polyhedron(points=[...], faces=[...])\n"
    "polyhedron(points=[...], faces=[...], convexity=2)\n"
-   "polyhedron(points=[...], faces=[...], colors=[...])"},
+   "polyhedron(points=[...], faces=[...], colors=[...])\n"
+   "polyhedron(points=[...], faces=[...], nurbs={...})"},
+  {"nurbs_surface", (PyCFunction)python_nurbs_surface, METH_VARARGS | METH_KEYWORDS,
+   "Open NURBS surface patch, combine patches with concat().\n"
+   "nurbs_surface(ctrl=[[...]], weights=None, knots_u=None, knots_v=None, degree=3, segments=8)"},
+  {"nurbs_patches", (PyCFunction)python_nurbs_patches, METH_VARARGS | METH_KEYWORDS,
+   "NURBS patches of a polyhedron with nurbs=, as list of dicts for nurbs_surface(**p).\n"
+   "nurbs_patches(obj, level=2, segments=8)"},
 #ifdef ENABLE_LIBFIVE
   {"frep", (PyCFunction)python_frep, METH_VARARGS | METH_KEYWORDS,
    "Implicit surface (F-Rep) from an expression.\n"
@@ -1082,7 +1089,7 @@ PyMethodDef PyOpenSCADMethods[] = {
                         path_extrude, "Path_extrude Object") OO_METHOD_ENTRY(resize, "Resize Object")
 
                         OO_METHOD_ENTRY(explode, "Explode a solid with a vector") OO_METHOD_ENTRY(
-                          mesh, "Mesh Object") OO_METHOD_ENTRY(inside, "check if given point is inside")
+                          mesh, "Mesh Object") OO_METHOD_ENTRY(nurbs_patches, "NURBS patches of a nurbs polyhedron") OO_METHOD_ENTRY(inside, "check if given point is inside")
                           OO_METHOD_ENTRY(bbox, "Evaluate Bound Box of object")
                             OO_METHOD_ENTRY(faces, "Create Faces list") OO_METHOD_ENTRY(
                               children, "Return Tupple from solid children")

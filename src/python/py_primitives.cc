@@ -986,6 +986,227 @@ PyObject *python_polyhedron(PyObject *self, PyObject *args, PyObject *kwargs)
   return PyOpenSCADObjectFromNode(&PyOpenSCADType, node);
 }
 
+// ---- nurbs_surface() / nurbs_patches() ----
+
+static bool python_nurbs_number(PyObject *obj, double& value, const char *what)
+{
+  if (PyBool_Check(obj) || python_numberval(obj, &value, nullptr, 0)) {
+    PyErr_Format(PyExc_ValueError, "nurbs_surface: %s must contain numbers", what);
+    return false;
+  }
+  return true;
+}
+
+static bool python_nurbs_list(PyObject *obj, std::vector<double>& out, const char *what)
+{
+  if (!python_is_sequence(obj)) {
+    PyErr_Format(PyExc_ValueError, "nurbs_surface: %s must be a list", what);
+    return false;
+  }
+  const Py_ssize_t n = PySequence_Size(obj);
+  for (Py_ssize_t i = 0; i < n; i++) {
+    PyObjectUniquePtr item(PySequence_GetItem(obj, i), &PyObjectDeleter);
+    double v;
+    if (!python_nurbs_number(item.get(), v, what)) return false;
+    out.push_back(v);
+  }
+  return true;
+}
+
+// int or (int, int)
+static bool python_nurbs_pair(PyObject *obj, int& a, int& b, const char *what)
+{
+  long v;
+  if (!PyBool_Check(obj) && !python_indexval(obj, &v)) {
+    a = b = static_cast<int>(v);
+    return true;
+  }
+  std::vector<double> pair;
+  if (python_is_sequence(obj) && PySequence_Size(obj) == 2 && python_nurbs_list(obj, pair, what)) {
+    a = static_cast<int>(pair[0]);
+    b = static_cast<int>(pair[1]);
+    return true;
+  }
+  PyErr_Clear();
+  PyErr_Format(PyExc_ValueError, "nurbs_surface: %s must be an integer or a pair of integers", what);
+  return false;
+}
+
+PyObject *python_nurbs_surface(PyObject *self, PyObject *args, PyObject *kwargs)
+{
+  DECLARE_INSTANCE();
+  char *kwlist[] = {"ctrl", "weights", "knots_u", "knots_v", "degree", "segments", "face", "exact", NULL};
+  PyObject *ctrl = NULL, *weights = NULL, *knots_u = NULL, *knots_v = NULL;
+  PyObject *degree = NULL, *segments = NULL, *face = NULL, *exact = NULL;
+  if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOOOOOO", kwlist, &ctrl, &weights, &knots_u, &knots_v,
+                                   &degree, &segments, &face, &exact)) {
+    PyErr_SetString(PyExc_TypeError,
+                    "Error during parsing nurbs_surface(ctrl, weights, knots_u, knots_v, degree, segments)");
+    return NULL;
+  }
+  (void)face;  // accepted so that nurbs_surface(**patch) works
+  (void)exact;
+
+  nurbs::NurbsPatch patch;
+  if (!python_is_sequence(ctrl)) {
+    PyErr_SetString(PyExc_ValueError, "nurbs_surface: ctrl must be a list of rows of points");
+    return NULL;
+  }
+  const Py_ssize_t n = PySequence_Size(ctrl);
+  for (Py_ssize_t i = 0; i < n; i++) {
+    PyObjectUniquePtr row(PySequence_GetItem(ctrl, i), &PyObjectDeleter);
+    if (!python_is_sequence(row.get())) {
+      PyErr_SetString(PyExc_ValueError, "nurbs_surface: ctrl must be a list of rows of points");
+      return NULL;
+    }
+    std::vector<Vector3d> pts;
+    const Py_ssize_t m = PySequence_Size(row.get());
+    for (Py_ssize_t j = 0; j < m; j++) {
+      PyObjectUniquePtr pt(PySequence_GetItem(row.get(), j), &PyObjectDeleter);
+      std::vector<double> xyz;
+      if (!python_nurbs_list(pt.get(), xyz, "ctrl") || xyz.size() != 3) {
+        PyErr_Clear();
+        PyErr_SetString(PyExc_ValueError, "nurbs_surface: every control point needs 3 coordinates");
+        return NULL;
+      }
+      pts.emplace_back(xyz[0], xyz[1], xyz[2]);
+    }
+    patch.ctrl.push_back(std::move(pts));
+  }
+  const int rows = static_cast<int>(patch.ctrl.size());
+  const int cols = rows > 0 ? static_cast<int>(patch.ctrl[0].size()) : 0;
+
+  patch.degree_u = patch.degree_v = 3;
+  if (degree != NULL && !python_nurbs_pair(degree, patch.degree_u, patch.degree_v, "degree")) return NULL;
+  if (degree == NULL) {  // default: cubic, or lower if there are not enough points
+    patch.degree_u = std::min(3, std::max(1, rows - 1));
+    patch.degree_v = std::min(3, std::max(1, cols - 1));
+  }
+  int seg_u = 8, seg_v = 8;
+  if (segments != NULL && !python_nurbs_pair(segments, seg_u, seg_v, "segments")) return NULL;
+
+  if (weights != NULL && weights != Py_None) {
+    if (!python_is_sequence(weights)) {
+      PyErr_SetString(PyExc_ValueError, "nurbs_surface: weights must have the shape of ctrl");
+      return NULL;
+    }
+    const Py_ssize_t wn = PySequence_Size(weights);
+    for (Py_ssize_t i = 0; i < wn; i++) {
+      PyObjectUniquePtr row(PySequence_GetItem(weights, i), &PyObjectDeleter);
+      std::vector<double> w;
+      if (!python_nurbs_list(row.get(), w, "weights")) return NULL;
+      patch.weights.push_back(std::move(w));
+    }
+  } else {
+    patch.weights.assign(rows, std::vector<double>(cols, 1.0));
+  }
+  if (knots_u != NULL && knots_u != Py_None) {
+    if (!python_nurbs_list(knots_u, patch.knots_u, "knots_u")) return NULL;
+  } else {
+    patch.knots_u = nurbs::clampedKnots(rows, patch.degree_u);
+  }
+  if (knots_v != NULL && knots_v != Py_None) {
+    if (!python_nurbs_list(knots_v, patch.knots_v, "knots_v")) return NULL;
+  } else {
+    patch.knots_v = nurbs::clampedKnots(cols, patch.degree_v);
+  }
+
+  const std::string error = nurbs::validate(patch);
+  if (!error.empty()) {
+    PyErr_SetString(PyExc_ValueError, error.c_str());
+    return NULL;
+  }
+
+  std::vector<Vector3d> points;
+  std::vector<std::vector<int>> faces;
+  nurbs::tessellate(patch, seg_u, seg_v, points, faces);
+
+  auto node = std::make_shared<PolyhedronNode>(instance);
+  node->points = std::move(points);
+  for (const auto& f : faces) node->faces.emplace_back(f.begin(), f.end());
+  node->convexity = 2;
+  python_retrieve_pyname(node);
+  return PyOpenSCADObjectFromNode(&PyOpenSCADType, node);
+}
+
+static PyObject *python_nurbs_patches_core(PyObject *obj, int level, int segments)
+{
+  PyObject *dummydict = nullptr;
+  std::shared_ptr<AbstractNode> anode = PyOpenSCADObjectToNode(obj, &dummydict);
+  auto poly = std::dynamic_pointer_cast<PolyhedronNode>(anode);
+  if (!poly || !poly->nurbs) {
+    PyErr_SetString(PyExc_TypeError,
+                    "nurbs_patches: object must be a polyhedron created with nurbs= (no transformations)");
+    return NULL;
+  }
+  nurbs::NurbsCage cage;
+  cage.points = poly->points;
+  for (const auto& face : poly->faces) cage.faces.emplace_back(face.begin(), face.end());
+  cage.spec = *poly->nurbs;
+  if (level <= 0) level = cage.spec.level > 0 ? cage.spec.level : 2;
+
+  const std::vector<nurbs::NurbsPatch> patches = nurbs::extractPatches(cage, level);
+
+  auto floatList = [](const std::vector<double>& v) {
+    PyObject *list = PyList_New(v.size());
+    for (size_t i = 0; i < v.size(); i++) PyList_SetItem(list, i, PyFloat_FromDouble(v[i]));
+    return list;
+  };
+  PyObject *result = PyList_New(patches.size());
+  for (size_t k = 0; k < patches.size(); k++) {
+    const nurbs::NurbsPatch& p = patches[k];
+    PyObject *ctrl = PyList_New(p.ctrl.size());
+    PyObject *weights = PyList_New(p.ctrl.size());
+    for (size_t i = 0; i < p.ctrl.size(); i++) {
+      PyObject *row = PyList_New(p.ctrl[i].size());
+      for (size_t j = 0; j < p.ctrl[i].size(); j++) {
+        const Vector3d& c = p.ctrl[i][j];
+        PyList_SetItem(row, j, floatList({c[0], c[1], c[2]}));
+      }
+      PyList_SetItem(ctrl, i, row);
+      PyList_SetItem(weights, i, floatList(p.weights[i]));
+    }
+    PyObject *dict = PyDict_New();
+    auto set = [&](const char *key, PyObject *value) {
+      PyDict_SetItemString(dict, key, value);
+      Py_DECREF(value);
+    };
+    set("face", PyLong_FromLong(p.face));
+    set("degree", Py_BuildValue("(ii)", p.degree_u, p.degree_v));
+    set("ctrl", ctrl);
+    set("weights", weights);
+    set("knots_u", floatList(p.knots_u));
+    set("knots_v", floatList(p.knots_v));
+    set("exact", PyBool_FromLong(p.exact));
+    set("segments", PyLong_FromLong(segments));
+    PyList_SetItem(result, k, dict);
+  }
+  return result;
+}
+
+PyObject *python_nurbs_patches(PyObject *self, PyObject *args, PyObject *kwargs)
+{
+  char *kwlist[] = {"obj", "level", "segments", NULL};
+  PyObject *obj = NULL;
+  int level = 0, segments = 8;
+  if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|ii", kwlist, &obj, &level, &segments)) {
+    PyErr_SetString(PyExc_TypeError, "Error during parsing nurbs_patches(obj, level, segments)");
+    return NULL;
+  }
+  return python_nurbs_patches_core(obj, level, segments);
+}
+
+PyObject *python_oo_nurbs_patches(PyObject *obj, PyObject *args, PyObject *kwargs)
+{
+  char *kwlist[] = {"level", "segments", NULL};
+  int level = 0, segments = 8;
+  if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|ii", kwlist, &level, &segments)) {
+    PyErr_SetString(PyExc_TypeError, "Error during parsing nurbs_patches(level, segments)");
+    return NULL;
+  }
+  return python_nurbs_patches_core(obj, level, segments);
+}
+
 #ifdef ENABLE_LIBFIVE
 PyObject *python_frep(PyObject *self, PyObject *args, PyObject *kwargs)
 {

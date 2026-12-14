@@ -1,4 +1,4 @@
-from typing import Any, Union, Optional, overload
+from typing import Any, Sequence, Union, Optional, overload
 
 OpenSCADObjects = Union["OpenSCADObject", list["OpenSCADObject"]]
 """Type for functions that accept either a single OpenSCAD object or a list of objects."""
@@ -190,6 +190,22 @@ class OpenSCADObject:
 
         Returns:
             The transformed object. The original object is unaffected.
+        """
+        ...
+
+    def nurbs_patches(self, level: int = 0, segments: int = 8) -> list[dict[str, Any]]:
+        """NURBS patches of a polyhedron created with ``nurbs=``.
+
+        Every patch is a dict usable as ``nurbs_surface(**patch)`` with the keys
+        ``face`` (cage face index), ``degree``, ``ctrl``, ``weights``,
+        ``knots_u``, ``knots_v``, ``exact`` and ``segments``. Patches with
+        ``exact=True`` are exact pieces of the limit surface. Moving only inner
+        control points, or moving all points with one function of their
+        position, keeps the patches watertight for ``concat()``.
+
+        Args:
+            level: Subdivision steps before extraction (>= 1), 0 = nurbs level or 2.
+            segments: Tessellation steps per patch edge used by nurbs_surface().
         """
         ...
 
@@ -933,6 +949,35 @@ def fill(*objects: OpenSCADObjects) -> OpenSCADObject:
     Returns:
         A new object representing the fill operation result. The original object is unaffected.
     """
+    ...
+
+def nurbs_surface(
+    ctrl: Sequence[Sequence[Vector3]],
+    weights: Optional[Sequence[Sequence[float]]] = None,
+    knots_u: Optional[Sequence[float]] = None,
+    knots_v: Optional[Sequence[float]] = None,
+    degree: Union[int, tuple[int, int]] = 3,
+    segments: Union[int, tuple[int, int]] = 8,
+    face: Optional[int] = None,
+    exact: Optional[bool] = None,
+) -> OpenSCADObject:
+    """Open NURBS surface patch. Combine patches with ``concat()``.
+
+    Args:
+        ctrl: Control net, ``ctrl[i][j]`` with i along u and j along v.
+        weights: Rational weights, same shape as ctrl (default all 1).
+        knots_u: Knot vector in u, ``len(ctrl) + degree_u + 1`` values
+                 (default clamped uniform).
+        knots_v: Knot vector in v (default clamped uniform).
+        degree: Degree, or ``(degree_u, degree_v)``.
+        segments: Tessellation steps per knot span, or a pair. Neighbouring
+                  patches need the same value to weld in ``concat()``.
+        face, exact: Ignored, accepted so that ``nurbs_surface(**patch)`` works.
+    """
+    ...
+
+def nurbs_patches(obj: OpenSCADObject, level: int = 0, segments: int = 8) -> list[dict[str, Any]]:
+    """NURBS patches of a polyhedron created with ``nurbs=``, see ``nurbs_patches`` method."""
     ...
 
 def mesh(

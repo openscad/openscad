@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "geometry/linalg.h"
+#include "geometry/nurbs/NurbsPatch.h"
 #include "geometry/nurbs/NurbsSpec.h"
 
 /**
@@ -63,6 +64,15 @@ struct SubdivisionResult {
  * The cage must have passed validate().
  */
 SubdivisionResult subdivide(const NurbsCage& cage, int level);
+
+/**
+ * The limit surface as bicubic Bezier patches (clamped NURBS), one per face
+ * after `level` (>= 1) subdivision steps. Faces whose neighbourhood is regular
+ * are exact pieces of the limit surface (exact = true). The others get the
+ * same boundary curves as their neighbours (watertight) and an approximated
+ * interior. Sharp creases are exact cubic curves.
+ */
+std::vector<NurbsPatch> extractPatches(const NurbsCage& cage, int level);
 
 // Longest cage edge, used to derive an automatic subdivision level.
 double maxEdgeLength(const NurbsCage& cage);

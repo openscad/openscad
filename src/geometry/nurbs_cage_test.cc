@@ -1,6 +1,8 @@
 #include <catch2/catch_all.hpp>
 #include <algorithm>
 #include <cmath>
+#include <map>
+#include <tuple>
 #include <vector>
 
 #include "geometry/linalg.h"
@@ -90,4 +92,59 @@ TEST_CASE("nurbs: validation messages", "[nurbs]")
   NurbsCage e = boxCage(1, 1, 1);
   e.spec.weight[3] = 0.0;
   CHECK(validate(e).find("weight") != std::string::npos);
+}
+
+TEST_CASE("nurbs: extracted patches are watertight and exact where regular", "[nurbs]")
+{
+  NurbsCage c = boxCage(60, 40, 20);
+  c.spec.default_crease = 1.0;
+  const std::vector<NurbsPatch> patches = extractPatches(c, 2);
+  REQUIRE(patches.size() == 6 * 16);
+
+  // weld tessellated patches and require a closed, consistently oriented mesh
+  std::map<std::tuple<long, long, long>, int> index;
+  std::map<std::pair<int, int>, int> directed;
+  int exactCount = 0;
+  for (const NurbsPatch& p : patches) {
+    REQUIRE(validate(p).empty());
+    exactCount += p.exact ? 1 : 0;
+    std::vector<Vector3d> pts;
+    std::vector<std::vector<int>> faces;
+    tessellate(p, 4, 4, pts, faces);
+    std::vector<int> map;
+    for (const Vector3d& q : pts) {
+      const auto key =
+        std::make_tuple(std::lround(q[0] * 1e6), std::lround(q[1] * 1e6), std::lround(q[2] * 1e6));
+      map.push_back(index.emplace(key, static_cast<int>(index.size())).first->second);
+    }
+    for (const auto& f : faces) {
+      for (int i = 0; i < 3; i++) directed[{map[f[i]], map[f[(i + 1) % 3]]}]++;
+    }
+  }
+  CHECK(exactCount == 72);
+  for (const auto& [edge, count] : directed) {
+    CHECK(count == 1);
+    CHECK(directed.count({edge.second, edge.first}) == 1);
+  }
+}
+
+TEST_CASE("nurbs: clamped bezier patch interpolates its corners", "[nurbs]")
+{
+  NurbsPatch p;
+  for (int i = 0; i < 4; i++) {
+    p.ctrl.emplace_back();
+    for (int j = 0; j < 4; j++)
+      p.ctrl.back().emplace_back(i, j, (i == 1 || i == 2) && (j == 1 || j == 2) ? 3 : 0);
+  }
+  p.weights.assign(4, std::vector<double>(4, 1.0));
+  p.knots_u = clampedKnots(4, 3);
+  p.knots_v = clampedKnots(4, 3);
+  REQUIRE(validate(p).empty());
+  std::vector<Vector3d> pts;
+  std::vector<std::vector<int>> faces;
+  tessellate(p, 2, 2, pts, faces);
+  REQUIRE(pts.size() == 9);
+  CHECK((pts[0] - Vector3d(0, 0, 0)).norm() < 1e-12);
+  CHECK((pts[8] - Vector3d(3, 3, 0)).norm() < 1e-12);
+  CHECK(pts[4][2] == Catch::Approx(3.0 * 0.75 * 0.75));  // centre: B-spline average
 }

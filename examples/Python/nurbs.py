@@ -29,4 +29,18 @@ pillow = polyhedron(pts, fcs, fn=64, nurbs={
 # 3) Fully smooth cage: the classic Catmull-Clark blob
 blob = polyhedron(pts, fcs, nurbs={"level": 4})
 
-show([one_edge, pillow.translate([80, 0, 0]), blob.translate([160, 0, 0])])
+# 4) Expert level: edit the NURBS patches of the limit surface directly.
+#    Moving every control point with one function of its position keeps
+#    shared patch borders identical, so concat() stays watertight.
+body = polyhedron(pts, fcs, nurbs={"default_crease": 1})
+patches = body.nurbs_patches()
+for p in patches:
+    for row in p["ctrl"]:
+        for c in row:
+            bx = max(0, 1 - (c[0] / 30 - 1) ** 2)
+            by = max(0, 1 - (c[1] / 20 - 1) ** 2)
+            c[2] += 8 * bx * by * c[2] / 20   # dome on top, bottom unchanged
+dome = concat([nurbs_surface(**p) for p in patches])
+
+show([one_edge, pillow.translate([80, 0, 0]), blob.translate([160, 0, 0]),
+      dome.translate([240, 0, 0])])

@@ -1,6 +1,7 @@
 #include "geometry/nurbs/NurbsCage.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <functional>
 #include <map>
@@ -352,7 +353,9 @@ CageAnalysis analyze(const NurbsCage& cage)
   return result;
 }
 
-SubdivisionResult subdivide(const NurbsCage& cage, int level)
+namespace {
+
+Level runLevels(const NurbsCage& cage, int level)
 {
   const Topology t = buildTopology(cage.points.size(), cage.faces);
 
@@ -373,12 +376,247 @@ SubdivisionResult subdivide(const NurbsCage& cage, int level)
   L.corner = cageCorners(cage, t);
 
   for (int i = 0; i < level; i++) L = step(L);
+  return L;
+}
 
+Vector3d cart(const Vector4d& p)
+{
+  return Vector3d(p[0] / p[3], p[1] / p[3], p[2] / p[3]);
+}
+
+using Curve = std::array<Vector4d, 4>;
+
+}  // namespace
+
+SubdivisionResult subdivide(const NurbsCage& cage, int level)
+{
+  Level L = runLevels(cage, level);
   SubdivisionResult result;
   result.points.reserve(L.P.size());
-  for (const Vector4d& p : L.P) result.points.emplace_back(p[0] / p[3], p[1] / p[3], p[2] / p[3]);
+  for (const Vector4d& p : L.P) result.points.push_back(cart(p));
   result.faces = std::move(L.faces);
   result.parentFace = std::move(L.parent);
+  return result;
+}
+
+std::vector<NurbsPatch> extractPatches(const NurbsCage& cage, int level)
+{
+  // After one step every face is a quad, so each face becomes one bicubic patch.
+  const Level L = runLevels(cage, std::max(level, 1));
+  const Topology t = buildTopology(L.P.size(), L.faces);
+  const size_t nv = L.P.size(), nf = L.faces.size();
+
+  auto edgeIndex = [&](int a, int b) { return t.index.at(NurbsSpec::edgeKey(a, b)); };
+  auto edgeSharp = [&](int e) -> double {
+    const Edge& ed = t.edges[e];
+    if (ed.boundary()) return INF;
+    auto it = L.sharp.find(NurbsSpec::edgeKey(ed.v0, ed.v1));
+    return it == L.sharp.end() ? 0.0 : it->second;
+  };
+  auto otherEnd = [&](int e, int v) { return t.edges[e].v0 == v ? t.edges[e].v1 : t.edges[e].v0; };
+  auto at = [&](int f, int k) {
+    const Face& face = L.faces[f];
+    const int n = static_cast<int>(face.size());
+    return face[((k % n) + n) % n];
+  };
+  auto pos = [&](int f, int v) {
+    const Face& face = L.faces[f];
+    return static_cast<int>(std::find(face.begin(), face.end(), v) - face.begin());
+  };
+  auto across = [&](int f, int a, int b) {
+    const Edge& ed = t.edges[edgeIndex(a, b)];
+    return ed.f0 == f ? ed.f1 : ed.f0;
+  };
+  auto outer = [&](int g, int v, int w) {  // neighbour of v in face g that is not w
+    const int k = pos(g, v);
+    return at(g, k + 1) == w ? at(g, k - 1) : at(g, k + 1);
+  };
+  auto opposite = [&](int g, int v) { return at(g, pos(g, v) + 2); };
+
+  // Vertex classification at the final level
+  std::vector<std::vector<int>> sharpEdges(nv);
+  std::vector<char> regular(nv, 0);
+  for (size_t v = 0; v < nv; v++) {
+    for (int e : t.vertEdges[v]) {
+      if (edgeSharp(e) > 0.0) sharpEdges[v].push_back(e);
+    }
+    regular[v] =
+      !L.corner[v] && sharpEdges[v].empty() && t.vertEdges[v].size() == 4 && t.vertFaces[v].size() == 4;
+  }
+
+  // Limit positions (homogeneous) and normals, used where no exact patch exists
+  std::vector<Vector4d> limit(nv);
+  std::vector<Vector3d> normal(nv, Vector3d::Zero());
+  for (size_t v = 0; v < nv; v++) {
+    const int vi = static_cast<int>(v);
+    const size_t ns = sharpEdges[v].size();
+    const size_t n = t.vertEdges[v].size();
+    if (L.corner[v] || ns >= 3 || n == 0) {
+      limit[v] = L.P[v];
+    } else if (ns == 2) {
+      limit[v] =
+        (L.P[otherEnd(sharpEdges[v][0], vi)] + 4.0 * L.P[v] + L.P[otherEnd(sharpEdges[v][1], vi)]) / 6.0;
+    } else if (t.vertFaces[v].size() == n) {
+      Vector4d sumE = Vector4d::Zero(), sumF = Vector4d::Zero();
+      for (int e : t.vertEdges[v]) sumE += L.P[otherEnd(e, vi)];
+      for (int f : t.vertFaces[v]) sumF += L.P[opposite(f, vi)];
+      const double dn = static_cast<double>(n);
+      limit[v] = (dn * dn * L.P[v] + 4.0 * sumE + sumF) / (dn * (dn + 5.0));
+    } else {
+      limit[v] = L.P[v];
+    }
+    for (int f : t.vertFaces[v]) {
+      const Vector3d d0 = cart(L.P[at(f, 2)]) - cart(L.P[at(f, 0)]);
+      const Vector3d d1 = cart(L.P[at(f, 3)]) - cart(L.P[at(f, 1)]);
+      normal[v] += d0.cross(d1);
+    }
+    if (normal[v].norm() > 0.0) normal[v].normalize();
+  }
+
+  // Boundary curves shared by both neighbour patches, stored from edge v0 to v1
+  std::map<int, Curve> curves;
+  auto storeCurve = [&](int a, int b, const Curve& c) {
+    const int e = edgeIndex(a, b);
+    if (curves.count(e)) return;
+    curves[e] = (t.edges[e].v0 == a) ? c : Curve{c[3], c[2], c[1], c[0]};
+  };
+  auto creaseNeighbour = [&](int v, int other) -> Vector4d {
+    if (!L.corner[v] && sharpEdges[v].size() == 2) {
+      for (int e : sharpEdges[v]) {
+        if (otherEnd(e, v) != other) return L.P[otherEnd(e, v)];
+      }
+    }
+    return 2.0 * L.P[v] - L.P[other];  // phantom point: clamped end
+  };
+  auto faceNormal = [&](int f) {
+    const Vector3d d0 = cart(L.P[at(f, 2)]) - cart(L.P[at(f, 0)]);
+    const Vector3d d1 = cart(L.P[at(f, 3)]) - cart(L.P[at(f, 1)]);
+    return d0.cross(d1);
+  };
+  // At a vertex on a crease or corner the tangent plane differs per side:
+  // use the faces next to edge e only. Smooth vertices use the full ring.
+  auto sideNormal = [&](int v, int e) -> Vector3d {
+    if (!L.corner[v] && sharpEdges[v].empty()) return normal[v];
+    Vector3d n = faceNormal(t.edges[e].f0);
+    if (!t.edges[e].boundary()) n += faceNormal(t.edges[e].f1);
+    return n.norm() > 0.0 ? Vector3d(n.normalized()) : normal[v];
+  };
+  auto getCurve = [&](int a, int b) -> Curve {
+    const int e = edgeIndex(a, b);
+    if (!curves.count(e)) {
+      Curve c;
+      if (std::isinf(edgeSharp(e))) {
+        // sharp crease: exact cubic B-spline curve along the crease
+        const Vector4d pa = creaseNeighbour(a, b), nb = creaseNeighbour(b, a);
+        c = {(pa + 4.0 * L.P[a] + L.P[b]) / 6.0, (2.0 * L.P[a] + L.P[b]) / 3.0,
+             (L.P[a] + 2.0 * L.P[b]) / 3.0, (L.P[a] + 4.0 * L.P[b] + nb) / 6.0};
+      } else {
+        // Hermite from limit positions, tangents projected into the tangent planes
+        const Vector3d xa = cart(limit[a]), xb = cart(limit[b]);
+        const Vector3d d = xb - xa;
+        const Vector3d na = sideNormal(a, e), nb = sideNormal(b, e);
+        const Vector3d ta = d - d.dot(na) * na;
+        const Vector3d tb = d - d.dot(nb) * nb;
+        const double wa = limit[a][3], wb = limit[b][3];
+        const double w1 = (2.0 * wa + wb) / 3.0, w2 = (wa + 2.0 * wb) / 3.0;
+        const Vector3d p1 = xa + ta / 3.0, p2 = xb - tb / 3.0;
+        c = {limit[a], Vector4d(w1 * p1[0], w1 * p1[1], w1 * p1[2], w1),
+             Vector4d(w2 * p2[0], w2 * p2[1], w2 * p2[2], w2), limit[b]};
+      }
+      storeCurve(a, b, c);
+    }
+    const Curve& c = curves[e];
+    return (t.edges[e].v0 == a) ? c : Curve{c[3], c[2], c[1], c[0]};
+  };
+
+  // Uniform cubic B-spline segment -> Bezier
+  static const double M[4][4] = {{1.0 / 6, 4.0 / 6, 1.0 / 6, 0},
+                                 {0, 4.0 / 6, 2.0 / 6, 0},
+                                 {0, 2.0 / 6, 4.0 / 6, 0},
+                                 {0, 1.0 / 6, 4.0 / 6, 1.0 / 6}};
+
+  std::vector<std::array<std::array<Vector4d, 4>, 4>> bez(nf);
+  std::vector<char> exact(nf, 0);
+
+  // Pass 1: regular faces are exact bicubic pieces of the limit surface
+  for (size_t f = 0; f < nf; f++) {
+    const int fi = static_cast<int>(f);
+    const int c0 = at(fi, 0), c1 = at(fi, 1), c2 = at(fi, 2), c3 = at(fi, 3);
+    if (!(regular[c0] && regular[c1] && regular[c2] && regular[c3])) continue;
+    int g[4][4];
+    const int g01 = across(fi, c0, c1), g12 = across(fi, c1, c2);
+    const int g23 = across(fi, c2, c3), g30 = across(fi, c3, c0);
+    g[1][1] = c0;
+    g[2][1] = c1;
+    g[2][2] = c2;
+    g[1][2] = c3;
+    g[1][0] = outer(g01, c0, c1);
+    g[2][0] = outer(g01, c1, c0);
+    g[3][1] = outer(g12, c1, c2);
+    g[3][2] = outer(g12, c2, c1);
+    g[2][3] = outer(g23, c2, c3);
+    g[1][3] = outer(g23, c3, c2);
+    g[0][2] = outer(g30, c3, c0);
+    g[0][1] = outer(g30, c0, c3);
+    g[0][0] = opposite(across(g01, c0, g[1][0]), c0);
+    g[3][0] = opposite(across(g01, c1, g[2][0]), c1);
+    g[3][3] = opposite(across(g12, c2, g[3][2]), c2);
+    g[0][3] = opposite(across(g23, c3, g[1][3]), c3);
+
+    auto& B = bez[f];
+    for (int a = 0; a < 4; a++) {
+      for (int b = 0; b < 4; b++) {
+        Vector4d sum = Vector4d::Zero();
+        for (int i = 0; i < 4; i++) {
+          for (int j = 0; j < 4; j++) sum += M[a][i] * M[b][j] * L.P[g[i][j]];
+        }
+        B[a][b] = sum;
+      }
+    }
+    exact[f] = 1;
+    storeCurve(c0, c1, {B[0][0], B[1][0], B[2][0], B[3][0]});
+    storeCurve(c1, c2, {B[3][0], B[3][1], B[3][2], B[3][3]});
+    storeCurve(c3, c2, {B[0][3], B[1][3], B[2][3], B[3][3]});
+    storeCurve(c0, c3, {B[0][0], B[0][1], B[0][2], B[0][3]});
+  }
+
+  // Pass 2: all faces take their borders from the shared table (bitwise
+  // identical seams), non-regular faces also get a Coons interior.
+  for (size_t f = 0; f < nf; f++) {
+    const int fi = static_cast<int>(f);
+    const int c0 = at(fi, 0), c1 = at(fi, 1), c2 = at(fi, 2), c3 = at(fi, 3);
+    auto& B = bez[f];
+    const Curve e01 = getCurve(c0, c1), e12 = getCurve(c1, c2);
+    const Curve e32 = getCurve(c3, c2), e03 = getCurve(c0, c3);
+    for (int k = 0; k < 4; k++) {
+      B[k][0] = e01[k];
+      B[3][k] = e12[k];
+      B[k][3] = e32[k];
+      B[0][k] = e03[k];
+    }
+    if (exact[f]) continue;
+    B[1][1] = B[1][0] + B[0][1] - B[0][0];
+    B[2][1] = B[2][0] + B[3][1] - B[3][0];
+    B[1][2] = B[1][3] + B[0][2] - B[0][3];
+    B[2][2] = B[2][3] + B[3][2] - B[3][3];
+  }
+
+  std::vector<NurbsPatch> result(nf);
+  for (size_t f = 0; f < nf; f++) {
+    NurbsPatch& p = result[f];
+    p.ctrl.assign(4, std::vector<Vector3d>(4));
+    p.weights.assign(4, std::vector<double>(4));
+    for (int a = 0; a < 4; a++) {
+      for (int b = 0; b < 4; b++) {
+        p.ctrl[a][b] = cart(bez[f][a][b]);
+        p.weights[a][b] = bez[f][a][b][3];
+      }
+    }
+    p.knots_u = clampedKnots(4, 3);
+    p.knots_v = clampedKnots(4, 3);
+    p.face = L.parent[f];
+    p.exact = exact[f];
+  }
   return result;
 }
 

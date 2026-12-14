@@ -749,6 +749,7 @@ def main():
               "src/geometry/nurbs/NurbsSpec.cc",
               "src/geometry/nurbs/NurbsCage.cc",
               "src/geometry/nurbs/NurbsEvaluate.cc",
+              "src/geometry/nurbs/NurbsPatch.cc",
               "src/geometry/cgal/CGALCache.cc",
               "src/geometry/cgal/cgalutils.cc",
               "src/geometry/cgal/cgalutils-kernel.cc",
