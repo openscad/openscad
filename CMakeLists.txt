@@ -1679,6 +1679,9 @@ set(CORE_SOURCES
   src/geometry/linear_extrude.cc
   src/geometry/rotate_extrude.cc
   src/geometry/organic_resample.cc
+  src/geometry/nurbs/NurbsSpec.cc
+  src/geometry/nurbs/NurbsCage.cc
+  src/geometry/nurbs/NurbsEvaluate.cc
   src/geometry/facing_check.cc
   src/geometry/drc_mesh.cc
   src/geometry/slope_check.cc
