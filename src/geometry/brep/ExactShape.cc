@@ -53,6 +53,10 @@
 #include <STEPControl_Writer.hxx>
 #include <TCollection_HAsciiString.hxx>
 #include <BRepBndLib.hxx>
+#include <BRepClass3d_SolidClassifier.hxx>
+#include <map>
+#include <numeric>
+#include <tuple>
 #include <GeomAbs_SurfaceType.hxx>
 #include <BRepGProp.hxx>
 #include <Bnd_Box.hxx>
@@ -484,6 +488,72 @@ std::shared_ptr<const ExactShape> ExactShape::revolve(std::shared_ptr<const Exac
   });
 }
 
+namespace {
+
+/// One closed shell of a faceted solid, made from one edge-connected group of faces.
+struct FacetedShell {
+  TopoDS_Shell shell;    // oriented outwards
+  double windingVolume;  // signed volume with the faces as given (sign = winding)
+  Bnd_Box box;
+  std::vector<gp_Pnt> points;
+  int depth = 0;    // number of shells it lies inside
+  int parent = -1;  // innermost shell it lies inside
+};
+
+/// Where all points of `inner` lie relative to `outer`: 1 inside, 0 outside, -1 mixed or on it.
+int pointsRelativeTo(const FacetedShell& inner, const FacetedShell& outer, double tolerance)
+{
+  if (inner.box.IsOut(outer.box)) return 0;
+  BRepClass3d_SolidClassifier classifier(BRepBuilderAPI_MakeSolid(outer.shell).Solid());
+  int in = 0, out = 0;
+  for (const gp_Pnt& p : inner.points) {
+    classifier.Perform(p, tolerance);
+    switch (classifier.State()) {
+    case TopAbs_IN:  ++in; break;
+    case TopAbs_OUT: ++out; break;
+    default:         return -1;
+    }
+    if (in && out) return -1;
+  }
+  return in ? 1 : 0;
+}
+
+/// Faces of a polyhedron grouped into edge-connected components (vertices identified by position).
+std::vector<std::vector<size_t>> faceComponents(const std::vector<Vector3d>& vertices,
+                                                const std::vector<std::vector<int>>& faces)
+{
+  std::map<std::tuple<double, double, double>, int> byPosition;
+  std::vector<int> canonical(vertices.size());
+  for (size_t i = 0; i < vertices.size(); ++i) {
+    const auto& v = vertices[i];
+    canonical[i] =
+      byPosition.emplace(std::make_tuple(v[0], v[1], v[2]), static_cast<int>(i)).first->second;
+  }
+  std::vector<size_t> root(faces.size());
+  std::iota(root.begin(), root.end(), 0);
+  const std::function<size_t(size_t)> find = [&](size_t f) {
+    return root[f] == f ? f : root[f] = find(root[f]);
+  };
+  std::map<std::pair<int, int>, size_t> edgeOwner;
+  for (size_t f = 0; f < faces.size(); ++f) {
+    const auto& face = faces[f];
+    for (size_t k = 0; k < face.size(); ++k) {
+      int a = canonical[face[k]], b = canonical[face[(k + 1) % face.size()]];
+      if (a == b) continue;
+      if (a > b) std::swap(a, b);
+      const auto [it, added] = edgeOwner.emplace(std::make_pair(a, b), f);
+      if (!added) root[find(f)] = find(it->second);
+    }
+  }
+  std::map<size_t, std::vector<size_t>> groups;
+  for (size_t f = 0; f < faces.size(); ++f) groups[find(f)].push_back(f);
+  std::vector<std::vector<size_t>> result;
+  for (auto& [r, members] : groups) result.push_back(std::move(members));
+  return result;
+}
+
+}  // namespace
+
 std::shared_ptr<const ExactShape> ExactShape::faceted(std::vector<Vector3d> vertices,
                                                       std::vector<std::vector<int>> faces)
 {
@@ -491,31 +561,97 @@ std::shared_ptr<const ExactShape> ExactShape::faceted(std::vector<Vector3d> vert
     return guarded("faceted solid", [&]() -> TopoDS_Shape {
       double size = 1;
       for (const auto& v : vertices) size = std::max(size, v.cwiseAbs().maxCoeff());
-      BRepBuilderAPI_Sewing sewing(1e-7 * size);
+      const double tolerance = 1e-7 * size;
       for (const auto& face : faces) {
-        if (face.size() < 3) continue;
-        BRepBuilderAPI_MakePolygon poly;
         for (int idx : face) {
           if (idx < 0 || idx >= static_cast<int>(vertices.size())) return {};
-          const auto& v = vertices[idx];
-          poly.Add(gp_Pnt(v[0], v[1], v[2]));
         }
-        poly.Close();
-        if (!poly.IsDone()) continue;  // degenerate face (all points equal)
-        BRepBuilderAPI_MakeFace planar(poly.Wire(), /*OnlyPlane*/ Standard_True);
-        if (!planar.IsDone()) return {};  // not planar: no exact faceted solid
-        sewing.Add(planar.Face());
       }
-      sewing.Perform();
-      std::vector<TopoDS_Shape> solids;
-      for (TopExp_Explorer ex(sewing.SewedShape(), TopAbs_SHELL); ex.More(); ex.Next()) {
-        const TopoDS_Shell& shell = TopoDS::Shell(ex.Current());
-        if (!BRep_Tool::IsClosed(shell)) return {};
+
+      // Every edge-connected group of faces must close up into one shell.
+      std::vector<FacetedShell> shells;
+      for (const auto& component : faceComponents(vertices, faces)) {
+        BRepBuilderAPI_Sewing sewing(tolerance);
+        FacetedShell fs{};
+        fs.windingVolume = 0;
+        int added = 0;
+        for (size_t f : component) {
+          const auto& face = faces[f];
+          if (face.size() < 3) continue;
+          BRepBuilderAPI_MakePolygon poly;
+          for (int idx : face) {
+            const auto& v = vertices[idx];
+            poly.Add(gp_Pnt(v[0], v[1], v[2]));
+            fs.points.emplace_back(v[0], v[1], v[2]);
+          }
+          for (size_t k = 1; k + 1 < face.size(); ++k) {
+            fs.windingVolume +=
+              vertices[face[0]].dot(vertices[face[k]].cross(vertices[face[k + 1]])) / 6;
+          }
+          poly.Close();
+          if (!poly.IsDone()) continue;  // degenerate face (all points equal)
+          BRepBuilderAPI_MakeFace planar(poly.Wire(), /*OnlyPlane*/ Standard_True);
+          if (!planar.IsDone()) return {};  // not planar: no exact faceted solid
+          sewing.Add(planar.Face());
+          ++added;
+        }
+        if (added == 0) continue;
+        sewing.Perform();
+        TopExp_Explorer ex(sewing.SewedShape(), TopAbs_SHELL);
+        if (!ex.More()) return {};
+        const TopoDS_Shell shell = TopoDS::Shell(ex.Current());
+        ex.Next();
+        if (ex.More() || !BRep_Tool::IsClosed(shell)) return {};
         BRepBuilderAPI_MakeSolid solid(shell);
         if (!solid.IsDone()) return {};
-        solids.push_back(orientOutwards(solid.Solid()));
+        const TopoDS_Shape outward = orientOutwards(solid.Solid());
+        // the explorer composes the solid's orientation into the shell's
+        fs.shell = TopoDS::Shell(TopExp_Explorer(outward, TopAbs_SHELL).Current());
+        BRepBndLib::Add(fs.shell, fs.box);
+        shells.push_back(std::move(fs));
       }
-      if (solids.empty()) return {};
+      if (shells.empty()) return {};
+
+      // Nesting: a shell inside an odd number of others is a cavity of the
+      // innermost one, otherwise it is the outer shell of a solid. Partly
+      // overlapping shells have no such reading.
+      for (size_t i = 0; i < shells.size(); ++i) {
+        for (size_t j = 0; j < shells.size(); ++j) {
+          if (i == j) continue;
+          const int rel = pointsRelativeTo(shells[i], shells[j], tolerance);
+          if (rel < 0) return {};
+          if (rel == 1) ++shells[i].depth;
+        }
+      }
+      for (size_t i = 0; i < shells.size(); ++i) {
+        for (size_t j = 0; j < shells.size(); ++j) {
+          if (shells[j].depth == shells[i].depth - 1 &&
+              pointsRelativeTo(shells[i], shells[j], tolerance) == 1) {
+            shells[i].parent = static_cast<int>(j);
+          }
+        }
+        if (shells[i].depth > 0 && shells[i].parent < 0) return {};
+      }
+      // The mesh describes the same solid only if the winding agrees: cavities
+      // wound against their outer shell, solids inside cavities with it.
+      const auto outermost =
+        std::find_if(shells.begin(), shells.end(), [](const auto& fs) { return fs.depth == 0; });
+      if (outermost == shells.end()) return {};
+      const bool outerSign = outermost->windingVolume > 0;
+      for (const auto& fs : shells) {
+        if ((fs.windingVolume > 0) != (outerSign == (fs.depth % 2 == 0))) return {};
+      }
+
+      std::vector<TopoDS_Shape> solids;
+      for (size_t i = 0; i < shells.size(); ++i) {
+        if (shells[i].depth % 2 != 0) continue;
+        BRepBuilderAPI_MakeSolid solid(shells[i].shell);
+        for (const auto& cavity : shells) {
+          if (cavity.parent == static_cast<int>(i)) solid.Add(TopoDS::Shell(cavity.shell.Reversed()));
+        }
+        if (!solid.IsDone()) return {};
+        solids.push_back(solid.Solid());
+      }
       const TopoDS_Shape raw = checkedSolid(compoundOf(solids));
       if (raw.IsNull()) return {};
       // Coplanar neighbours (e.g. a cube given as 12 triangles) become one face,

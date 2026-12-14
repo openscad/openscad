@@ -54,6 +54,23 @@ CUBE_TRIANGLES = (
     "polyhedron([[0,0,0],[10,0,0],[10,10,0],[0,10,0],[0,0,10],[10,0,10],[10,10,10],[0,10,10]], "
     "[[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,4,5],[0,5,1],[1,5,6],[1,6,2],[2,6,7],[2,7,3],[3,7,4],[3,4,0]])"
 )
+_CUBE_FACES = [[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,4,5],[0,5,1],[1,5,6],[1,6,2],[2,6,7],[2,7,3],[3,7,4],[3,4,0]]  # fmt: skip
+
+
+def nested_boxes(*boxes: tuple[float, float, bool]) -> str:
+    """One polyhedron made of axis-aligned cubes (low corner, size, reversed winding)."""
+    points, faces = [], []
+    for lo, size, reverse in boxes:
+        base = len(points)
+        hi = lo + size
+        points += [[lo, lo, lo], [hi, lo, lo], [hi, hi, lo], [lo, hi, lo], [lo, lo, hi], [hi, lo, hi], [hi, hi, hi], [lo, hi, hi]]
+        faces += [[base + i for i in (f[::-1] if reverse else f)] for f in _CUBE_FACES]
+    return f"polyhedron({points}, {faces})"
+
+
+# 10 mm cube with a 6 mm cavity: the inner shell is wound the other way round
+HOLLOW_CUBE = nested_boxes((0, 10, False), (2, 6, True))
+
 # box whose top square is turned by 30 degrees: the four side quads are not planar
 _TOP = [
     [round(5 + 7.0710678 * math.cos(math.radians(a)), 6), round(5 + 7.0710678 * math.sin(math.radians(a)), 6), 10]
@@ -229,6 +246,18 @@ CASES = [
         f"show({CUBE_TRIANGLES} - cylinder(h=30, r=3, center=True).translate([5, 5, 0]))",
         expect(CYLINDRICAL_SURFACE=1, PLANE=6, MANIFOLD_SOLID_BREP=1),
     ),
+    # nested shells: a cavity stays a cavity, a solid inside it stays a solid
+    ("polyhedron-cavity", f"show({HOLLOW_CUBE})", expect(PLANE=12, BREP_WITH_VOIDS=1, MANIFOLD_SOLID_BREP=0)),
+    (
+        "polyhedron-solid-in-cavity",
+        f"show({nested_boxes((0, 10, False), (2, 6, True), (4, 2, False))})",
+        expect(PLANE=18, BREP_WITH_VOIDS=1, MANIFOLD_SOLID_BREP=1),
+    ),
+    ("polyhedron-two-solids", f"show({nested_boxes((0, 2, False), (5, 2, False))})", expect(PLANE=12, MANIFOLD_SOLID_BREP=2)),
+    # inner shell wound like the outer one: the mesh does not describe a cavity there
+    ("polyhedron-nested-same-winding-falls-back", f"show({nested_boxes((0, 10, False), (2, 6, False))})", MESH),
+    # partly overlapping shells cannot be told apart into solids and cavities
+    ("polyhedron-overlapping-shells-fall-back", f"show({nested_boxes((0, 4, False), (2, 4, False))})", MESH),
     (
         "polyhedron-open-falls-back",
         "show(polyhedron([[0,0,0],[4,0,0],[0,4,0],[0,0,4]], [[0,1,2],[0,3,1],[0,2,3]]))",
@@ -296,6 +325,8 @@ IMPORT_CASES = [
 IMPORT_MESH_CASES = [
     ("import-mesh-coarse", "sphere(10) - cube(10)", 8, 4 / 3 * math.pi * 1000 * 7 / 8, 0.15, 50),
     ("import-mesh-fine", "sphere(10) - cube(10)", 64, 4 / 3 * math.pi * 1000 * 7 / 8, 0.005, 2000),
+    # the cavity must survive the STEP file: 10^3 - 6^3
+    ("import-mesh-cavity", HOLLOW_CUBE, 8, 1000 - 216, 1e-6, 24),
 ]
 
 # Same models, but written through the Python export() call (allownef=false path)
@@ -325,6 +356,8 @@ EXPECTED_REPORTS = {
     "polyhedron-tetra": "exact (B-Rep): 1 solid, 4 faces (4 planar)",
     "polyhedron-coplanar-triangles-merge": "exact (B-Rep): 1 solid, 6 faces (6 planar)",
     "polyhedron-boolean": "exact (B-Rep): 1 solid, 7 faces (6 planar, 1 cylindrical)",
+    "polyhedron-cavity": "exact (B-Rep): 1 solid, 12 faces (12 planar)",
+    "polyhedron-solid-in-cavity": "exact (B-Rep): 2 solids, 18 faces (18 planar)",
 }
 
 
