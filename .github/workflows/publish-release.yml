@@ -2,6 +2,9 @@ name: Publish from files.openscad.org
 
 on:
   workflow_dispatch:
+  # Publish automatically once the latest tag's files appear on files.openscad.org.
+  schedule:
+    - cron: '17 2 * * *'
 
 concurrency:
   group: publish-release
@@ -44,26 +47,34 @@ jobs:
           echo "Latest tag: $TAG"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Check for existing release
-        id: existing-release
+      - name: Check whether to publish
+        id: check
         run: |
           TAG="${{ steps.latest-tag.outputs.tag }}"
+          VERSION="${TAG#openscad-}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "A GitHub release for $TAG already exists. Nothing to do."
-            echo "has_release=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "No GitHub release for $TAG. Will create one from files.openscad.org."
-            echo "has_release=false" >> "$GITHUB_OUTPUT"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          curl -fsSL "$RC_INDEX_URL" -o rc.js
+          if [ "$GITHUB_EVENT_NAME" = schedule ] &&
+             ! awk -F"'" -v ver="OpenSCAD $VERSION" '$4 == ver {found=1} END {exit !found}' rc.js; then
+            # Tagged, but its files are not on files.openscad.org yet: check again on the next run.
+            echo "No files for $VERSION on files.openscad.org yet. Nothing to do."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "No GitHub release for $TAG. Will create one from files.openscad.org."
+          echo "publish=true" >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download release files from files.openscad.org
-        if: steps.existing-release.outputs.has_release == 'false'
+        if: steps.check.outputs.publish == 'true'
         run: |
           TAG="${{ steps.latest-tag.outputs.tag }}"
           VERSION="${TAG#openscad-}"
-          curl -fsSL "$RC_INDEX_URL" -o rc.js
           awk -F"'" -v ver="OpenSCAD $VERSION" '$4 == ver {print $8}' rc.js > urls.txt
           if [ ! -s urls.txt ]; then
             echo "::error::No entry for '$VERSION' found in $RC_INDEX_URL"
@@ -96,7 +107,7 @@ jobs:
           )
 
       - name: Create GitHub release
-        if: steps.existing-release.outputs.has_release == 'false'
+        if: steps.check.outputs.publish == 'true'
         run: |
           TAG="${{ steps.latest-tag.outputs.tag }}"
           VERSION="${TAG#openscad-}"
