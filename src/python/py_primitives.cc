@@ -1035,13 +1035,15 @@ static bool python_nurbs_pair(PyObject *obj, int& a, int& b, const char *what)
 PyObject *python_nurbs_surface(PyObject *self, PyObject *args, PyObject *kwargs)
 {
   DECLARE_INSTANCE();
-  char *kwlist[] = {"ctrl", "weights", "knots_u", "knots_v", "degree", "segments", "face", "exact", NULL};
+  char *kwlist[] = {"ctrl",     "weights", "knots_u", "knots_v", "degree",
+                    "segments", "face",    "exact",   NULL};
   PyObject *ctrl = NULL, *weights = NULL, *knots_u = NULL, *knots_v = NULL;
   PyObject *degree = NULL, *segments = NULL, *face = NULL, *exact = NULL;
-  if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOOOOOO", kwlist, &ctrl, &weights, &knots_u, &knots_v,
-                                   &degree, &segments, &face, &exact)) {
-    PyErr_SetString(PyExc_TypeError,
-                    "Error during parsing nurbs_surface(ctrl, weights, knots_u, knots_v, degree, segments)");
+  if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O|OOOOOOO", kwlist, &ctrl, &weights, &knots_u,
+                                   &knots_v, &degree, &segments, &face, &exact)) {
+    PyErr_SetString(
+      PyExc_TypeError,
+      "Error during parsing nurbs_surface(ctrl, weights, knots_u, knots_v, degree, segments)");
     return NULL;
   }
   (void)face;  // accepted so that nurbs_surface(**patch) works
@@ -1077,7 +1079,8 @@ PyObject *python_nurbs_surface(PyObject *self, PyObject *args, PyObject *kwargs)
   const int cols = rows > 0 ? static_cast<int>(patch.ctrl[0].size()) : 0;
 
   patch.degree_u = patch.degree_v = 3;
-  if (degree != NULL && !python_nurbs_pair(degree, patch.degree_u, patch.degree_v, "degree")) return NULL;
+  if (degree != NULL && !python_nurbs_pair(degree, patch.degree_u, patch.degree_v, "degree"))
+    return NULL;
   if (degree == NULL) {  // default: cubic, or lower if there are not enough points
     patch.degree_u = std::min(3, std::max(1, rows - 1));
     patch.degree_v = std::min(3, std::max(1, cols - 1));
@@ -1135,8 +1138,9 @@ static PyObject *python_nurbs_patches_core(PyObject *obj, int level, int segment
   std::shared_ptr<AbstractNode> anode = PyOpenSCADObjectToNode(obj, &dummydict);
   auto poly = std::dynamic_pointer_cast<PolyhedronNode>(anode);
   if (!poly || !poly->nurbs) {
-    PyErr_SetString(PyExc_TypeError,
-                    "nurbs_patches: object must be a polyhedron created with nurbs= (no transformations)");
+    PyErr_SetString(
+      PyExc_TypeError,
+      "nurbs_patches: object must be a polyhedron created with nurbs= (no transformations)");
     return NULL;
   }
   nurbs::NurbsCage cage;
