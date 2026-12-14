@@ -8,4 +8,5 @@ private slots:
   void initTestCase();
   void checkOpenClose();
   void checkReOpen();
+  void checkCloseAll();
 };
