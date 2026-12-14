@@ -91,7 +91,7 @@
           <item row="0" column="0">
            <widget class="QLabel" name="labelColorName">
             <property name="text">
-             <string>Name</string>
+             <string>Color name</string>
             </property>
             <property name="buddy">
              <cstring>lineEditColorName</cstring>
@@ -318,7 +318,7 @@
           <item row="1" column="0">
            <widget class="QLabel" name="labelColorRgbSelected">
             <property name="text">
-             <string>RGB</string>
+             <string>Color RGB</string>
             </property>
             <property name="buddy">
              <cstring>lineEditColorRgbSelected</cstring>
@@ -413,7 +413,7 @@
           <item row="0" column="0">
            <widget class="QLabel" name="labelColorNameSelected">
             <property name="text">
-             <string>Name</string>
+             <string>Color name</string>
             </property>
             <property name="buddy">
              <cstring>lineEditColorNameSelected</cstring>
