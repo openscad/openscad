@@ -77,6 +77,17 @@ void import_shell(PolySetBuilder& builder, StepKernel& sk, StepKernel::Shell *sh
           //
           double r = circ->r;
           Vector3d cent = circ->axis->point->pt;
+          int ind = builder.vertexIndex(pt1->pt);
+          stub.push_back(ind);
+          arc_ends.push_back(ind);
+          for (int i = 1; i < fn; i++) {
+            double ang = startang + (endang - startang) * i / static_cast<double>(fn);
+            Vector3d pt = cent + xdir * r * cos(ang) + ydir * r * sin(ang);
+            stub.push_back(builder.vertexIndex(pt));
+          }
+          ind = builder.vertexIndex(pt2->pt);
+          stub.push_back(ind);
+          arc_ends.push_back(ind);
 
         } else if (scurve != nullptr) {
           stub.push_back(builder.vertexIndex(pt1->pt));

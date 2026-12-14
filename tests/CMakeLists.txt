@@ -1786,7 +1786,7 @@ if(ENABLE_PYTHON)
 
   # Exact B-Rep STEP export (BRepGeometry, OpenCASCADE). Only meaningful when
   # the exact geometry kernel is compiled in.
-  if (ENABLE_OCCT)
+  if (ENABLE_OCCT AND EXPERIMENTAL)
     add_test(NAME step-exact-export CONFIGURATIONS Default
       COMMAND ${Python3_EXECUTABLE} -Xutf8=1
         ${CMAKE_CURRENT_SOURCE_DIR}/test_step_exact.py

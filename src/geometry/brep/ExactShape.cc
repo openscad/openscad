@@ -423,6 +423,13 @@ std::shared_ptr<const ExactShape> ExactShape::prism(std::shared_ptr<const ExactS
       return guarded("linear_extrude", [&]() -> TopoDS_Shape {
         gp_Trsf move;
         move.SetTranslation(gp_Vec(base[0], base[1], base[2]));
+        // gp_Trsf only preserves similarities; otherwise use the mesh fallback.
+        const Eigen::Matrix3d lin = placement.linear();
+        const Eigen::Matrix3d ltl = lin.transpose() * lin;
+        const double s2 = ltl.trace() / 3.0;
+        const bool similarity =
+          s2 > 0 && (ltl - s2 * Eigen::Matrix3d::Identity()).norm() <= 1e-9 * std::max(1.0, s2);
+        if (!similarity) return {};
         const gp_Trsf trsf = move * toTrsf(placement);
         const gp_Vec h(height[0], height[1], height[2]);
         std::vector<TopoDS_Shape> solids;
