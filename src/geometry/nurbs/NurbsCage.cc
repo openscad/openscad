@@ -475,9 +475,18 @@ std::vector<NurbsPatch> extractPatches(const NurbsCage& cage, int level)
 
   // Boundary curves shared by both neighbour patches, stored from edge v0 to v1
   std::map<int, Curve> curves;
-  auto storeCurve = [&](int a, int b, const Curve& c) {
+  // One value per vertex for all curves ending there: regular patches and
+  // Hermite curves compute the same point with different rounding.
+  std::map<int, Vector4d> cornerValue;
+  auto canonical = [&](int v, const Vector4d& value) {
+    return cornerValue.emplace(v, value).first->second;
+  };
+  auto storeCurve = [&](int a, int b, const Curve& curve) {
     const int e = edgeIndex(a, b);
     if (curves.count(e)) return;
+    Curve c = curve;
+    c[0] = canonical(a, c[0]);
+    c[3] = canonical(b, c[3]);
     curves[e] = (t.edges[e].v0 == a) ? c : Curve{c[3], c[2], c[1], c[0]};
   };
   auto creaseNeighbour = [&](int v, int other) -> Vector4d {
