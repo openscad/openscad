@@ -3,6 +3,7 @@
 #include "geometry/brep/ExactShape.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -53,7 +54,6 @@
 #include <STEPControl_Writer.hxx>
 #include <TCollection_HAsciiString.hxx>
 #include <BRepBndLib.hxx>
-#include <BRepClass3d_SolidClassifier.hxx>
 #include <map>
 #include <numeric>
 #include <random>
@@ -495,25 +495,43 @@ namespace {
 struct FacetedShell {
   TopoDS_Shell shell;    // oriented outwards
   double windingVolume;  // signed volume with the faces as given (sign = winding)
-  Bnd_Box box;
-  std::vector<gp_Pnt> points;
+  Eigen::AlignedBox3d box;
+  std::vector<Vector3d> points;                    // its vertices
+  std::vector<std::array<Vector3d, 3>> triangles;  // its faces, fanned
   int depth = 0;    // number of shells it lies inside
   int parent = -1;  // innermost shell it lies inside
 };
 
-/// Where all points of `inner` lie relative to `outer`: 1 inside, 0 outside, -1 mixed or on it.
-int pointsRelativeTo(const FacetedShell& inner, const FacetedShell& outer, double tolerance)
+/// Generalized winding number of the closed triangle mesh around p: +-1 inside,
+/// 0 outside, in between on the surface. NaN if p is one of its vertices.
+/// Plain geometry instead of OpenCASCADE's solid classifier, which crashes in
+/// the MSYS2/MinGW build (see writeStep()).
+double windingNumber(const std::vector<std::array<Vector3d, 3>>& triangles, const Vector3d& p)
 {
-  if (inner.box.IsOut(outer.box)) return 0;
-  BRepClass3d_SolidClassifier classifier(BRepBuilderAPI_MakeSolid(outer.shell).Solid());
+  double sum = 0;
+  for (const auto& t : triangles) {
+    const Vector3d a = t[0] - p, b = t[1] - p, c = t[2] - p;
+    const double la = a.norm(), lb = b.norm(), lc = c.norm();
+    if (la == 0 || lb == 0 || lc == 0) return std::nan("");
+    const double num = a.dot(b.cross(c));
+    const double den = la * lb * lc + a.dot(b) * lc + a.dot(c) * lb + b.dot(c) * la;
+    sum += 2 * std::atan2(num, den);  // solid angle of the triangle seen from p
+  }
+  return sum / (4 * M_PI);
+}
+
+/// Where all points of `inner` lie relative to `outer`: 1 inside, 0 outside, -1 mixed or on it.
+int pointsRelativeTo(const FacetedShell& inner, const FacetedShell& outer)
+{
+  if (!inner.box.intersects(outer.box)) return 0;
+  constexpr double eps = 1e-6;
   int in = 0, out = 0;
-  for (const gp_Pnt& p : inner.points) {
-    classifier.Perform(p, tolerance);
-    switch (classifier.State()) {
-    case TopAbs_IN:  ++in; break;
-    case TopAbs_OUT: ++out; break;
-    default:         return -1;
-    }
+  for (const Vector3d& p : inner.points) {
+    const double w = std::abs(windingNumber(outer.triangles, p));
+    if (std::isnan(w)) return -1;
+    if (std::abs(w - 1) < eps) ++in;
+    else if (w < eps) ++out;
+    else return -1;  // on the surface of outer
     if (in && out) return -1;
   }
   return in ? 1 : 0;
@@ -583,11 +601,13 @@ std::shared_ptr<const ExactShape> ExactShape::faceted(std::vector<Vector3d> vert
           for (int idx : face) {
             const auto& v = vertices[idx];
             poly.Add(gp_Pnt(v[0], v[1], v[2]));
-            fs.points.emplace_back(v[0], v[1], v[2]);
+            fs.points.push_back(v);
+            fs.box.extend(v);
           }
           for (size_t k = 1; k + 1 < face.size(); ++k) {
-            fs.windingVolume +=
-              vertices[face[0]].dot(vertices[face[k]].cross(vertices[face[k + 1]])) / 6;
+            const auto &a = vertices[face[0]], &b = vertices[face[k]], &c = vertices[face[k + 1]];
+            fs.windingVolume += a.dot(b.cross(c)) / 6;
+            fs.triangles.push_back({a, b, c});
           }
           poly.Close();
           if (!poly.IsDone()) continue;  // degenerate face (all points equal)
@@ -608,7 +628,10 @@ std::shared_ptr<const ExactShape> ExactShape::faceted(std::vector<Vector3d> vert
         const TopoDS_Shape outward = orientOutwards(solid.Solid());
         // the explorer composes the solid's orientation into the shell's
         fs.shell = TopoDS::Shell(TopExp_Explorer(outward, TopAbs_SHELL).Current());
-        BRepBndLib::Add(fs.shell, fs.box);
+        std::sort(fs.points.begin(), fs.points.end(), [](const Vector3d& a, const Vector3d& b) {
+          return std::lexicographical_compare(a.data(), a.data() + 3, b.data(), b.data() + 3);
+        });
+        fs.points.erase(std::unique(fs.points.begin(), fs.points.end()), fs.points.end());
         shells.push_back(std::move(fs));
       }
       if (shells.empty()) return {};
@@ -619,15 +642,14 @@ std::shared_ptr<const ExactShape> ExactShape::faceted(std::vector<Vector3d> vert
       for (size_t i = 0; i < shells.size(); ++i) {
         for (size_t j = 0; j < shells.size(); ++j) {
           if (i == j) continue;
-          const int rel = pointsRelativeTo(shells[i], shells[j], tolerance);
+          const int rel = pointsRelativeTo(shells[i], shells[j]);
           if (rel < 0) return {};
           if (rel == 1) ++shells[i].depth;
         }
       }
       for (size_t i = 0; i < shells.size(); ++i) {
         for (size_t j = 0; j < shells.size(); ++j) {
-          if (shells[j].depth == shells[i].depth - 1 &&
-              pointsRelativeTo(shells[i], shells[j], tolerance) == 1) {
+          if (shells[j].depth == shells[i].depth - 1 && pointsRelativeTo(shells[i], shells[j]) == 1) {
             shells[i].parent = static_cast<int>(j);
           }
         }
