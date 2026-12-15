@@ -91,8 +91,7 @@ std::pair<float, float> get_lightness_sort_value(const QColor& color)
 ColorList::ColorList(QWidget *parent) : QWidget(parent), ui(new Ui_ColorListWidget)
 {
   ui->setupUi(this);
-  const auto copyIcon = QIcon::fromTheme(
-    "edit-copy", ui->actionCopyColorName->icon());
+  const auto copyIcon = QIcon::fromTheme("edit-copy", ui->actionCopyColorName->icon());
 
   ui->actionCopyColorName->setIcon(copyIcon);
   ui->actionCopyColorRGB->setIcon(copyIcon);
