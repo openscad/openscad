@@ -97,7 +97,7 @@ jobs:
         with:
           msystem: CLANGARM64
           update: true
-          install: libxml2
+          install: libxml2 mingw-w64-clang-aarch64-mesa
           pacboy: ${{ env.PACBOY_PACKAGES }}
       - name: Build OpenSCAD
         run: |
@@ -107,7 +107,12 @@ jobs:
           cmake --build . -j4
           cmake --install . --prefix=.
       - name: Run Test Suite
+        env:
+          LIBGL_ALWAYS_SOFTWARE: 1
+          GALLIUM_DRIVER: llvmpipe
         run: |
+          # Use Mesa software OpenGL (not the system opengl32.dll) for the offscreen image tests.
+          cp /clangarm64/bin/opengl32.dll /clangarm64/bin/libgallium_wgl.dll build/
           cd build
           ctest -j4
       - name: Setup (detached) tmate session if enabled
