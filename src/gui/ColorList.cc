@@ -23,12 +23,10 @@
 #include <QClipboard>
 #include <QColor>
 #include <QColorDialog>
-#include <QFontMetricsF>
 #include <QObject>
 #include <QPalette>
 #include <QString>
 #include <QWidget>
-#include <QtMath>
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -88,37 +86,7 @@ std::pair<float, float> get_lightness_sort_value(const QColor& color)
   return {l, h};
 }
 
-// QLineEdit reserves one maximum-width character plus the frame, padding and any
-// actions. Replace that character with the widest formatted value for this font.
-QSize colorFieldSize(const QLineEdit& field, const QString& digits, int count, QChar separator)
-{
-  const auto fm = field.fontMetrics();
-  const QFontMetricsF metrics(fm);
-  qreal digitWidth = 0;
-  for (const auto digit : digits) {
-    digitWidth = std::max(digitWidth, metrics.horizontalAdvance(digit));
-  }
-  const int extraWidth = field.QLineEdit::minimumSizeHint().width() - fm.maxWidth();
-  const int textWidth = qCeil(count * digitWidth + metrics.horizontalAdvance(separator));
-  return {textWidth + extraWidth, field.QLineEdit::sizeHint().height()};
-}
-
 }  // namespace
-
-RgbChannelEdit::RgbChannelEdit(QWidget *parent) : QLineEdit(parent)
-{
-  setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-}
-
-QSize RgbChannelEdit::sizeHint() const
-{
-  return colorFieldSize(*this, QStringLiteral("0123456789"), 4, QLatin1Char('.'));
-}
-
-QSize HexColorEdit::minimumSizeHint() const
-{
-  return colorFieldSize(*this, QStringLiteral("0123456789abcdef"), 6, QLatin1Char('#'));
-}
 
 ColorList::ColorList(QWidget *parent) : QWidget(parent), ui(new Ui_ColorListWidget)
 {
