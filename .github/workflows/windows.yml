@@ -101,7 +101,8 @@ jobs:
       - name: Build OpenSCAD
         run: |
           mkdir build && cd build
-          cmake .. -G"Ninja" -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release -DEXPERIMENTAL=ON -DSNAPSHOT=ON
+          # Clipper2 lacks #include <iterator>, which clang/libc++ does not provide transitively.
+          cmake .. -G"Ninja" -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release -DEXPERIMENTAL=ON -DSNAPSHOT=ON -DCMAKE_CXX_FLAGS="-include iterator"
           cmake --build . -j4
           cmake --install . --prefix=.
       - name: Run Test Suite
