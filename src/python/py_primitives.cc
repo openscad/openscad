@@ -165,22 +165,37 @@ PyObject *python_cube(PyObject *self, PyObject *args, PyObject *kwargs)
   return PyOpenSCADObjectFromNode(&PyOpenSCADType, node);
 }
 
+// Called from the geometry/CSG worker threads (see python_doublefunc() in
+// pyopenscad.cc), so the GIL has to be acquired here explicitly.
 int sphereCalcIndInt(PyObject *func, Vector3d& dir)
 {
   dir.normalize();
+  PyGILState_STATE gstate = PyGILState_Ensure();
+
   PyObject *dir_p = PyList_New(3);
-  for (int i = 0; i < 3; i++) PyList_SetItem(dir_p, i, PyFloat_FromDouble(dir[i]));
+  for (int i = 0; i < 3; i++) PyList_SetItem(dir_p, i, PyFloat_FromDouble(dir[i]));  // steals ref
   PyObject *args = PyTuple_Pack(1, dir_p);
+  Py_DECREF(dir_p);
   PyObject *len_p = PyObject_CallObject(func, args);
-  double len = 0;
+  Py_DECREF(args);
+
   if (len_p == nullptr) {
     std::string errorstr;
-    python_catch_error(errorstr);
-    PyErr_SetString(PyExc_TypeError, errorstr.c_str());
-    LOG(message_group::Error, errorstr.c_str());
+    python_catch_error(errorstr);  // fetches and clears the pending exception
+    LOG(message_group::Error, "Python sphere radius callback failed: %1$s", errorstr);
+    PyGILState_Release(gstate);
     return 1;
   }
-  python_numberval(len_p, &len, nullptr, 0);
+  double len = 0;
+  int err = python_numberval(len_p, &len, nullptr, 0);
+  Py_DECREF(len_p);
+  if (err) {
+    PyErr_Clear();
+    LOG(message_group::Error, "Python sphere radius callback must return a number");
+    PyGILState_Release(gstate);
+    return 1;
+  }
+  PyGILState_Release(gstate);
   dir *= len;
   return 0;
 }
@@ -496,12 +511,12 @@ PyObject *python_sphere(PyObject *self, PyObject *args, PyObject *kwargs)
     return NULL;
   }
   if (rp != nullptr) {
-    if (python_numberval(rp, &r, &(node->dragflags), 1))
-      if (rp->ob_type == &PyFunction_Type) node->r_func = rp;
-    {
-      Py_INCREF(rp);
-
-      node->func_hash = python_func_hash(rp);  // neu
+    if (python_numberval(rp, &r, &(node->dragflags), 1)) {
+      if (PyFunction_Check(rp)) {
+        Py_INCREF(rp);  // kept alive by the node, evaluated later in a worker thread
+        node->r_func = rp;
+        node->func_hash = python_func_hash(rp);
+      }
     }
   }
   if (!isnan(r)) {
