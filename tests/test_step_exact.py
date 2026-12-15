@@ -68,6 +68,10 @@ def nested_boxes(*boxes: tuple[float, float, bool]) -> str:
     return f"polyhedron({points}, {faces})"
 
 
+# Windows builds use MSYS2's OpenCASCADE, whose solid classifier crashes; solids
+# with cavities fall back to the mesh there (see ExactShape.cc)
+CAVITIES_EXACT = sys.platform != "win32"
+
 # 10 mm cube with a 6 mm cavity: the inner shell is wound the other way round
 HOLLOW_CUBE = nested_boxes((0, 10, False), (2, 6, True))
 
@@ -247,11 +251,15 @@ CASES = [
         expect(CYLINDRICAL_SURFACE=1, PLANE=6, MANIFOLD_SOLID_BREP=1),
     ),
     # nested shells: a cavity stays a cavity, a solid inside it stays a solid
-    ("polyhedron-cavity", f"show({HOLLOW_CUBE})", expect(PLANE=12, BREP_WITH_VOIDS=1, MANIFOLD_SOLID_BREP=0)),
+    (
+        "polyhedron-cavity",
+        f"show({HOLLOW_CUBE})",
+        expect(PLANE=12, BREP_WITH_VOIDS=1, MANIFOLD_SOLID_BREP=0) if CAVITIES_EXACT else MESH,
+    ),
     (
         "polyhedron-solid-in-cavity",
         f"show({nested_boxes((0, 10, False), (2, 6, True), (4, 2, False))})",
-        expect(PLANE=18, BREP_WITH_VOIDS=1, MANIFOLD_SOLID_BREP=1),
+        expect(PLANE=18, BREP_WITH_VOIDS=1, MANIFOLD_SOLID_BREP=1) if CAVITIES_EXACT else MESH,
     ),
     ("polyhedron-two-solids", f"show({nested_boxes((0, 2, False), (5, 2, False))})", expect(PLANE=12, MANIFOLD_SOLID_BREP=2)),
     # inner shell wound like the outer one: the mesh does not describe a cavity there
@@ -325,9 +333,11 @@ IMPORT_CASES = [
 IMPORT_MESH_CASES = [
     ("import-mesh-coarse", "sphere(10) - cube(10)", 8, 4 / 3 * math.pi * 1000 * 7 / 8, 0.15, 50),
     ("import-mesh-fine", "sphere(10) - cube(10)", 64, 4 / 3 * math.pi * 1000 * 7 / 8, 0.005, 2000),
-    # the cavity must survive the STEP file: 10^3 - 6^3
-    ("import-mesh-cavity", HOLLOW_CUBE, 8, 1000 - 216, 1e-6, 24),
 ]
+if CAVITIES_EXACT:
+    # the cavity must survive the STEP file: 10^3 - 6^3 (reading it back
+    # classifies shells, which is what crashes on Windows)
+    IMPORT_MESH_CASES.append(("import-mesh-cavity", HOLLOW_CUBE, 8, 1000 - 216, 1e-6, 24))
 
 # Same models, but written through the Python export() call (allownef=false path)
 EXPORT_CASES = [
@@ -356,9 +366,10 @@ EXPECTED_REPORTS = {
     "polyhedron-tetra": "exact (B-Rep): 1 solid, 4 faces (4 planar)",
     "polyhedron-coplanar-triangles-merge": "exact (B-Rep): 1 solid, 6 faces (6 planar)",
     "polyhedron-boolean": "exact (B-Rep): 1 solid, 7 faces (6 planar, 1 cylindrical)",
-    "polyhedron-cavity": "exact (B-Rep): 1 solid, 12 faces (12 planar)",
-    "polyhedron-solid-in-cavity": "exact (B-Rep): 2 solids, 18 faces (18 planar)",
 }
+if CAVITIES_EXACT:
+    EXPECTED_REPORTS["polyhedron-cavity"] = "exact (B-Rep): 1 solid, 12 faces (12 planar)"
+    EXPECTED_REPORTS["polyhedron-solid-in-cavity"] = "exact (B-Rep): 2 solids, 18 faces (18 planar)"
 
 
 def report_error(log: str, segmented: bool, hint: bool = False, name: str = "") -> str | None:

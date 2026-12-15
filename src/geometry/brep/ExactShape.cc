@@ -87,6 +87,14 @@
 
 // printutils.h cannot be included here: its struct Message clashes with OCCT's
 // class Message (pulled in by the boolean headers). Logging goes through BRepGeometry.cc.
+// The MSYS2/MinGW build of OpenCASCADE 7.9 crashes (access violation in
+// Extrema_ExtCC) in BRepClass3d_SolidClassifier on some inputs. Anything that
+// lets OCCT classify, such as BRepCheck_Analyzer on a solid with cavities or
+// reading one back from STEP, is avoided there.
+#if defined(__MINGW32__) && OCC_VERSION_HEX >= 0x070900
+#define PYTHONSCAD_OCCT_CLASSIFIER_UNSAFE 1
+#endif
+
 namespace BRepUtils {
 void logWarning(const std::string& msg);
 }
@@ -655,6 +663,11 @@ std::shared_ptr<const ExactShape> ExactShape::faceted(std::vector<Vector3d> vert
           }
         }
         if (shells[i].depth > 0 && shells[i].parent < 0) return {};
+#ifdef PYTHONSCAD_OCCT_CLASSIFIER_UNSAFE
+        // A solid with cavities can neither be validated nor read back
+        // safely there: leave it to the mesh.
+        if (shells[i].depth > 0) return {};
+#endif
       }
       // The mesh describes the same solid only if the winding agrees: cavities
       // wound against their outer shell, solids inside cavities with it.
@@ -1032,7 +1045,7 @@ ExactShapeUtils::StepWriteResult ExactShapeUtils::writeStep(
     for (int attempt = 0; attempt < 2 && check != Roundtrip::Ok; ++attempt) {
       const TopoDS_Shape candidate = attempt == 0 ? shape : splitClosedFaces(shape);
       if (!writeStepFile(candidate, tmpfile.string(), options)) break;
-#if defined(__MINGW32__) && OCC_VERSION_HEX >= 0x070900
+#ifdef PYTHONSCAD_OCCT_CLASSIFIER_UNSAFE
       // MSYS2's OCCT 7.9 crashes (access violation in Extrema_ExtCC, reached from
       // ShapeFix_Solid::SolidFromShell) while reading such a split file back,
       // and the shape healing that runs there cannot be left out without
