@@ -68,6 +68,7 @@ jobs:
           name: Test Result Report (Windows)
           path: |
             build/Testing/Temporary/*_report.html
+            build/Testing/Temporary/LastTest.log
 
   build-arm64:
     runs-on: windows-11-arm
