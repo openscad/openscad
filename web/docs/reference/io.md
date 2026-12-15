@@ -51,7 +51,9 @@ Import geometry from a file. This is the PythonSCAD equivalent of OpenSCAD's `im
 
 **Supported formats** (by file extension):
 
-- **3D:** STL, OFF, OBJ, 3MF, STEP / STP; NEF3 when the build includes CGAL
+- **3D:** STL, OFF, OBJ, 3MF, STEP / STP; NEF3 when the build includes CGAL. With
+  [exact geometry](exact-geometry.md) enabled, STEP files are read through OpenCASCADE
+  and keep their exact shape.
 - **2D:** DXF, SVG; CDR when the build includes optional CDR support (`ENABLE_CDR`)
 
 `osimport` does **not** load `.scad` or `.py` files — use [`osuse`](#osuse) or

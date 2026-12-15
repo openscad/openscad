@@ -58,6 +58,7 @@ with the `-D` flag:
 | `USE_QT6`          | ON      | Use Qt6 instead of Qt5            |
 | `ENABLE_CGAL`      | ON      | Enable CGAL geometry backend      |
 | `ENABLE_MANIFOLD`  | ON      | Enable Manifold geometry backend  |
+| `ENABLE_OCCT`      | OFF     | Exact geometry and STEP via OpenCASCADE, see [Exact Geometry](reference/exact-geometry.md) |
 
 Example with custom options:
 
