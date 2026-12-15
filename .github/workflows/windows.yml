@@ -68,14 +68,13 @@ jobs:
           name: Test Result Report (Windows)
           path: |
             build/Testing/Temporary/*_report.html
-            build/Testing/Temporary/LastTest.log
 
-  build-windows-arm64:
+  build-arm64:
     runs-on: windows-11-arm
-    name: Windows ARM64 msvc
+    name: windows-11-arm
     defaults:
       run:
-        shell: pwsh
+        shell: msys2 {0}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -86,27 +85,23 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.debug_enabled }}
         with:
           detached: true
-      - name: Setup MSVC Environment
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: arm64
-      - name: Cache vcpkg dependencies
-        uses: actions/cache@v4
-        with:
-          path: C:\vcpkg\installed
-          key: vcpkg-installed-windows-arm64-${{ hashFiles('vcpkg.json') }}
-          restore-keys: |
-            vcpkg-installed-windows-arm64-
-      - name: Install flex and bison
+      - name: Calculate PACBOY_PACKAGES
+        shell: bash
         run: |
-          choco install winflexbison3 pkgconfiglite --no-progress -y
-          $shim = (Get-Command win_flex).Source | Split-Path
-          Copy-Item "$shim\win_flex.exe" "$shim\flex.exe" -Force
-          Copy-Item "$shim\win_bison.exe" "$shim\bison.exe" -Force
+          pwd
+          ./scripts/msys2-install-dependencies.sh
+      - name: Setup MSYS2 Environment
+        uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: CLANGARM64
+          update: true
+          install: libxml2
+          pacboy: ${{ env.PACBOY_PACKAGES }}
       - name: Build OpenSCAD
         run: |
           mkdir build && cd build
-          cmake .. -G"Ninja" -DCMAKE_BUILD_TYPE=Release -DEXPERIMENTAL=ON -DCMAKE_REQUIRE_FIND_PACKAGE_Lib3MF=OFF -DSNAPSHOT=ON -DHEADLESS=ON -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=arm64-windows -DVCPKG_HOST_TRIPLET=arm64-windows -DCMAKE_EXE_LINKER_FLAGS="/manifest:no" -DCMAKE_MODULE_LINKER_FLAGS="/manifest:no" -DCMAKE_SHARED_LINKER_FLAGS="/manifest:no" -DVCPKG_MANIFEST_FEATURES=tests -DUSE_BUILTIN_OPENCSG=TRUE -DCMAKE_EXE_LINKER_FLAGS="/LIBPATH:vcpkg_installed/arm64-windows/lib"
+          cmake .. -G"Ninja" -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release -DEXPERIMENTAL=ON -DSNAPSHOT=ON
           cmake --build . -j4
           cmake --install . --prefix=.
       - name: Run Test Suite
@@ -120,7 +115,7 @@ jobs:
         uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:
-          name: Test Result Report (Windows arm64 msvc)
+          name: Test Result Report (Windows arm64)
           path: |
             build/Testing/Temporary/*_report.html
             build/Testing/Temporary/LastTest.log
