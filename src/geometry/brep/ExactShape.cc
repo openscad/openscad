@@ -456,6 +456,7 @@ std::shared_ptr<const ExactShape> ExactShape::prism(std::shared_ptr<const ExactS
             if (wire.IsSame(outer)) continue;
             const TopoDS_Shape hole = checkedSolid(loftWire(wire, origin, scale, h));
             if (hole.IsNull()) return {};
+
             solid = runBoolean(BRepAlgoAPI_Cut(), solid, {std::make_shared<const TopoDS_Shape>(hole)});
             if (solid.IsNull()) return {};
           }
@@ -498,8 +499,8 @@ struct FacetedShell {
   Eigen::AlignedBox3d box;
   std::vector<Vector3d> points;                    // its vertices
   std::vector<std::array<Vector3d, 3>> triangles;  // its faces, fanned
-  int depth = 0;    // number of shells it lies inside
-  int parent = -1;  // innermost shell it lies inside
+  int depth = 0;                                   // number of shells it lies inside
+  int parent = -1;                                 // innermost shell it lies inside
 };
 
 /// Generalized winding number of the closed triangle mesh around p: +-1 inside,
