@@ -30,6 +30,7 @@
 #include <QtCore/qpoint.h>
 
 #include "core/Selection.h"
+#include "core/Settings.h"
 #include "geometry/linalg.h"
 #include "gui/qtgettext.h"
 #include "gui/Preferences.h"
@@ -42,6 +43,7 @@
 
 #include <QImage>
 #include <QOpenGLWidget>
+#include <QScopedValueRollback>
 #include <QSurfaceFormat>
 #include <QWidget>
 #include <iostream>
@@ -229,6 +231,10 @@ void QGLView::resizeGL(int w, int h)
 
 void QGLView::paintGL()
 {
+  if (edge_shader) {
+    edge_shader->black_point =
+      exporting ? 0.0f : static_cast<float>(Settings::Settings::blackPoint.value());
+  }
   GLView::paintGL();
 
   if (statusLabel) {
@@ -467,6 +473,19 @@ const QImage& QGLView::grabFrame()
   // Force reading from front buffer. Some configurations will read from the back buffer here.
   glReadBuffer(GL_FRONT);
   this->frame = grabFramebuffer();
+  return this->frame;
+}
+
+const QImage& QGLView::grabFrameForExport()
+{
+  if (Settings::Settings::blackPoint.value() == 0.0) return grabFrame();
+
+  // grabFramebuffer() calls paintGL(). Suppress the lift only for that paint.
+  {
+    QScopedValueRollback<bool> guard(exporting, true);
+    grabFrame();
+  }
+  update();
   return this->frame;
 }
 

@@ -1932,7 +1932,7 @@ void MainWindow::csgRender()
 
   if (animateWidget->dumpPictures()) {
     const int steps = animateWidget->nextFrame();
-    const QImage img = this->qglview->grabFrame();
+    const QImage img = this->qglview->grabFrameForExport();
     const QString filename = exportPath("png", QString("frame%1").arg(steps, 5, 10, QChar('0')));
     QImageWriter writer(filename, "PNG");
     if (!writer.write(img)) {
@@ -2654,7 +2654,7 @@ void MainWindow::actionExportFileFormat(int fmt)
   } break;
   case FileFormat::PNG: {
     // Grab first to make sure dialog box isn't part of the grabbed image
-    qglview->grabFrame();
+    qglview->grabFrameForExport();
     const QString suffix = "png";
     auto img_filename =
       QFileDialog::getSaveFileName(this, _("Export Image"), exportPath(suffix), _("PNG Files (*.png)"));

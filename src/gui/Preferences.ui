@@ -88,6 +88,34 @@
          </layout>
         </item>
         <item>
+         <layout class="QHBoxLayout" name="horizontalLayoutBlackPoint">
+          <item>
+           <widget class="QLabel" name="labelBlackPoint">
+            <property name="text">
+             <string>Black point:</string>
+            </property>
+            <property name="buddy">
+             <cstring>doubleSpinBoxBlackPoint</cstring>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QDoubleSpinBox" name="doubleSpinBoxBlackPoint">
+            <property name="toolTip">
+             <string>Raise the black point to reveal shading on dark objects in the 3D view. PNG exports are unaffected.</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="horizontalSpacerBlackPoint">
+            <property name="orientation">
+             <enum>Qt::Horizontal</enum>
+            </property>
+           </spacer>
+          </item>
+         </layout>
+        </item>
+        <item>
          <widget class="QCheckBox" name="checkBoxShowWarningsIn3dView">
           <property name="text">
            <string>Show Warnings and Errors in 3D View</string>
