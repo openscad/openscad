@@ -22,7 +22,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pick_runner:
+    # Prefer the project's self-hosted Apple Silicon runner when it is
+    # online and idle; otherwise fall back to the GitHub-hosted image.
+    # Fork PRs never run on the self-hosted runner. RUNNER_STATUS_TOKEN is a
+    # fine-grained PAT with "Administration: read" on this repository only;
+    # when it is missing or invalid, the hosted runner is used.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      runner: ${{ steps.pick.outputs.runner }}
+    steps:
+    - name: Pick macOS runner
+      id: pick
+      env:
+        GH_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+        REPO: ${{ github.repository }}
+        IS_FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+      run: |
+        hosted='"macos-26"'
+        self_hosted='["self-hosted","macOS","ARM64"]'
+        if [ "$IS_FORK" = "true" ] || [ -z "$GH_TOKEN" ]; then
+          echo "runner=$hosted" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        free=$(gh api "repos/$REPO/actions/runners" --jq \
+          '[.runners[] | select(.status == "online" and .busy == false
+            and ([.labels[].name] | index("macOS") and index("ARM64")))] | length' \
+          2>/dev/null || echo 0)
+        if [ "${free:-0}" -gt 0 ]; then
+          echo "runner=$self_hosted" >> "$GITHUB_OUTPUT"
+        else
+          echo "runner=$hosted" >> "$GITHUB_OUTPUT"
+        fi
+
   build_and_test:
+    needs: pick_runner
     strategy:
       matrix:
         os: [macos-26]
@@ -31,7 +66,7 @@ jobs:
         # the 90-minute job timeout. See #1026.
         # Use upstream's OSMesa backend for offscreen CI rendering rather
         # than Apple's software renderer (openscad/openscad#7074).
-    runs-on:  ${{ matrix.os }}
+    runs-on: ${{ fromJSON(needs.pick_runner.outputs.runner) }}
     name: ${{ matrix.os }} qt6
     # If it's not done in 90 minutes, something is wrong.
     # Default is 6 hours, which is a bit long to wait.
@@ -54,10 +89,12 @@ jobs:
         detached: true
         limit-access-to-actor: true
     - name: Workaround for https://github.com/actions/runner-images/issues/9966
+      if: runner.environment == 'github-hosted'
       run: |
         brew unlink python3
         brew link --overwrite python3
     - name: Install dependencies
+      if: runner.environment == 'github-hosted'
       env:
         # Also setdefault'd in get-dependencies.py for non-CI callers (#1132).
         HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
@@ -65,7 +102,17 @@ jobs:
         ./scripts/get-dependencies.py --yes --profile pythonscad-qt6
         brew install openscad/homebrew-tap/osmesa
         test -x "$(tr -d '\n' < third_party/macos-pyqt6-qt/prefix)/bin/qmake"
+    - name: Prepare Qt (self-hosted runner)
+      # The self-hosted runner has the Homebrew dependencies, OSMesa and the
+      # Python test dependencies preinstalled by an administrator; the job
+      # user cannot write to Homebrew. Only the per-checkout Qt prefix is
+      # prepared here.
+      if: runner.environment == 'self-hosted'
+      run: |
+        bash scripts/ci/prepare-macos-pyqt6-qt.sh
+        test -x "$(tr -d '\n' < third_party/macos-pyqt6-qt/prefix)/bin/qmake"
     - name: Install Python test dependencies (IPython + pexpect for --ipython tests)
+      if: runner.environment == 'github-hosted'
       run: |
         # Homebrew Python on macOS is "externally managed" (PEP 668),
         # so we go through pip --break-system-packages with a fallback
