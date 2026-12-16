@@ -129,7 +129,6 @@
 #include "gui/ExportPdfDialog.h"
 #include "gui/ExportSvgDialog.h"
 #include "gui/ExternalToolInterface.h"
-#include "gui/ImportUtils.h"
 #include "gui/LibraryInfoDialog.h"
 #include "gui/Measurement.h"
 #include "gui/OpenSCADApp.h"
@@ -430,7 +429,7 @@ void MainWindow::openFileFromPath(const QString& path, int line)
   if (editorDock->isVisible()) {
     auto guard = scopedSetCurrentOutput();
     activeEditor->setFocus();
-    if (!path.isEmpty()) tabManager->open(path);
+    if (!path.isEmpty() && !tabManager->open(path)) return;
     activeEditor->setFocus();
     activeEditor->setCursorPosition(line, 0);
   }
@@ -2328,8 +2327,6 @@ void MainWindow::setSelection(int index)
     return;
   }
 
-  currentlySelectedObject = index;
-
   auto location = selected_node->modinst->location();
   auto file = location.fileName();
   auto line = location.firstLine();
@@ -2337,9 +2334,8 @@ void MainWindow::setSelection(int index)
 
   // Unsaved files do have the pwd as current path, therefore we will not open a new
   // tab on click
-  if (!fs::is_directory(fs::path(file))) {
-    tabManager->open(QString::fromStdString(file));
-  }
+  if (!fs::is_directory(fs::path(file)) && !tabManager->open(QString::fromStdString(file))) return;
+  currentlySelectedObject = index;
 
   // removes all previsly configure selection indicators.
   renderedEditor->clearAllSelectionIndicators();
@@ -3321,15 +3317,7 @@ void MainWindow::handleFileDrop(const QUrl& url)
   if (url.scheme() != "file") return;
   // Also called directly when a file is dropped onto the editor, without dropEvent()
   auto guard = scopedSetCurrentOutput();
-  const auto fileName = url.toLocalFile();
-  const auto fileInfo = QFileInfo{fileName};
-  const auto suffix = fileInfo.suffix().toLower();
-  const auto cmd = Importer::knownFileExtensions[suffix];
-  if (cmd.isEmpty()) {
-    tabManager->open(fileName);
-  } else {
-    activeEditor->insert(cmd.arg(fileName));
-  }
+  tabManager->open(url.toLocalFile(), TabManager::OpenMode::Drop);
 }
 
 void MainWindow::on_helpActionAbout_triggered()
@@ -4154,7 +4142,11 @@ void MainWindow::restoreToolBarVisibility()
 
 void MainWindow::openRemainingFiles(const QStringList& filenames)
 {
-  for (int i = 1; i < filenames.size(); ++i) tabManager->createTab(filenames[i]);
+  for (int i = 1; i < filenames.size(); ++i) {
+    // Reuse the initial blank tab if the first file could not be opened.
+    const bool blank = activeEditor->filepath.isEmpty() && isEmpty();
+    tabManager->open(filenames[i], blank ? TabManager::OpenMode::Normal : TabManager::OpenMode::NewTab);
+  }
 
   activeEditor->setFocus();
 }

@@ -21,8 +21,7 @@ public:
   EditorInterface *editor;
   QSet<EditorInterface *> editorList;
 
-  void createTab(const QString& filename);
-  void openTabFile(const QString& filename);
+  enum class OpenMode { Normal, NewTab, Drop };
 
   // returns the name and tooltip of the tab for the given provided editor
   // if there is a path associated with an editor this is the filepath
@@ -41,7 +40,7 @@ public:
   bool saveAs(EditorInterface *edt);
   bool saveAs(EditorInterface *edt, const QString& filepath);
   bool saveACopy(EditorInterface *edt);
-  void open(const QString& filename);
+  bool open(const QString& filename, OpenMode mode = OpenMode::Normal);
   size_t count();
 
 public:
@@ -65,6 +64,8 @@ private:
   MainWindow *parent;
   QTabWidget *tabWidget;
 
+  void createTab(const QString& filename = {}, const QString& text = {});
+  void setTabContent(const QString& filename, const QString& text);
   bool maybeSave(int);
   [[nodiscard]] bool canCloseTabs() const;
   bool save(EditorInterface *edt, const QString& path);
