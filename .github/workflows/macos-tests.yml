@@ -77,6 +77,13 @@ jobs:
       with:
         submodules: 'recursive'
         persist-credentials: false
+    - name: Add Homebrew to PATH (self-hosted runner)
+      # The runner service does not inherit the Homebrew shell environment
+      # of the administrator account that installed the dependencies.
+      if: runner.environment == 'self-hosted'
+      run: |
+        echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+        echo "/opt/homebrew/sbin" >> "$GITHUB_PATH"
     - name: Fetch tags for version detection
       run: |
         git fetch --unshallow --tags || git fetch --tags
