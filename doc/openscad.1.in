@@ -94,7 +94,7 @@ The name is not case sensitive.
 .B \-\-preview[=throwntogether]
 If exporting an image, use an OpenCSG preview (optionally in throwntogether mode for quicker rendering).
 .TP
-.B \-\-animate[=N]
+.B \-\-animate=\fIN
 Export N animated frames as PNG images.
 .TP
 .B \-\-animate\-sharding=\fIshard\fB/\fInum_shards
