@@ -124,6 +124,10 @@ signals:
   void editorContentReloaded(EditorInterface *editor);
 
 private:
+  /// Called when open() targets a path that already has a tab (session restore, IPC, CLI):
+  /// make the buffer match the file on disk. Clean tabs reload silently; tabs with unsaved
+  /// edits that differ from disk ask before discarding them.
+  void syncExistingTabWithDisk(EditorInterface *edt);
   MainWindow *parent;
   QTabWidget *tabWidget;
   bool use_gvim = false;

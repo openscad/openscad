@@ -27,6 +27,7 @@
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QPoint>
+#include <QPushButton>
 #include <QSaveFile>
 #include <QSignalBlocker>
 #include <QShortcut>
@@ -769,6 +770,9 @@ void TabManager::open(const QString& filename)
   for (auto edt : editorList) {
     if (filename == edt->filepath) {
       tabWidget->setCurrentWidget(edt);
+      // The tab may come from a restored session (or an earlier open) and hold an older
+      // version of the file. An explicit open must show what is on disk now.
+      syncExistingTabWithDisk(edt);
       return;
     }
   }
@@ -789,6 +793,47 @@ void TabManager::open(const QString& filename)
   } else {
     createTab(filename);
   }
+}
+
+void TabManager::syncExistingTabWithDisk(EditorInterface *edt)
+{
+  if (!edt || edt->filepath.isEmpty() || isSessionLaunchTokenPath(edt->filepath)) return;
+
+  QFile file(edt->filepath);
+  if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return;
+  QTextStream in(&file);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+  in.setEncoding(QStringConverter::Utf8);
+#else
+  in.setCodec("UTF-8");
+#endif
+  const QString diskText = in.readAll();
+  file.close();
+
+  if (diskText == edt->toPlainText()) return;
+
+  if (edt->isContentModified()) {
+    QMessageBox box(parent);
+    box.setIcon(QMessageBox::Warning);
+    box.setWindowTitle(QString(_("Open File")));
+    box.setText(QString(_("%1 is already open with unsaved changes that differ from the file on disk."))
+                  .arg(plainEditorTitleForMessages(edt)));
+    box.setInformativeText(_("Reload the file from disk and discard the unsaved changes?"));
+    QPushButton *reloadButton = box.addButton(_("Reload from disk"), QMessageBox::DestructiveRole);
+    QPushButton *keepButton = box.addButton(_("Keep my changes"), QMessageBox::RejectRole);
+    box.setDefaultButton(keepButton);
+    box.exec();
+    if (box.clickedButton() != reloadButton) return;
+  }
+
+  // refreshDocument() works on the current editor; setCurrentWidget() above made edt current.
+  editor = edt;
+  if (!refreshDocument()) return;
+  editor->setContentModified(false);
+  const auto [fname, fpath] = getEditorTabNameWithModifier(editor);
+  setEditorTabName(fname, fpath, editor);
+  updateTabIcon(editor);
+  emit editorContentReloaded(editor);
 }
 
 void TabManager::createTab(const QString& filename, bool initializeEmptyEditor)
