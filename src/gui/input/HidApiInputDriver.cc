@@ -216,14 +216,18 @@ void HidApiInputDriver::hidapi_input(hid_device *hid_dev)
   unsigned char buf[BUFLEN];
   int len;
   // hid_read() returns -1 on error, for example when the device goes away.
-  // len must be signed, or the loop never ends and keeps a core busy.
   while ((len = hid_read(hid_dev, buf, BUFLEN)) > 0) {
     hidapi_log_input(buf, len);
     (this->*(dev->axis_decoder))(buf, len);
     (this->*(dev->button_decoder))(buf, len);
   }
   if (len < 0) {
+#if HID_API_VERSION_MAJOR > 0 || HID_API_VERSION_MINOR >= 15
+    HIDAPI_LOGP("E: %s", to_string(hid_read_error(hid_dev)));
+#else
+    // Before 0.15, hid_read() reports its errors through hid_error().
     HIDAPI_LOGP("E: %s", to_string(hid_error(hid_dev)));
+#endif
   }
   hid_close(hid_dev);
 }
