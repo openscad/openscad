@@ -191,7 +191,7 @@ limit the output to messages from those files.
 
 Render example001.scad into the .stl format (raw triangle data):
 .PP
-.B openscad -o example001.stl examples/example001.scad
+.B openscad -o example001.stl examples/Old/example001.scad
 .PP
 Compile a 2d image using a camera rotated 25 degrees in x and 35 in z,
 distance 500, with orthographic projection:
@@ -201,7 +201,7 @@ distance 500, with orthographic projection:
 Set the 'mode' variable in example017 so that it will render only the
 parts of the shape. Export to a .dxf file.
 .PP
-.B openscad -o example017.dxf -D'mode="parts"' examples/example017.scad
+.B openscad -o example017.dxf -D'mode="parts"' examples/Old/example017.scad
 
 .SH AUTHOR
 OpenSCAD was written by Claire 'Clifford' Wolf, Marius Kintel, and others.
