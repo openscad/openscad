@@ -766,6 +766,7 @@ def main():
               "src/geometry/cgal/cgalutils-closed.cc",
               "src/geometry/brep/BRepGeometry.cc",
               "src/geometry/brep/ExactShape.cc",
+              "src/geometry/nurbs/NurbsBRep.cc",
               "src/geometry/Geometry.cc",
               "src/geometry/GeometryCache.cc",
               "src/geometry/GeometryUtils.cc",

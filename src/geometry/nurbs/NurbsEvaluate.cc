@@ -3,17 +3,44 @@
 #include <utility>
 
 #include "geometry/PolySet.h"
+#ifdef ENABLE_OCCT
+#include "geometry/brep/BRepGeometry.h"
+#endif
+
+namespace {
+
+// Patches per cage face for the exact surface: level 2 gives 16 per quad,
+// enough for small deviations where the surface is not exactly a NURBS, and
+// few enough faces for a compact STEP file.
+constexpr int kExactLevel = 2;
+
+std::unique_ptr<PolySet> subdivisionMesh(const nurbs::NurbsCage& cage, const NurbsEvalOptions& options);
+
+}  // namespace
 
 std::unique_ptr<const Geometry> nurbs_evaluate(const nurbs::NurbsCage& cage,
                                                const NurbsEvalOptions& options)
 {
-  // Future B-Rep backend (OCCT), when available and enabled:
-  //   if (auto brep = nurbs_evaluate_brep(cage, nurbs::analyze(cage), options)) return brep;
-  return nurbs_evaluate_mesh(cage, options);
+  auto mesh = subdivisionMesh(cage, options);
+#ifdef ENABLE_OCCT
+  // The mesh stays the source of truth for rendering and mesh exports; the
+  // exact B-spline solid is built lazily, e.g. for a STEP export.
+  if (BRepUtils::enabled()) {
+    return BRepUtils::attachExact(std::move(mesh), ExactShape::nurbsCage(cage, kExactLevel));
+  }
+#endif
+  return mesh;
 }
 
 std::unique_ptr<const Geometry> nurbs_evaluate_mesh(const nurbs::NurbsCage& cage,
                                                     const NurbsEvalOptions& options)
+{
+  return subdivisionMesh(cage, options);
+}
+
+namespace {
+
+std::unique_ptr<PolySet> subdivisionMesh(const nurbs::NurbsCage& cage, const NurbsEvalOptions& options)
 {
   nurbs::SubdivisionResult sub = nurbs::subdivide(cage, options.level);
 
@@ -58,3 +85,5 @@ std::unique_ptr<const Geometry> nurbs_evaluate_mesh(const nurbs::NurbsCage& cage
   if (withColors) ps->colors = options.colors;
   return ps;
 }
+
+}  // namespace

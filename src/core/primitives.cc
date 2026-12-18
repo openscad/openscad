@@ -889,6 +889,7 @@ std::string PolyhedronNode::toString() const
     stream << ", nurbs = " << this->nurbs->toString();
     if (this->nurbs->level == 0 && this->discretizer) stream << ", " << *this->discretizer;
   }
+  if (this->nurbs_patch) stream << ", nurbs_patch = " << nurbs::toString(*this->nurbs_patch);
   stream << ")";
   return stream.str();
 }
@@ -953,6 +954,9 @@ std::unique_ptr<const Geometry> PolyhedronNode::createGeometry() const
   p->colors = this->colors;
   p->color_indices = this->color_indices;
 #ifdef ENABLE_OCCT
+  if (this->nurbs_patch) {
+    return BRepUtils::attachExact(std::move(p), ExactShape::nurbsSurface({*this->nurbs_patch}));
+  }
   // Every face becomes an exact planar face, so a polyhedron does not turn a
   // model with round parts back into a mesh.
   return BRepUtils::attachFacetedExact(std::move(p));

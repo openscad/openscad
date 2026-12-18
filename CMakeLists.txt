@@ -2113,9 +2113,10 @@ if (ENABLE_OCCT)
   target_include_directories(OpenSCADLibInternal SYSTEM PUBLIC ${OpenCASCADE_INCLUDE_DIR})
   target_link_libraries(OpenSCADLibInternal PUBLIC ${OCCT_TOOLKITS})
   target_compile_definitions(OpenSCADLibInternal PUBLIC ENABLE_OCCT)
-   set_source_files_properties(src/geometry/brep/ExactShape.cc
+   set_source_files_properties(src/geometry/brep/ExactShape.cc src/geometry/nurbs/NurbsBRep.cc
      PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
-  list(APPEND Sources src/geometry/brep/BRepGeometry.cc src/geometry/brep/ExactShape.cc)
+  list(APPEND Sources src/geometry/brep/BRepGeometry.cc src/geometry/brep/ExactShape.cc
+    src/geometry/nurbs/NurbsBRep.cc)
 endif()
 list(APPEND Sources
   src/openscad.cc

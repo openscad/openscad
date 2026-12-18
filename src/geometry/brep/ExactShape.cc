@@ -85,6 +85,8 @@
 #include <gp_Trsf.hxx>
 #include <gp_XYZ.hxx>
 
+#include "geometry/nurbs/NurbsBRep.h"
+
 // printutils.h cannot be included here: its struct Message clashes with OCCT's
 // class Message (pulled in by the boolean headers). Logging goes through BRepGeometry.cc.
 // The MSYS2/MinGW build of OpenCASCADE 7.9 crashes (access violation in
@@ -108,6 +110,7 @@ using ShapePtr = std::shared_ptr<const TopoDS_Shape>;
 
 struct ExactShape::Impl {
   std::string what;                 // for diagnostics
+  bool sewable = false;             // a surface concat() may sew with others
   std::function<ShapePtr()> build;  // the recipe, released after evaluation
   std::once_flag once;
   ShapePtr result;
@@ -121,6 +124,11 @@ struct ExactShapeFactory {
     impl->what = std::move(what);
     impl->build = std::move(build);
     return std::shared_ptr<const ExactShape>(new ExactShape(std::move(impl)));
+  }
+  static std::shared_ptr<const ExactShape> markSewable(std::shared_ptr<const ExactShape> node)
+  {
+    if (node) node->impl_->sewable = true;
+    return node;
   }
 };
 
@@ -708,16 +716,83 @@ std::shared_ptr<const ExactShape> ExactShape::fromShape(const TopoDS_Shape& shap
   return makeNode("import", [stored] { return stored; });
 }
 
+namespace {
+
+TopoDS_Shape sewPatches(const std::vector<nurbs::NurbsPatch>& patches)
+{
+  std::vector<TopoDS_Face> faces;
+  for (const auto& patch : patches) {
+    TopoDS_Face face = nurbs::brepFace(patch);
+    if (face.IsNull()) return {};
+    faces.push_back(face);
+  }
+  return nurbs::brepSew(faces, nurbs::brepTolerance(patches));
+}
+
+}  // namespace
+
+std::shared_ptr<const ExactShape> ExactShape::nurbsCage(nurbs::NurbsCage cage, int level)
+{
+  auto node = makeNode("NURBS surface", [cage = std::move(cage), level] {
+    return guarded("NURBS surface", [&] { return sewPatches(nurbs::extractPatches(cage, level)); });
+  });
+  return ExactShapeFactory::markSewable(node);
+}
+
+std::shared_ptr<const ExactShape> ExactShape::nurbsSurface(std::vector<nurbs::NurbsPatch> patches)
+{
+  auto node = makeNode("NURBS surface", [patches = std::move(patches)] {
+    return guarded("NURBS surface", [&]() -> TopoDS_Shape {
+      std::vector<TopoDS_Face> faces;
+      for (const auto& patch : patches) {
+        TopoDS_Face face = nurbs::brepFace(patch);
+        if (face.IsNull()) return {};
+        faces.push_back(face);
+      }
+      return nurbs::brepSew(faces, nurbs::brepTolerance(patches));
+    });
+  });
+  return ExactShapeFactory::markSewable(node);
+}
+
+std::shared_ptr<const ExactShape> ExactShape::sewn(std::vector<std::shared_ptr<const ExactShape>> children)
+{
+  if (children.empty()) return nullptr;
+  for (const auto& child : children) {
+    if (!child || !child->sewable()) return nullptr;
+  }
+  if (children.size() == 1) return children.front();
+  auto node = makeNode("sewn surfaces", [children = std::move(children)] {
+    return guarded("sewn surfaces", [&]() -> TopoDS_Shape {
+      std::vector<TopoDS_Face> faces;
+      std::vector<TopoDS_Shape> shapes;
+      for (const auto& child : children) {
+        const TopoDS_Shape *s = child->shape();
+        if (!s) return {};
+        shapes.push_back(*s);
+        for (const auto& f : facesOf(*s)) faces.push_back(f);
+      }
+      const double size = std::max(1.0, ExactShapeUtils::boundingDiagonal(compoundOf(shapes)));
+      return nurbs::brepSew(faces, 1e-6 * size);
+    });
+  });
+  return ExactShapeFactory::markSewable(node);
+}
+
+bool ExactShape::sewable() const { return impl_->sewable; }
+
 std::shared_ptr<const ExactShape> ExactShape::transformed(std::shared_ptr<const ExactShape> child,
                                                           const Transform3d& mat)
 {
   if (!child) return nullptr;
   if (mat.matrix() == Eigen::Matrix4d::Identity()) return child;
-  return makeNode("transform", [child = std::move(child), mat]() -> ShapePtr {
+  const bool sewable = child->sewable();
+  auto node = makeNode("transform", [child = std::move(child), mat]() -> ShapePtr {
     const TopoDS_Shape *s = child->shape();
     if (!s) return nullptr;
     return guarded("transform", [&] { return applyTransform(*s, mat); });
   });
+  return sewable ? ExactShapeFactory::markSewable(node) : node;
 }
 
 std::shared_ptr<const ExactShape> ExactShape::boolean(

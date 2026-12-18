@@ -1128,6 +1128,7 @@ PyObject *python_nurbs_surface(PyObject *self, PyObject *args, PyObject *kwargs)
   node->points = std::move(points);
   for (const auto& f : faces) node->faces.emplace_back(f.begin(), f.end());
   node->convexity = 2;
+  node->nurbs_patch = std::make_shared<const nurbs::NurbsPatch>(std::move(patch));
   python_retrieve_pyname(node);
   return PyOpenSCADObjectFromNode(&PyOpenSCADType, node);
 }

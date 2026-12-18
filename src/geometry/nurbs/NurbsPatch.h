@@ -23,6 +23,9 @@ struct NurbsPatch {
   bool exact = false;                        // exact piece of the cage limit surface
 };
 
+// Canonical text form (cache key of nurbs_surface()), full precision
+std::string toString(const NurbsPatch& patch);
+
 // Clamped uniform knot vector for n control points and the given degree.
 std::vector<double> clampedKnots(int n, int degree);
 

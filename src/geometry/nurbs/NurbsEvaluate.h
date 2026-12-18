@@ -10,14 +10,11 @@
 /**
  * Backend dispatch for NURBS polyhedra.
  *
- * PolyhedronNode only calls nurbs_evaluate() and never knows which backend
- * produced the geometry:
- *  - today:      subdivision mesh (PolySet), accuracy from `level`
- *  - with OCCT:  exact B-Rep first (regular regions as B-spline faces, the
- *                rest fitted within tolerance), mesh backend as fallback
- *
- * Adding the B-Rep backend only touches NurbsEvaluate.cc plus a new
- * NurbsBRep.cc; cage, spec, validation and analysis stay shared.
+ * PolyhedronNode only calls nurbs_evaluate():
+ *  - always:     subdivision mesh (PolySet), accuracy from `level`; it stays the
+ *                source of truth for rendering, mesh booleans and mesh exports
+ *  - with OCCT:  plus an exact solid (ExactShape::nurbsCage), built lazily from
+ *                the extracted patches as sewn B-spline faces, used by STEP export
  */
 struct NurbsEvalOptions {
   int level = 3;  // subdivision depth for the mesh backend

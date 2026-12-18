@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iomanip>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -106,6 +108,25 @@ std::vector<Vector3d> boundarySamples(std::vector<Vector3d> ctrl, std::vector<do
 }
 
 }  // namespace
+
+std::string toString(const NurbsPatch& p)
+{
+  std::ostringstream os;
+  os << std::setprecision(17) << "{degree = [" << p.degree_u << ", " << p.degree_v << "], ctrl = [";
+  for (size_t i = 0; i < p.ctrl.size(); i++) {
+    for (size_t j = 0; j < p.ctrl[i].size(); j++) {
+      const Vector3d& c = p.ctrl[i][j];
+      os << (i || j ? ", " : "") << "[" << c[0] << ", " << c[1] << ", " << c[2] << ", "
+         << p.weights[i][j] << "]";
+    }
+  }
+  os << "], knots_u = [";
+  for (size_t k = 0; k < p.knots_u.size(); k++) os << (k ? ", " : "") << p.knots_u[k];
+  os << "], knots_v = [";
+  for (size_t k = 0; k < p.knots_v.size(); k++) os << (k ? ", " : "") << p.knots_v[k];
+  os << "]}";
+  return os.str();
+}
 
 std::vector<double> clampedKnots(int n, int degree)
 {

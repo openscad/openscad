@@ -38,6 +38,7 @@
 #include "geometry/Geometry.h"
 #include "geometry/GeometryUtils.h"
 #include "geometry/linalg.h"
+#include "geometry/nurbs/NurbsPatch.h"
 #include "geometry/nurbs/NurbsSpec.h"
 
 PolySet organic_resample(const std::vector<Vector3d>& points, double max_mesh_size, double alpha = -1.0);
@@ -172,6 +173,9 @@ public:
   // Optional NURBS attributes: when set, points/faces are the control cage of
   // a smooth (subdivision / NURBS) surface instead of the final geometry.
   std::shared_ptr<const NurbsSpec> nurbs;
+  // Set by nurbs_surface(): points/faces are its tessellation, the patch is the
+  // exact surface (attached as B-spline face when exact geometry is on).
+  std::shared_ptr<const nurbs::NurbsPatch> nurbs_patch;
   // fn/fa/fs at creation time, used to derive the NURBS mesh level when nurbs->level == 0
   std::optional<CurveDiscretizer> discretizer;
 
