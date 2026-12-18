@@ -74,6 +74,16 @@ SubdivisionResult subdivide(const NurbsCage& cage, int level);
  */
 std::vector<NurbsPatch> extractPatches(const NurbsCage& cage, int level);
 
+/**
+ * The same limit surface with as few patches as possible, for exact export:
+ * every rectangular block of regular faces becomes one uniform B-spline
+ * surface (on the cage itself where it is regular, otherwise after `level`
+ * subdivision steps); only faces around extraordinary vertices and creases
+ * stay single Bezier patches. Patch borders meet exactly (also T-junctions
+ * between a large surface and small patches).
+ */
+std::vector<NurbsPatch> extractSurfaces(const NurbsCage& cage, int level);
+
 // Longest cage edge, used to derive an automatic subdivision level.
 double maxEdgeLength(const NurbsCage& cage);
 

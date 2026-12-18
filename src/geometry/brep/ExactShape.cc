@@ -734,7 +734,7 @@ TopoDS_Shape sewPatches(const std::vector<nurbs::NurbsPatch>& patches)
 std::shared_ptr<const ExactShape> ExactShape::nurbsCage(nurbs::NurbsCage cage, int level)
 {
   auto node = makeNode("NURBS surface", [cage = std::move(cage), level] {
-    return guarded("NURBS surface", [&] { return sewPatches(nurbs::extractPatches(cage, level)); });
+    return guarded("NURBS surface", [&] { return sewPatches(nurbs::extractSurfaces(cage, level)); });
   });
   return ExactShapeFactory::markSewable(node);
 }

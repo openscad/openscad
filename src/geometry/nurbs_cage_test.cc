@@ -148,3 +148,30 @@ TEST_CASE("nurbs: clamped bezier patch interpolates its corners", "[nurbs]")
   CHECK((pts[8] - Vector3d(3, 3, 0)).norm() < 1e-12);
   CHECK(pts[4][2] == Catch::Approx(3.0 * 0.75 * 0.75));  // centre: B-spline average
 }
+
+TEST_CASE("nurbs: a regular cage becomes a single B-spline surface", "[nurbs]")
+{
+  // torus cage: 8 x 4 quads, every vertex has 4 edges
+  NurbsCage c;
+  const int nu = 8, nv = 4;
+  for (int i = 0; i < nu; i++) {
+    for (int j = 0; j < nv; j++) {
+      const double a = 2 * M_PI * i / nu, b = 2 * M_PI * j / nv;
+      c.points.emplace_back((30 + 10 * std::cos(b)) * std::cos(a), (30 + 10 * std::cos(b)) * std::sin(a),
+                            10 * std::sin(b));
+    }
+  }
+  for (int i = 0; i < nu; i++) {
+    for (int j = 0; j < nv; j++) {
+      const int i1 = (i + 1) % nu, j1 = (j + 1) % nv;
+      c.faces.push_back({i * nv + j, i1 * nv + j, i1 * nv + j1, i * nv + j1});
+    }
+  }
+  REQUIRE(validate(c).empty());
+  REQUIRE(analyze(c).isExact());
+  const std::vector<NurbsPatch> surfaces = extractSurfaces(c, 2);
+  REQUIRE(surfaces.size() == 1);
+  CHECK(surfaces[0].exact);
+  CHECK(validate(surfaces[0]).empty());
+  CHECK(surfaces[0].ctrl.size() * surfaces[0].ctrl[0].size() == (nu + 3) * (nv + 3));
+}
