@@ -242,6 +242,7 @@ void QGLView::paintGL()
 
 void QGLView::mousePressEvent(QMouseEvent *event)
 {
+  grabMouse();
   if (!mouse_drag_active) {
     mouse_drag_moved = false;
   }
@@ -252,6 +253,7 @@ void QGLView::mousePressEvent(QMouseEvent *event)
 #else
   last_mouse = event->globalPos();
 #endif
+  event->accept();
 }
 
 /*
@@ -446,8 +448,7 @@ void QGLView::mouseMoveEvent(QMouseEvent *event)
 
 void QGLView::mouseReleaseEvent(QMouseEvent *event)
 {
-  mouse_drag_active = false;
-  releaseMouse();
+  mouse_drag_active = event->buttons() != Qt::NoButton;
 
   if (!mouse_drag_moved) {
     if (event->button() == Qt::RightButton) {
@@ -460,6 +461,8 @@ void QGLView::mouseReleaseEvent(QMouseEvent *event)
     }
   }
   mouse_drag_moved = false;
+  event->accept();
+  QTimer::singleShot(0, this, &QWidget::releaseMouse);
 }
 
 const QImage& QGLView::grabFrame()
