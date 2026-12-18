@@ -20,7 +20,11 @@
     "mesh.py",
     "path_extrude.py",
     "offset.py",
-    "sdf.py"
+    "sdf.py",
+    "nurbs_cage.py",
+    "nurbs_vase.py",
+    "nurbs_torus.py",
+    "nurbs_patches.py"
   ],
   "Functions": [
     "echo.scad",

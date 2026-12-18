@@ -48,6 +48,10 @@ v = polyhedron(pts, tris)
 v.show()
 ```
 
+The triangles from `mesh()` are counter-clockwise seen from outside, while `polyhedron()`
+expects clockwise faces. For a closed solid like this one `polyhedron()` notices that all
+faces are reversed and turns them around by itself.
+
 ## path\_extrude
 
 OpenSCAD has linear\_extrude to move along a straight line and rotate\_extrude to extrude along an arc. But there is nothing which can extrude along an arbritary line.

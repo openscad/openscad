@@ -1679,6 +1679,10 @@ set(CORE_SOURCES
   src/geometry/linear_extrude.cc
   src/geometry/rotate_extrude.cc
   src/geometry/organic_resample.cc
+  src/geometry/nurbs/NurbsSpec.cc
+  src/geometry/nurbs/NurbsCage.cc
+  src/geometry/nurbs/NurbsEvaluate.cc
+  src/geometry/nurbs/NurbsPatch.cc
   src/geometry/facing_check.cc
   src/geometry/drc_mesh.cc
   src/geometry/slope_check.cc
@@ -2109,9 +2113,10 @@ if (ENABLE_OCCT)
   target_include_directories(OpenSCADLibInternal SYSTEM PUBLIC ${OpenCASCADE_INCLUDE_DIR})
   target_link_libraries(OpenSCADLibInternal PUBLIC ${OCCT_TOOLKITS})
   target_compile_definitions(OpenSCADLibInternal PUBLIC ENABLE_OCCT)
-   set_source_files_properties(src/geometry/brep/ExactShape.cc
+   set_source_files_properties(src/geometry/brep/ExactShape.cc src/geometry/nurbs/NurbsBRep.cc
      PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
-  list(APPEND Sources src/geometry/brep/BRepGeometry.cc src/geometry/brep/ExactShape.cc)
+  list(APPEND Sources src/geometry/brep/BRepGeometry.cc src/geometry/brep/ExactShape.cc
+    src/geometry/nurbs/NurbsBRep.cc)
 endif()
 list(APPEND Sources
   src/openscad.cc

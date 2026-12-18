@@ -11,6 +11,7 @@
 
 #include "core/enums.h"
 #include "geometry/linalg.h"
+#include "geometry/nurbs/NurbsCage.h"
 
 class TopoDS_Shape;
 
@@ -73,6 +74,20 @@ public:
    */
   static std::shared_ptr<const ExactShape> faceted(std::vector<Vector3d> vertices,
                                                    std::vector<std::vector<int>> faces);
+
+  /**
+   * Exact NURBS surface: one B-spline face per patch, sewn along common borders.
+   * A closed result is a solid, an open one a shell. Fails (no shape) if a patch
+   * cannot be represented, so the mesh is used instead.
+   */
+  static std::shared_ptr<const ExactShape> nurbsSurface(std::vector<nurbs::NurbsPatch> patches);
+  /// Same for the limit surface of a NURBS cage; the patches are only extracted when the
+  /// exact shape is needed (e.g. STEP export), at the given subdivision level
+  static std::shared_ptr<const ExactShape> nurbsCage(nurbs::NurbsCage cage, int level);
+  /// Faces of all children sewn into one surface/solid (concat()); nullptr unless all are sewable()
+  static std::shared_ptr<const ExactShape> sewn(std::vector<std::shared_ptr<const ExactShape>> children);
+  /// True for surfaces that concat() may sew: made by nurbsSurface()/sewn(), possibly transformed
+  [[nodiscard]] bool sewable() const;
 
   /// An already computed solid, e.g. read from a STEP file
   static std::shared_ptr<const ExactShape> fromShape(const TopoDS_Shape& shape);

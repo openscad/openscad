@@ -1860,6 +1860,27 @@ GeometryEvaluator::ResultObject GeometryEvaluator::applyToChildren3D(const Abstr
     }
     if (!any) break;
     auto geom_u = builder.build();
+#ifdef ENABLE_OCCT
+    // NURBS surfaces (nurbs_surface(), nurbs polyhedra) are sewn exactly as
+    // well, so concat() of patches exports as an exact STEP solid.
+    if (BRepUtils::enabled()) {
+      std::vector<std::shared_ptr<const ExactShape>> exacts;
+      for (const auto& item : children) {
+        if (!std::dynamic_pointer_cast<const PolySet>(item.second)) continue;
+        auto exact = BRepUtils::exactOf(item.second.get());
+        if (!exact || !exact->sewable()) {
+          exacts.clear();
+          break;
+        }
+        exacts.push_back(std::move(exact));
+      }
+      if (!exacts.empty()) {
+        std::shared_ptr<const Geometry> sewn(
+          BRepUtils::attachExact(std::move(geom_u), ExactShape::sewn(std::move(exacts))));
+        return ResultObject::mutableResult(sewn);
+      }
+    }
+#endif
     std::shared_ptr<const Geometry> geom_s(geom_u.release());
     return ResultObject::mutableResult(geom_s);
   }

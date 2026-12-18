@@ -54,6 +54,9 @@
 #ifdef ENABLE_OCCT
 #include "geometry/brep/BRepGeometry.h"
 #endif
+#include "geometry/nurbs/NurbsCage.h"
+#include "geometry/nurbs/NurbsEvaluate.h"
+#include "geometry/polyhedron_orientation.h"
 #include "utils/calc.h"
 #include "utils/degree_trig.h"
 #include "utils/printutils.h"
@@ -882,19 +885,79 @@ std::string PolyhedronNode::toString() const
       stream << colind;
     }
   }
-  stream << "], convexity = " << this->convexity << ")";
+  stream << "], convexity = " << this->convexity;
+  if (this->nurbs) {
+    stream << ", nurbs = " << this->nurbs->toString();
+    if (this->nurbs->level == 0 && this->discretizer) stream << ", " << *this->discretizer;
+  }
+  if (this->nurbs_patch) stream << ", nurbs_patch = " << nurbs::toString(*this->nurbs_patch);
+  if (this->fix_orientation && !this->nurbs && polyhedron_inside_out(this->points, this->faces)) {
+    stream << ", orientation = \"reversed\"";
+  }
+  stream << ")";
   return stream.str();
+}
+
+int PolyhedronNode::nurbsMeshLevel(double maxEdgeLength) const
+{
+  if (this->nurbs->level > 0) return this->nurbs->level;
+  // Treat the longest cage edge like a quarter circle: fn/fa/fs give the
+  // wanted number of segments, each subdivision step doubles them.
+  int segments = 8;
+  if (this->discretizer) {
+    segments = this->discretizer->getCircularSegmentCount(maxEdgeLength, 90.0).value_or(segments);
+  }
+  int level = 1;
+  while ((1 << level) < segments && level < 6) level++;
+  // A semi-sharp crease of sharpness s squeezes the rounding into a band of
+  // roughly 2^-s of the edge, so it needs about s extra levels to look round.
+  double maxSemiSharp = std::isinf(this->nurbs->default_crease) ? 0.0 : this->nurbs->default_crease;
+  for (const auto& [key, s] : this->nurbs->crease) {
+    if (!std::isinf(s)) maxSemiSharp = std::max(maxSemiSharp, s);
+  }
+  level = std::min(6, level + static_cast<int>(std::ceil(maxSemiSharp)));
+  // Keep the mesh at a sane size for big cages.
+  const double maxFaces = 2e6;
+  while (level > 1 && static_cast<double>(this->faces.size()) * (1 << (2 * level)) > maxFaces) level--;
+  return level;
 }
 
 std::unique_ptr<const Geometry> PolyhedronNode::createGeometry() const
 {
+  if (this->nurbs) {
+    nurbs::NurbsCage cage;
+    cage.points = this->points;
+    cage.faces.reserve(this->faces.size());
+    for (const auto& face : this->faces) cage.faces.emplace_back(face.begin(), face.end());
+    // a cage wound the other way round (e.g. from mesh()) is turned around
+    if (polyhedron_inside_out(cage.points, cage.faces)) {
+      for (auto& face : cage.faces) std::reverse(face.begin(), face.end());
+    }
+    cage.spec = *this->nurbs;
+    const std::string error = nurbs::validate(cage);
+    if (!error.empty()) {
+      LOG(message_group::Error, "polyhedron: %1$s", error);
+      return PolySet::createEmpty();
+    }
+    NurbsEvalOptions options;
+    options.level = nurbsMeshLevel(nurbs::maxEdgeLength(cage));
+    options.convexity = this->convexity;
+    options.colors = this->colors;
+    options.color_indices = this->color_indices;
+    return nurbs_evaluate(cage, options);
+  }
+
   auto p = PolySet::createEmpty();
   p->setConvexity(this->convexity);
   p->vertices = this->points;
   p->indices = this->faces;
+  // polyhedron() faces are clockwise seen from outside. A closed polyhedron
+  // given completely the other way round (e.g. faces from mesh()) is kept as
+  // it is instead of being turned inside out.
+  const bool flip = !(this->fix_orientation && polyhedron_inside_out(this->points, this->faces));
   bool is_triangular = true;
   for (auto& poly : p->indices) {
-    std::reverse(poly.begin(), poly.end());
+    if (flip) std::reverse(poly.begin(), poly.end());
     if (is_triangular && poly.size() > 3) {
       is_triangular = false;
     }
@@ -903,6 +966,9 @@ std::unique_ptr<const Geometry> PolyhedronNode::createGeometry() const
   p->colors = this->colors;
   p->color_indices = this->color_indices;
 #ifdef ENABLE_OCCT
+  if (this->nurbs_patch) {
+    return BRepUtils::attachExact(std::move(p), ExactShape::nurbsSurface({*this->nurbs_patch}));
+  }
   // Every face becomes an exact planar face, so a polyhedron does not turn a
   // model with round parts back into a mesh.
   return BRepUtils::attachFacetedExact(std::move(p));

@@ -123,6 +123,13 @@ Extract the mesh data (vertices and triangles) from a solid.
 
 **Returns:** A tuple `(points, triangles)` where `points` is a list of `[x, y, z]` coordinates and `triangles` is a list of vertex index lists.
 
+!!! note "Orientation"
+    The triangles are ordered **counter-clockwise** seen from outside, the opposite of the
+    clockwise order that [`polyhedron()`](primitives3d.md#polyhedron) expects. For a closed
+    solid this does not matter: `polyhedron()` turns a completely reversed solid around
+    automatically. For other tools, or open surfaces, reverse them yourself:
+    `tris = [t[::-1] for t in tris]`.
+
 **Examples:**
 
 === "Python"
