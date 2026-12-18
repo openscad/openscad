@@ -137,6 +137,11 @@ public:
   double r1 = 1, r2 = 1, h = 1;
   double angle = 360;
   bool center = false;
+  /// $fn was given at the call (not inherited): the polygon is intended, so the
+  /// exact (STEP) geometry is the faceted solid too, not a round cylinder.
+  bool explicitSegments = false;
+  std::string cacheKeySuffix() const override { return faceted() ? "/*faceted*/" : ""; }
+  bool faceted() const { return explicitSegments && discretizer.hasFixedSegmentCount(); }
   void dragBegin() override;
   double r1_ = 0, r2_ = 0, h_ = 0, angle_ = 360;  // values at drag start
   // drag flags, see the CYL_DRAG_* constants in primitives.cc
@@ -221,6 +226,11 @@ public:
   std::string name() const override { return "circle"; }
   std::unique_ptr<const Geometry> createGeometry() const override;
 
+  /// $fn was given at the call (not inherited): the polygon is intended, so the
+  /// exact profile is the polygon too, not a round disk.
+  bool explicitSegments = false;
+  std::string cacheKeySuffix() const override { return faceted() ? "/*faceted*/" : ""; }
+  bool faceted() const { return explicitSegments && discretizer.hasFixedSegmentCount(); }
   CurveDiscretizer discretizer;
   double r = 1;
   double angle = 360;

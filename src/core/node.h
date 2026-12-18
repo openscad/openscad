@@ -42,6 +42,9 @@ public:
   VISITABLE();
   AbstractNode(std::shared_ptr<const ModuleInstantiation> mi);
   virtual std::string toString() const;
+  /*! Extra text for the geometry cache key only (not shown in dumps or CSG output).
+      Use it for state that changes the geometry but has no place in toString(). */
+  virtual std::string cacheKeySuffix() const { return {}; }
   /*! The 'OpenSCAD name' of this node, defaults to classname, but can be
       overloaded to provide specialization for e.g. CSG nodes, primitive nodes etc.
       Used for human-readable output. */

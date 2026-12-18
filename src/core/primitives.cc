@@ -51,6 +51,9 @@
 #include "geometry/PolySet.h"
 #include "geometry/Polygon2d.h"
 #include "geometry/linalg.h"
+#ifdef ENABLE_OCCT
+#include "geometry/brep/BRepGeometry.h"
+#endif
 #include "utils/calc.h"
 #include "utils/degree_trig.h"
 #include "utils/printutils.h"
@@ -111,7 +114,12 @@ std::unique_ptr<const Geometry> CubeNode::createGeometry() const
     {2, 0, 4, 6},  // left
   };
 
+#ifdef ENABLE_OCCT
+  return BRepUtils::attachExact(std::move(ps), ExactShape::box({coord1[0], coord1[1], coord1[2]},
+                                                               {coord2[0], coord2[1], coord2[2]}));
+#else
   return ps;
+#endif
 }
 
 void CubeNode::dragBegin()
@@ -502,11 +510,14 @@ std::unique_ptr<const Geometry> SphereNode::createGeometry() const
   }
 #endif
 
-  if (style == "octa") {
-    return createGeometryOcta(num_fragments);
-  } else {
-    return createGeometryOrig(num_fragments);
-  }
+  auto mesh = (style == "octa") ? createGeometryOcta(num_fragments) : createGeometryOrig(num_fragments);
+#ifdef ENABLE_OCCT
+  // Keep the classic tessellation as the mesh, so results stay bit-identical,
+  // and carry the exact sphere along for consumers that want it (STEP export).
+  return BRepUtils::attachExact(std::move(mesh), ExactShape::sphere(r));
+#else
+  return mesh;
+#endif
 }
 
 std::shared_ptr<const Geometry> SphereNode::dragPoint(const Vector3d& pt, const Vector3d& newpt,
@@ -626,7 +637,13 @@ std::unique_ptr<const Geometry> CylinderNode::createGeometry() const
     }
   }
 
+#ifdef ENABLE_OCCT
+  // An explicit $fn asks for this polygonal prism/pyramid: its exact solid is the mesh itself.
+  if (faceted()) return BRepUtils::attachFacetedExact(std::move(polyset));
+  return BRepUtils::attachExact(std::move(polyset), ExactShape::cylinder(r1, r2, z1, z2, this->angle));
+#else
   return polyset;
+#endif
 }
 
 void CylinderNode::dragBegin()
@@ -738,6 +755,16 @@ std::shared_ptr<const Geometry> CylinderNode::dragPoint(const Vector3d& pt, cons
   return createGeometry();
 }
 
+/// True if the module call names the argument itself, e.g. cylinder(5, $fn = 6),
+/// rather than inheriting it from an enclosing scope.
+static bool hasCallArgument(const ModuleInstantiation& inst, const std::string& name)
+{
+  for (const auto& arg : inst.arguments) {
+    if (arg && arg->getName() == name) return true;
+  }
+  return false;
+}
+
 static std::shared_ptr<AbstractNode> builtin_cylinder(
   const std::shared_ptr<const ModuleInstantiation>& inst, Arguments arguments)
 {
@@ -747,6 +774,7 @@ static std::shared_ptr<AbstractNode> builtin_cylinder(
   parameters.set_caller("cylinder");
 
   auto node = std::make_shared<CylinderNode>(inst, CurveDiscretizer(parameters, inst->location()));
+  node->explicitSegments = hasCallArgument(*inst, "$fn");
   if (parameters["h"].type() == Value::Type::NUMBER) {
     node->h = parameters["h"].toDouble();
   }
@@ -874,7 +902,13 @@ std::unique_ptr<const Geometry> PolyhedronNode::createGeometry() const
   p->setTriangular(is_triangular);
   p->colors = this->colors;
   p->color_indices = this->color_indices;
+#ifdef ENABLE_OCCT
+  // Every face becomes an exact planar face, so a polyhedron does not turn a
+  // model with round parts back into a mesh.
+  return BRepUtils::attachFacetedExact(std::move(p));
+#else
   return p;
+#endif
 }
 
 std::shared_ptr<const Geometry> PolyhedronNode::dragPoint(const Vector3d& pt, const Vector3d& newpt,
@@ -1036,7 +1070,11 @@ std::unique_ptr<const Geometry> SquareNode::createGeometry() const
 
   Outline2d o;
   o.vertices = {v1, {v2[0], v1[1]}, v2, {v1[0], v2[1]}};
+#ifdef ENABLE_OCCT
+  return BRepUtils::attachExact2D(std::make_unique<Polygon2d>(o), ExactShape::rect2d(v1, v2));
+#else
   return std::make_unique<Polygon2d>(o);
+#endif
 }
 
 static std::shared_ptr<AbstractNode> builtin_square(
@@ -1100,7 +1138,14 @@ std::unique_ptr<const Geometry> CircleNode::createGeometry() const
     double phi = (this->angle * i) / fragments_div;
     o.vertices[i] = {this->r * cos_degrees(phi), this->r * sin_degrees(phi)};
   }
+#ifdef ENABLE_OCCT
+  // An explicit $fn asks for this polygon; without an exact disk the outline is used as profile.
+  if (faceted()) return std::make_unique<Polygon2d>(o);
+  return BRepUtils::attachExact2D(std::make_unique<Polygon2d>(o),
+                                  ExactShape::circle2d(this->r, this->angle));
+#else
   return std::make_unique<Polygon2d>(o);
+#endif
 }
 
 static std::shared_ptr<AbstractNode> builtin_circle(
@@ -1110,6 +1155,7 @@ static std::shared_ptr<AbstractNode> builtin_circle(
     Parameters::parse(std::move(arguments), inst->location(), {"r"}, {"d", "angle"});
   parameters.set_caller("circle");
   auto node = std::make_shared<CircleNode>(inst, CurveDiscretizer(parameters, inst->location()));
+  node->explicitSegments = hasCallArgument(*inst, "$fn");
 
   std::string dr_var;
   const auto r = parameters.lookupRadius(dr_var, "d", "r");

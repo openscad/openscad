@@ -52,7 +52,7 @@ jobs:
       - name: Calculate PACBOY_PACKAGES
         shell: bash
         run: |
-          python3 ./scripts/get-dependencies.py --distro msys2 --profile pythonscad-${{ matrix.qt }} --output-env "$GITHUB_ENV" --env-var PACBOY_PACKAGES
+          python3 ./scripts/get-dependencies.py --distro msys2 --profile pythonscad-${{ matrix.qt }} --profile occt --output-env "$GITHUB_ENV" --env-var PACBOY_PACKAGES
       - name: Setup MSYS2 Environment
         uses: msys2/setup-msys2@v2
         id: msys2
@@ -81,13 +81,26 @@ jobs:
       - name: Build OpenSCAD
         run: |
           mkdir build && cd build
-          cmake .. -G"Ninja" -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release -DEXPERIMENTAL=ON -DSNAPSHOT=ON -DENABLE_LIBFIVE=ON -DUSE_QT6=${{ matrix.qt == 'qt6' && 'ON' || 'OFF' }}
+          cmake .. -G"Ninja" -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release -DEXPERIMENTAL=ON -DSNAPSHOT=ON -DENABLE_LIBFIVE=ON -DENABLE_OCCT=ON -DUSE_QT6=${{ matrix.qt == 'qt6' && 'ON' || 'OFF' }}
           cmake --build . -j4
           cmake --install . --prefix=.
       - name: Run Test Suite
         run: |
           cd build
           ctest -j4
+
+      # Temporary: step-exact-export crashes with an access violation (0xC0000005)
+      # on Windows only. Print where, then drop this step again.
+      - name: Backtrace of the crashing exact STEP export
+        if: failure()
+        run: |
+          pacboy -S --noconfirm --needed gdb:p
+          cd build
+          cat > crash.py <<'EOF'
+          from pythonscad import *
+          show(sphere(3).translate([1, 1, 5]) | polyhedron([[0,0,0],[4,0,0],[0,4,0],[0,0,4]], [[0,1,2],[0,3,1],[0,2,3],[1,3,2]]))
+          EOF
+          gdb -q -batch -ex run -ex "thread apply all bt" --args ./pythonscad.exe --trust-python --enable=occt -o crash.step crash.py || true
 
       - name: Smoke test runtime Python bundle (IPython 9 + MSYS2 psutil)
         run: |

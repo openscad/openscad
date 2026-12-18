@@ -106,7 +106,7 @@ jobs:
         # Also setdefault'd in get-dependencies.py for non-CI callers (#1132).
         HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
       run: |
-        ./scripts/get-dependencies.py --yes --profile pythonscad-qt6
+        ./scripts/get-dependencies.py --yes --profile pythonscad-qt6 --profile occt
         brew install openscad/homebrew-tap/osmesa
         test -x "$(tr -d '\n' < third_party/macos-pyqt6-qt/prefix)/bin/qmake"
     - name: Prepare Qt (self-hosted runner)
@@ -139,7 +139,7 @@ jobs:
         mkdir build
         cd build
         QT_PREFIX="$(tr -d '\n' < ../third_party/macos-pyqt6-qt/prefix)"
-        cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_UNITY_BUILD=OFF -DEXPERIMENTAL=ON -DSNAPSHOT=ON -DUSE_CCACHE=OFF -DUSE_BUILTIN_OPENCSG=ON -DENABLE_LIBFIVE=ON \
+        cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_UNITY_BUILD=OFF -DEXPERIMENTAL=ON -DSNAPSHOT=ON -DUSE_CCACHE=OFF -DUSE_BUILTIN_OPENCSG=ON -DENABLE_LIBFIVE=ON -DENABLE_OCCT=ON \
           -DCMAKE_PREFIX_PATH="${QT_PREFIX};/opt/homebrew" \
           -DENABLE_OSMESA=ON -DDEFAULT_OFFSCREEN_CONTEXT=osmesa
         export NUMCPU=$(($(sysctl -n hw.ncpu) * 3 / 2))
@@ -191,6 +191,21 @@ jobs:
         cd build
         export NUMCPU=$(($(sysctl -n hw.ncpu) * 3 / 2))
         ctest -j$NUMCPU -E pdfexporttest --output-on-failure
+    - name: Backtraces of crashed tests
+      # Rerun every test whose PythonSCAD process died from a signal (e.g. SIGSEGV,
+      # "return code -11") under lldb and print all thread backtraces.
+      if: ${{ failure() }}
+      timeout-minutes: 30
+      run: |
+        sudo DevToolsSecurity -enable || true
+        python3 scripts/ci/crash-backtraces.py --max 5 build
+    - name: Upload crash reports
+      if: ${{ failure() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: Crash Reports (MacOS ${{ matrix.os }})
+        path: ~/Library/Logs/DiagnosticReports/*.ips
+        if-no-files-found: ignore
     - name: Upload Test Result Report
       uses: actions/upload-artifact@v7
       if: ${{ always() }}

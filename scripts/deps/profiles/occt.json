@@ -1,0 +1,42 @@
+{
+  "extends": [],
+  "distros": {
+    "debian": {
+      "extends": null,
+      "packages": [
+        "libocct-foundation-dev",
+        "libocct-modeling-data-dev",
+        "libocct-modeling-algorithms-dev",
+        "libocct-data-exchange-dev"
+      ]
+    },
+    "ubuntu": {
+      "extends": "debian",
+      "packages": []
+    },
+    "fedora": {
+      "extends": null,
+      "packages": [
+        "opencascade-devel"
+      ]
+    },
+    "arch": {
+      "extends": null,
+      "packages": [
+        "opencascade"
+      ]
+    },
+    "macos": {
+      "extends": null,
+      "packages": [
+        "opencascade"
+      ]
+    },
+    "msys2": {
+      "extends": null,
+      "packages": [
+        "opencascade:p"
+      ]
+    }
+  }
+}

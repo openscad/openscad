@@ -30,6 +30,9 @@
 #ifdef ENABLE_MANIFOLD
 #include "geometry/manifold/ManifoldGeometry.h"
 #endif
+#ifdef ENABLE_OCCT
+#include "geometry/brep/BRepGeometry.h"
+#endif
 
 #include <cstddef>
 #include <map>
@@ -285,8 +288,16 @@ bool is_approximately_convex(const PolySet& ps)
 std::shared_ptr<const CGALNefGeometry> getNefPolyhedronFromGeometry(
   const std::shared_ptr<const Geometry>& geom)
 {
+#ifdef ENABLE_OCCT
+  // Keep an exact solid attached through the conversion to the CGAL backend
+  auto carry = [&geom](std::shared_ptr<const CGALNefGeometry> nef) {
+    return BRepUtils::carryExact(*geom, std::move(nef));
+  };
+#else
+  auto carry = [](std::shared_ptr<const CGALNefGeometry> nef) { return nef; };
+#endif
   if (auto ps = std::dynamic_pointer_cast<const PolySet>(geom)) {
-    return std::shared_ptr<CGALNefGeometry>(createNefPolyhedronFromPolySet(*ps));
+    return carry(std::shared_ptr<CGALNefGeometry>(createNefPolyhedronFromPolySet(*ps)));
   } else if (auto poly2d = std::dynamic_pointer_cast<const Polygon2d>(geom)) {
     std::shared_ptr<PolySet> ps(poly2d->tessellate());
     return std::shared_ptr<CGALNefGeometry>(createNefPolyhedronFromPolySet(*ps));
@@ -294,7 +305,7 @@ std::shared_ptr<const CGALNefGeometry> getNefPolyhedronFromGeometry(
     return nef;
 #if ENABLE_MANIFOLD
   } else if (auto mani = std::dynamic_pointer_cast<const ManifoldGeometry>(geom)) {
-    return std::shared_ptr<CGALNefGeometry>(createNefPolyhedronFromPolySet(*mani->toPolySet()));
+    return carry(std::shared_ptr<CGALNefGeometry>(createNefPolyhedronFromPolySet(*mani->toPolySet())));
 #endif
   }
   return nullptr;
@@ -541,7 +552,11 @@ std::shared_ptr<const PolySet> getGeometryAsPolySet(const std::shared_ptr<const 
     if (!N->isEmpty()) {
       if (auto ps = CGALUtils::createPolySetFromNefPolyhedron3(*N->p3)) {
         ps->setConvexity(N->getConvexity());
+#ifdef ENABLE_OCCT
+        return BRepUtils::carryExact(*N, std::shared_ptr<const PolySet>(std::move(ps)));
+#else
         return ps;
+#endif
       }
       LOG(message_group::Error, "Nef->PolySet failed.");
     }
@@ -549,7 +564,11 @@ std::shared_ptr<const PolySet> getGeometryAsPolySet(const std::shared_ptr<const 
   }
 #ifdef ENABLE_MANIFOLD
   if (auto mani = std::dynamic_pointer_cast<const ManifoldGeometry>(geom)) {
+#ifdef ENABLE_OCCT
+    return BRepUtils::carryExact(*mani, std::shared_ptr<const PolySet>(mani->toPolySet()));
+#else
     return mani->toPolySet();
+#endif
   }
 #endif
   return nullptr;
