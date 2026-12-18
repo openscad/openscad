@@ -17,6 +17,9 @@
 #include <QtGlobal>
 
 #include "gui/input/InputDriverManager.h"
+#ifdef ENABLE_HIDAPI
+#include <hidapi.h>
+#endif
 #endif
 
 #ifdef ENABLE_CGAL
@@ -169,6 +172,11 @@ std::string LibraryInfo::info()
 #ifndef OPENSCAD_NOGUI
     << "\nQScintilla version: " << QSCINTILLA_VERSION_STR
     << "\nInputDrivers: " << InputDriverManager::instance()->listDrivers()
+#ifdef ENABLE_HIDAPI
+    << "\nHIDAPI version: " << hid_version_str()
+#else
+    << "\nHIDAPI version: <not enabled>"
+#endif
 #endif
     << "\nGLib version: " << GLIB_MAJOR_VERSION << "." << GLIB_MINOR_VERSION << "." << GLIB_MICRO_VERSION
     << "\nlodepng version: " << LODEPNG_VERSION_STRING << "\nlibzip version: " << LIBZIP_VERSION
