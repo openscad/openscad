@@ -26,6 +26,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -37,6 +38,7 @@
 #include "geometry/Geometry.h"
 #include "geometry/GeometryUtils.h"
 #include "geometry/linalg.h"
+#include "geometry/nurbs/NurbsSpec.h"
 
 PolySet organic_resample(const std::vector<Vector3d>& points, double max_mesh_size, double alpha = -1.0);
 class PolySet;
@@ -166,6 +168,15 @@ public:
   std::vector<int> point_dragflags;    // per point: bit 0..2 x,y,z marked (empty = none)
   std::vector<int32_t> color_indices;  // when present, must be same size as faces
   std::vector<Color4f> colors;
+
+  // Optional NURBS attributes: when set, points/faces are the control cage of
+  // a smooth (subdivision / NURBS) surface instead of the final geometry.
+  std::shared_ptr<const NurbsSpec> nurbs;
+  // fn/fa/fs at creation time, used to derive the NURBS mesh level when nurbs->level == 0
+  std::optional<CurveDiscretizer> discretizer;
+
+private:
+  int nurbsMeshLevel(double maxEdgeLength) const;
 };
 
 class OrganicNode : public LeafNode

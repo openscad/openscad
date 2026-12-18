@@ -54,6 +54,8 @@
 #ifdef ENABLE_OCCT
 #include "geometry/brep/BRepGeometry.h"
 #endif
+#include "geometry/nurbs/NurbsCage.h"
+#include "geometry/nurbs/NurbsEvaluate.h"
 #include "utils/calc.h"
 #include "utils/degree_trig.h"
 #include "utils/printutils.h"
@@ -882,12 +884,53 @@ std::string PolyhedronNode::toString() const
       stream << colind;
     }
   }
-  stream << "], convexity = " << this->convexity << ")";
+  stream << "], convexity = " << this->convexity;
+  if (this->nurbs) {
+    stream << ", nurbs = " << this->nurbs->toString();
+    if (this->nurbs->level == 0 && this->discretizer) stream << ", " << *this->discretizer;
+  }
+  stream << ")";
   return stream.str();
+}
+
+int PolyhedronNode::nurbsMeshLevel(double maxEdgeLength) const
+{
+  if (this->nurbs->level > 0) return this->nurbs->level;
+  // Treat the longest cage edge like a quarter circle: fn/fa/fs give the
+  // wanted number of segments, each subdivision step doubles them.
+  int segments = 8;
+  if (this->discretizer) {
+    segments = this->discretizer->getCircularSegmentCount(maxEdgeLength, 90.0).value_or(segments);
+  }
+  int level = 1;
+  while ((1 << level) < segments && level < 6) level++;
+  // Keep the mesh at a sane size for big cages.
+  const double maxFaces = 2e6;
+  while (level > 1 && static_cast<double>(this->faces.size()) * (1 << (2 * level)) > maxFaces) level--;
+  return level;
 }
 
 std::unique_ptr<const Geometry> PolyhedronNode::createGeometry() const
 {
+  if (this->nurbs) {
+    nurbs::NurbsCage cage;
+    cage.points = this->points;
+    cage.faces.reserve(this->faces.size());
+    for (const auto& face : this->faces) cage.faces.emplace_back(face.begin(), face.end());
+    cage.spec = *this->nurbs;
+    const std::string error = nurbs::validate(cage);
+    if (!error.empty()) {
+      LOG(message_group::Error, "polyhedron: %1$s", error);
+      return PolySet::createEmpty();
+    }
+    NurbsEvalOptions options;
+    options.level = nurbsMeshLevel(nurbs::maxEdgeLength(cage));
+    options.convexity = this->convexity;
+    options.colors = this->colors;
+    options.color_indices = this->color_indices;
+    return nurbs_evaluate(cage, options);
+  }
+
   auto p = PolySet::createEmpty();
   p->setConvexity(this->convexity);
   p->vertices = this->points;
