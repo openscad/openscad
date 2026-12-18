@@ -112,6 +112,7 @@ nav:
       - Align and Handles: reference/align.md
       - Roof: reference/roof.md
       - Fillet: reference/fillet.md
+      - NURBS Surfaces: reference/nurbs.md
       - Organic: reference/organic.md
       - Mesh Operations: reference/repair.md
       - Design Rule Checks: reference/drc.md

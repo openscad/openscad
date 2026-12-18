@@ -198,6 +198,7 @@ Create a 3D solid from a list of vertices and face indices.
 | `convexity` | int | `2` | Maximum number of front/back faces a ray can intersect |
 | `triangles` | list | — | Deprecated alias for `faces` (triangles only) |
 | `colors` | list | — | Per-face colors |
+| `nurbs` | dict | — | Use the polyhedron as control cage of a smooth surface, see [NURBS Surfaces](nurbs.md) |
 
 **Examples:**
 

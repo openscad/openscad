@@ -72,6 +72,7 @@ alongside the mesh and is only evaluated when a STEP file is written.
 | non-uniform `scale` | exact as well (curved faces become B-spline surfaces) |
 | `union`, `difference`, `intersection` (also `|`, `-`, `&`) | exact booleans, with the Manifold and the CGAL backend |
 | STEP import | the imported solids |
+| `polyhedron(..., nurbs=...)`, `nurbs_surface()` and `concat()` of them | B-spline surfaces, see [NURBS Surfaces](nurbs.md#step-export) |
 
 Anything not in this table produces a mesh only, for example `hull`, `minkowski`,
 `offset`, `text`, `roof`, `linear_extrude` with `twist` or a non-uniform `scale`, and
