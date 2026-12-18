@@ -56,6 +56,7 @@
 #endif
 #include "geometry/nurbs/NurbsCage.h"
 #include "geometry/nurbs/NurbsEvaluate.h"
+#include "geometry/polyhedron_orientation.h"
 #include "utils/calc.h"
 #include "utils/degree_trig.h"
 #include "utils/printutils.h"
@@ -925,6 +926,10 @@ std::unique_ptr<const Geometry> PolyhedronNode::createGeometry() const
     cage.points = this->points;
     cage.faces.reserve(this->faces.size());
     for (const auto& face : this->faces) cage.faces.emplace_back(face.begin(), face.end());
+    // a cage wound the other way round (e.g. from mesh()) is turned around
+    if (polyhedron_inside_out(cage.points, cage.faces)) {
+      for (auto& face : cage.faces) std::reverse(face.begin(), face.end());
+    }
     cage.spec = *this->nurbs;
     const std::string error = nurbs::validate(cage);
     if (!error.empty()) {
@@ -943,9 +948,13 @@ std::unique_ptr<const Geometry> PolyhedronNode::createGeometry() const
   p->setConvexity(this->convexity);
   p->vertices = this->points;
   p->indices = this->faces;
+  // polyhedron() faces are clockwise seen from outside. A closed polyhedron
+  // given completely the other way round (e.g. faces from mesh()) is kept as
+  // it is instead of being turned inside out.
+  const bool flip = !polyhedron_inside_out(this->points, this->faces);
   bool is_triangular = true;
   for (auto& poly : p->indices) {
-    std::reverse(poly.begin(), poly.end());
+    if (flip) std::reverse(poly.begin(), poly.end());
     if (is_triangular && poly.size() > 3) {
       is_triangular = false;
     }

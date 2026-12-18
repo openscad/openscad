@@ -66,7 +66,8 @@ not pass through them. Sharp edges stay exactly where they are.
     - Use **quads** (4-point faces) wherever possible. Triangles and larger polygons
       work, but they are the spots where the surface is less regular.
     - All faces must be ordered the same way: **clockwise when seen from outside**,
-      like a normal OpenSCAD polyhedron. Mixed orientation is reported as an error.
+      like a normal OpenSCAD polyhedron. Mixed orientation is reported as an error; a
+      cage that is completely the other way round is turned around automatically.
     - Few points are better than many. A vase needs only a few rings of 8 points, see
       `examples/Python/nurbs_vase.py`.
 

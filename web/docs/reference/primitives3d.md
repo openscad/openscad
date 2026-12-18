@@ -200,6 +200,12 @@ Create a 3D solid from a list of vertices and face indices.
 | `colors` | list | — | Per-face colors |
 | `nurbs` | dict | — | Use the polyhedron as control cage of a smooth surface, see [NURBS Surfaces](nurbs.md) |
 
+!!! note "Face orientation"
+    If a closed polyhedron has **all** its faces the other way round (counter-clockwise
+    seen from outside), PythonSCAD turns them around instead of building the solid
+    inside out. This is what happens with the triangles of [`mesh()`](properties.md#mesh),
+    which are ordered counter-clockwise. Faces with mixed orientation are not changed.
+
 **Examples:**
 
 === "Python"

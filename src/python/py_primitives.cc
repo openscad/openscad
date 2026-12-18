@@ -45,6 +45,7 @@
 #include "core/TextNode.h"
 #include "core/PatchNode.h"
 #include "geometry/nurbs/NurbsCage.h"
+#include "geometry/polyhedron_orientation.h"
 #include <Tree.h>
 
 PyObject *python_edge(PyObject *self, PyObject *args, PyObject *kwargs)
@@ -1147,6 +1148,9 @@ static PyObject *python_nurbs_patches_core(PyObject *obj, int level, int segment
   nurbs::NurbsCage cage;
   cage.points = poly->points;
   for (const auto& face : poly->faces) cage.faces.emplace_back(face.begin(), face.end());
+  if (polyhedron_inside_out(cage.points, cage.faces)) {  // same as PolyhedronNode::createGeometry
+    for (auto& face : cage.faces) std::reverse(face.begin(), face.end());
+  }
   cage.spec = *poly->nurbs;
   if (level <= 0) level = cage.spec.level > 0 ? cage.spec.level : 2;
 
