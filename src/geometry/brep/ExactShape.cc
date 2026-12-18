@@ -456,6 +456,7 @@ std::shared_ptr<const ExactShape> ExactShape::prism(std::shared_ptr<const ExactS
         std::vector<TopoDS_Shape> solids;
         for (const TopoDS_Face& face : facesOf(*p)) {
           const TopoDS_Face placed = TopoDS::Face(BRepBuilderAPI_Transform(face, trsf, true).Shape());
+
           if (scale == 1) {
             BRepPrimAPI_MakePrism prism(placed, h);
             if (!prism.IsDone()) return {};
@@ -755,7 +756,8 @@ std::shared_ptr<const ExactShape> ExactShape::nurbsSurface(std::vector<nurbs::Nu
   return ExactShapeFactory::markSewable(node);
 }
 
-std::shared_ptr<const ExactShape> ExactShape::sewn(std::vector<std::shared_ptr<const ExactShape>> children)
+std::shared_ptr<const ExactShape> ExactShape::sewn(
+  std::vector<std::shared_ptr<const ExactShape>> children)
 {
   if (children.empty()) return nullptr;
   for (const auto& child : children) {
@@ -779,7 +781,10 @@ std::shared_ptr<const ExactShape> ExactShape::sewn(std::vector<std::shared_ptr<c
   return ExactShapeFactory::markSewable(node);
 }
 
-bool ExactShape::sewable() const { return impl_->sewable; }
+bool ExactShape::sewable() const
+{
+  return impl_->sewable;
+}
 
 std::shared_ptr<const ExactShape> ExactShape::transformed(std::shared_ptr<const ExactShape> child,
                                                           const Transform3d& mat)
