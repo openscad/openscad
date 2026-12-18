@@ -23,11 +23,14 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  *
  */
+#include <libxml/xmlwriter.h>
+
 #include <cassert>
 #include <cmath>
+#include <locale>
 #include <memory>
 #include <ostream>
-#include <string>
+#include <sstream>
 
 #include "geometry/Geometry.h"
 #include "geometry/PolySet.h"
@@ -35,90 +38,90 @@
 #include "geometry/linalg.h"
 #include "io/export.h"
 
-// Escapes a value for use in a double-quoted XML attribute. The colors come
-// unchecked from the export options, e.g. -O export-svg/fill-color=...
-static std::string xml_attribute(const std::string& value)
+namespace {
+
+// Keep the path data readable without buffering a whole polygon. Attribute text goes
+// through the writer's escaping API. Only the literal line break is written raw.
+bool write_path_line(xmlTextWriterPtr writer, std::ostringstream& line)
 {
-  std::string result;
-  result.reserve(value.size());
-  for (const char c : value) {
-    switch (c) {
-    case '&':  result += "&amp;"; break;
-    case '<':  result += "&lt;"; break;
-    case '>':  result += "&gt;"; break;
-    case '"':  result += "&quot;"; break;
-    case '\'': result += "&apos;"; break;
-    default:   result += c;
-    }
+  if (!line || xmlTextWriterWriteString(writer, BAD_CAST line.str().c_str()) < 0 ||
+      xmlTextWriterWriteRaw(writer, BAD_CAST "\n") < 0) {
+    return false;
   }
-  return result;
+  line.str("");
+  return true;
 }
 
-static void append_svg(const Polygon2d& poly, std::ostream& output, const ExportInfo& exportInfo)
+bool append_svg(const Polygon2d& poly, xmlTextWriterPtr writer, const ExportSvgOptions& options)
 {
-  const ExportSvgOptions *options;
-  const ExportSvgOptions defaultSvgOptions;
-
-  if (exportInfo.optionsSvg) {
-    options = exportInfo.optionsSvg.get();
-  } else {
-    options = &defaultSvgOptions;
+  std::ostringstream line;
+  line.imbue(std::locale::classic());
+  if (xmlTextWriterStartElement(writer, BAD_CAST "path") < 0 ||
+      xmlTextWriterStartAttribute(writer, BAD_CAST "d") < 0 || !write_path_line(writer, line)) {
+    return false;
   }
-
-  const std::string stroke = options->stroke ? xml_attribute(options->strokeColor) : "none";
-  const std::string fill = options->fill ? xml_attribute(options->fillColor) : "none";
-  const double strokeWidth = options->strokeWidth;
-  output << "<path d=\"\n";
   for (const auto& o : poly.outlines()) {
     if (o.vertices.empty()) {
       continue;
     }
 
     const Eigen::Vector2d& p0 = o.vertices[0];
-    output << "M " << p0.x() << "," << -p0.y();
+    line << "M " << p0.x() << "," << -p0.y();
     for (unsigned int idx = 1; idx < o.vertices.size(); ++idx) {
       const Eigen::Vector2d& p = o.vertices[idx];
-      output << " L " << p.x() << "," << -p.y();
-      if ((idx % 6) == 5) {
-        output << "\n";
-      }
+      line << " L " << p.x() << "," << -p.y();
+      if ((idx % 6) == 5 && !write_path_line(writer, line)) return false;
     }
-    output << " z\n";
+    line << " z";
+    if (!write_path_line(writer, line)) return false;
   }
-  output << "\" stroke=\"" << stroke << "\" fill=\"" << fill << "\" stroke-width=\"" << strokeWidth
-         << "\"/>\n";
+  line << options.strokeWidth;
+  const char *stroke = options.stroke ? options.strokeColor.c_str() : "none";
+  const char *fill = options.fill ? options.fillColor.c_str() : "none";
+  return line && xmlTextWriterEndAttribute(writer) >= 0 &&
+         xmlTextWriterWriteAttribute(writer, BAD_CAST "stroke", BAD_CAST stroke) >= 0 &&
+         xmlTextWriterWriteAttribute(writer, BAD_CAST "fill", BAD_CAST fill) >= 0 &&
+         xmlTextWriterWriteAttribute(writer, BAD_CAST "stroke-width", BAD_CAST line.str().c_str()) >=
+           0 &&
+         xmlTextWriterEndElement(writer) >= 0;
 }
 
-static void append_svg(const std::shared_ptr<const Geometry>& geom, std::ostream& output,
-                       const ExportInfo& exportInfo)
+bool append_svg(const std::shared_ptr<const Geometry>& geom, xmlTextWriterPtr writer,
+                const ExportSvgOptions& options)
 {
   if (const auto geomlist = std::dynamic_pointer_cast<const GeometryList>(geom)) {
     for (const auto& item : geomlist->getChildren()) {
-      append_svg(item.second, output, exportInfo);
+      if (!append_svg(item.second, writer, options)) return false;
     }
   } else if (const auto poly = std::dynamic_pointer_cast<const Polygon2d>(geom)) {
-    append_svg(*poly, output, exportInfo);
+    return append_svg(*poly, writer, options);
   } else if (std::dynamic_pointer_cast<const PolySet>(geom)) {  // NOLINT(bugprone-branch-clone)
     assert(false && "Unsupported file format");
   } else {  // NOLINT(bugprone-branch-clone)
     assert(false && "Export as SVG for this geometry type is not supported");
   }
+  return true;
 }
+
+int write_output(void *context, const char *data, int length)
+{
+  auto& output = *static_cast<std::ostream *>(context);
+  try {
+    return output.write(data, length) ? length : -1;
+  } catch (...) {
+    return -1;  // Exceptions must not cross libxml2's C callback.
+  }
+}
+
+}  // namespace
 
 void export_svg(const std::shared_ptr<const Geometry>& geom, std::ostream& output,
                 const ExportInfo& exportInfo)
 {
-  BoundingBox bbox = geom->getBoundingBox();
-  const ExportSvgOptions *options;
-  const ExportSvgOptions defaultSvgOptions;
-
-  if (exportInfo.optionsSvg) {
-    options = exportInfo.optionsSvg.get();
-  } else {
-    options = &defaultSvgOptions;
-  }
-
-  const double strokePad = options->stroke ? options->strokeWidth / 2.0 : 0.0;
+  const ExportSvgOptions defaults;
+  const auto& options = exportInfo.optionsSvg ? *exportInfo.optionsSvg : defaults;
+  const BoundingBox bbox = geom->getBoundingBox();
+  const double strokePad = options.stroke ? options.strokeWidth / 2.0 : 0.0;
   const int minx = (int)floor(bbox.min().x() - strokePad);
   const int miny = (int)floor(-bbox.max().y() - strokePad);
   const int maxx = (int)ceil(bbox.max().x() + strokePad);
@@ -126,13 +129,33 @@ void export_svg(const std::shared_ptr<const Geometry>& geom, std::ostream& outpu
   const int width = maxx - minx;
   const int height = maxy - miny;
 
-  output << "<?xml version=\"1.0\" standalone=\"no\"?>\n"
-         << "<!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" "
-            "\"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\">\n"
-         << "<svg width=\"" << width << "mm\" height=\"" << height << "mm\" viewBox=\"" << minx << " "
-         << miny << " " << width << " " << height
-         << "\" xmlns=\"http://www.w3.org/2000/svg\" version=\"1.1\">\n"
-         << "<title>OpenSCAD Model</title>\n";
-  append_svg(geom, output, exportInfo);
-  output << "</svg>\n";
+  xmlOutputBufferPtr buffer = xmlOutputBufferCreateIO(write_output, nullptr, &output, nullptr);
+  if (!buffer) {
+    output.setstate(std::ios::badbit);
+    return;
+  }
+  const std::unique_ptr<xmlTextWriter, decltype(&xmlFreeTextWriter)> writer(xmlNewTextWriter(buffer),
+                                                                            xmlFreeTextWriter);
+  if (!writer) {
+    xmlOutputBufferClose(buffer);
+    output.setstate(std::ios::badbit);
+    return;
+  }
+  auto *w = writer.get();
+  if (xmlTextWriterStartDocument(w, nullptr, nullptr, "no") < 0 ||
+      xmlTextWriterWriteDTD(w, BAD_CAST "svg", BAD_CAST "-//W3C//DTD SVG 1.1//EN",
+                            BAD_CAST "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd", nullptr) < 0 ||
+      xmlTextWriterWriteString(w, BAD_CAST "\n") < 0 || xmlTextWriterSetIndent(w, 1) < 0 ||
+      xmlTextWriterSetIndentString(w, BAD_CAST "") < 0 ||
+      xmlTextWriterStartElement(w, BAD_CAST "svg") < 0 ||
+      xmlTextWriterWriteFormatAttribute(w, BAD_CAST "width", "%dmm", width) < 0 ||
+      xmlTextWriterWriteFormatAttribute(w, BAD_CAST "height", "%dmm", height) < 0 ||
+      xmlTextWriterWriteFormatAttribute(w, BAD_CAST "viewBox", "%d %d %d %d", minx, miny, width,
+                                        height) < 0 ||
+      xmlTextWriterWriteAttribute(w, BAD_CAST "xmlns", BAD_CAST "http://www.w3.org/2000/svg") < 0 ||
+      xmlTextWriterWriteAttribute(w, BAD_CAST "version", BAD_CAST "1.1") < 0 ||
+      xmlTextWriterWriteElement(w, BAD_CAST "title", BAD_CAST "OpenSCAD Model") < 0 ||
+      !append_svg(geom, w, options) || xmlTextWriterEndDocument(w) < 0) {
+    output.setstate(std::ios::badbit);
+  }
 }
