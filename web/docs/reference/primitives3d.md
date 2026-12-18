@@ -194,7 +194,7 @@ Create a 3D solid from a list of vertices and face indices.
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `points` | list of `[x, y, z]` | — | Vertex coordinates |
-| `faces` | list of index lists | — | Each face is a list of vertex indices (counterclockwise when viewed from outside) |
+| `faces` | list of index lists | — | Each face is a list of vertex indices, ordered **clockwise when viewed from outside**; all faces must be ordered the same way |
 | `convexity` | int | `2` | Maximum number of front/back faces a ray can intersect |
 | `triangles` | list | — | Deprecated alias for `faces` (triangles only) |
 | `colors` | list | — | Per-face colors |
@@ -213,11 +213,11 @@ Create a 3D solid from a list of vertices and face indices.
     ]
     faces = [
         [0, 1, 2, 3],  # bottom
-        [4, 5, 6, 7],  # top
-        [0, 1, 5, 4],  # front
-        [1, 2, 6, 5],  # right
-        [2, 3, 7, 6],  # back
-        [3, 0, 4, 7],  # left
+        [7, 6, 5, 4],  # top
+        [4, 5, 1, 0],  # front
+        [5, 6, 2, 1],  # right
+        [6, 7, 3, 2],  # back
+        [7, 4, 0, 3],  # left
     ]
     polyhedron(pts, faces).show()
     ```
