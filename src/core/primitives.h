@@ -176,6 +176,10 @@ public:
   // Set by nurbs_surface(): points/faces are its tessellation, the patch is the
   // exact surface (attached as B-spline face when exact geometry is on).
   std::shared_ptr<const nurbs::NurbsPatch> nurbs_patch;
+  // Python polyhedron(): keep a closed polyhedron whose faces are all the
+  // other way round (e.g. from mesh()) instead of building it inside out.
+  // The SCAD language keeps the OpenSCAD behaviour.
+  bool fix_orientation = false;
   // fn/fa/fs at creation time, used to derive the NURBS mesh level when nurbs->level == 0
   std::optional<CurveDiscretizer> discretizer;
 

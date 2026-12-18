@@ -796,6 +796,7 @@ PyObject *python_polyhedron(PyObject *self, PyObject *args, PyObject *kwargs)
 {
   DECLARE_INSTANCE();
   auto node = std::make_shared<PolyhedronNode>(instance);
+  node->fix_orientation = true;
   // fn/fa/fs only matter with nurbs=, they set the automatic mesh level
   node->discretizer = CreateCurveDiscretizer(kwargs);
 

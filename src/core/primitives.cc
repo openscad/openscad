@@ -891,6 +891,9 @@ std::string PolyhedronNode::toString() const
     if (this->nurbs->level == 0 && this->discretizer) stream << ", " << *this->discretizer;
   }
   if (this->nurbs_patch) stream << ", nurbs_patch = " << nurbs::toString(*this->nurbs_patch);
+  if (this->fix_orientation && !this->nurbs && polyhedron_inside_out(this->points, this->faces)) {
+    stream << ", orientation = \"reversed\"";
+  }
   stream << ")";
   return stream.str();
 }
@@ -951,7 +954,7 @@ std::unique_ptr<const Geometry> PolyhedronNode::createGeometry() const
   // polyhedron() faces are clockwise seen from outside. A closed polyhedron
   // given completely the other way round (e.g. faces from mesh()) is kept as
   // it is instead of being turned inside out.
-  const bool flip = !polyhedron_inside_out(this->points, this->faces);
+  const bool flip = !(this->fix_orientation && polyhedron_inside_out(this->points, this->faces));
   bool is_triangular = true;
   for (auto& poly : p->indices) {
     if (flip) std::reverse(poly.begin(), poly.end());

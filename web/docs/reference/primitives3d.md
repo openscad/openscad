@@ -202,8 +202,8 @@ Create a 3D solid from a list of vertices and face indices.
 
 !!! note "Face orientation"
     If a closed polyhedron has **all** its faces the other way round (counter-clockwise
-    seen from outside), PythonSCAD turns them around instead of building the solid
-    inside out. This is what happens with the triangles of [`mesh()`](properties.md#mesh),
+    seen from outside), Python's `polyhedron()` turns them around instead of building
+    the solid inside out (the OpenSCAD language keeps the OpenSCAD behaviour). This is what happens with the triangles of [`mesh()`](properties.md#mesh),
     which are ordered counter-clockwise. Faces with mixed orientation are not changed.
 
 **Examples:**
