@@ -462,11 +462,11 @@ void QGLView::mouseReleaseEvent(QMouseEvent *event)
       emit doLeftClick(point);
     }
   }
-  mouse_drag_moved = false;
   event->accept();
 
   if (event->buttons() == Qt::NoButton) {
     mouse_drag_active = false;
+    mouse_drag_moved = false;
 #ifdef Q_OS_WIN
     QTimer::singleShot(0, this, &QWidget::releaseMouse);
 #endif
