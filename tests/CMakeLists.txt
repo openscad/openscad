@@ -1535,6 +1535,23 @@ elseif(WIN32 OR MXECROSS)
     export-pdf_simple-pdf
     PROPERTIES DISABLED TRUE
   )
+  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    # Non-ASCII paths are not handled with clang/libc++ on Windows (e.g. Windows ARM64).
+    disable_tests_safe(
+      astdump_include-tests
+      echo_include-tests
+      echo_use-tests
+      dump_use-tests
+      export-stl_utf8-☠-3D
+      export-stl-manifold_utf8-☠-3D
+      export-binstl_utf8-☠-3D
+      render-dxf_utf8-☠-2D
+      render-svg_utf8-☠-2D
+      export-svg_utf8-☠-2D
+      export-svg-fill-stroke_utf8-☠-2D
+      export-svg-fill-only_utf8-☠-2D
+    )
+  endif()
 endif()
 
 if(NOT ENABLE_MANIFOLD)
