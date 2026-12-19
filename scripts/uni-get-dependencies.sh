@@ -104,7 +104,9 @@ get_debian_deps()
   python3-setuptools python3-venv ragel xvfb
  apt-get -y install catch2 || echo "catch2 pkg deprecated on Debian, so if you're seeing this, it's probably been removed from the repo"
  apt-get -y install libcatch2-dev || echo "libcatch2-dev package not found on ubuntu or older Debian, so ignoring."
- if [ "$USE_QT6" = "1" ]; then
+ if [ "$SKIP_QT" = "1" ]; then
+  echo "Skipping Qt dependencies"
+ elif [ "$USE_QT6" = "1" ]; then
   get_qt6_deps_debian
  else
   get_qt5_deps_debian
@@ -125,6 +127,16 @@ get_qt6_deps_debian()
   qt6-base-dev qt6-multimedia-dev \
   libqt6svg6-dev libqt6opengl6-dev libqt6core5compat6-dev
  apt-get -y install libqscintilla2-qt6-dev || echo "libqscintilla2-qt6-dev is not available"
+}
+
+get_qt6_runtime_deps_debian()
+{
+ apt-get update
+ apt-get -y install \
+  libpulse0 libwayland-cursor0 libwayland-egl1 \
+  libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+  libxcb-render-util0 libxcb-shape0 libxcb-util1 libxcb-xkb1 \
+  libxkbcommon-x11-0 libxkbcommon0 libxrandr2
 }
 
 get_arch_deps()
@@ -226,12 +238,23 @@ detect_and_install()
 
 # Main
 
-# Usage: $0 [qt6]
+# Usage: $0 [qt6|no-qt|qt6-runtime]
 # Qt5 is default
+# qt6-runtime installs only the system libraries required by the official Qt 6
+# binaries
+if [ "`echo $* | grep qt6-runtime`" ]; then
+  get_qt6_runtime_deps_debian
+  exit 0
+fi
 if [ "`echo $* | grep qt6`" ]; then
   USE_QT6=1
 else
   USE_QT6=0
+fi
+if [ "`echo $* | grep no-qt`" ]; then
+  SKIP_QT=1
+else
+  SKIP_QT=0
 fi
 
 detect_and_install
