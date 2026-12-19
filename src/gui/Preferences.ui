@@ -2274,6 +2274,16 @@
                 </widget>
                </item>
                <item>
+                <widget class="QCheckBox" name="saveViewportCheckBox">
+                 <property name="text">
+                  <string>Save the viewport (camera) with the model, and restore it when the model is opened</string>
+                 </property>
+                 <property name="toolTip">
+                  <string>Stored in the model's .json file, next to its Customizer configurations, when the model is saved.</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
                 <widget class="QCheckBox" name="localizationCheckBox">
                  <property name="text">
                   <string>Enable user interface localization (requires restart of OpenSCAD)</string>
