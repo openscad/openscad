@@ -160,6 +160,15 @@ public:
     set_output_handler(nullptr, nullptr, nullptr);
     if (fstream.is_open()) fstream.close();
   }
+  bool finishable() const { return &stream != &fstream || fstream.is_open(); }
+  // Stops capturing messages and returns false if writing the output failed.
+  bool finish()
+  {
+    set_output_handler(nullptr, nullptr, nullptr);
+    stream.flush();
+    if (fstream.is_open()) fstream.close();
+    return !stream.fail();
+  }
 
 private:
   std::ofstream fstream;
@@ -287,16 +296,24 @@ bool with_output(const bool is_stdout, const std::string& filename, const F& f,
     }
 #endif
     f(std::cout);
+    if (!std::cout.flush()) {
+      LOG(message_group::Error, "Can't write the export to standard output");
+      return false;
+    }
     return true;
   }
   std::ofstream fstream(std::filesystem::u8path(filename), mode);
   if (!fstream.is_open()) {
-    LOG("Can't open file \"%1$s\" for export", filename);
+    LOG(message_group::Error, "Can't open file \"%1$s\" for export", filename);
     return false;
-  } else {
-    f(fstream);
-    return true;
   }
+  f(fstream);
+  fstream.close();
+  if (fstream.fail()) {
+    LOG(message_group::Error, "Can't write file \"%1$s\" for export", filename);
+    return false;
+  }
+  return true;
 }
 
 AnimateArgs get_animate(const po::variables_map& vm)
@@ -476,28 +493,35 @@ int do_export(const CommandLine& cmd, const RenderVariables& render_variables, F
     // the current working dir and neither to the location of the input nor
     // the output.
     change_current_path(fparent);  // Force exported filenames to be relative to document path
-    with_output(cmd.is_stdout, filename_str, [&tree, root_node](std::ostream& stream) {
+    const bool ok = with_output(cmd.is_stdout, filename_str, [&tree, root_node](std::ostream& stream) {
       stream << tree.getString(*root_node, "\t") << "\n";
     });
     change_current_path(cmd.original_path);
+    if (!ok) return 1;
   } else if (export_format == FileFormat::AST) {
     change_current_path(fparent);  // Force exported filenames to be relative to document path
-    with_output(cmd.is_stdout, filename_str,
-                [root_file](std::ostream& stream) { stream << root_file->dump(""); });
+    const bool ok = with_output(cmd.is_stdout, filename_str,
+                                [root_file](std::ostream& stream) { stream << root_file->dump(""); });
     change_current_path(cmd.original_path);
+    if (!ok) return 1;
   } else if (export_format == FileFormat::PARAM) {
-    with_output(cmd.is_stdout, filename_str,
-                [&root_file, &fpath](std::ostream& stream) { export_param(root_file, fpath, stream); });
+    if (!with_output(cmd.is_stdout, filename_str, [&root_file, &fpath](std::ostream& stream) {
+          export_param(root_file, fpath, stream);
+        })) {
+      return 1;
+    }
   } else if (export_format == FileFormat::TERM) {
     CSGTreeEvaluator csgRenderer(tree);
     auto root_raw_term = csgRenderer.buildCSGTree(*root_node);
-    with_output(cmd.is_stdout, filename_str, [root_raw_term](std::ostream& stream) {
-      if (!root_raw_term || root_raw_term->isEmptySet()) {
-        stream << "No top-level CSG object\n";
-      } else {
-        stream << root_raw_term->dump() << "\n";
-      }
-    });
+    if (!with_output(cmd.is_stdout, filename_str, [root_raw_term](std::ostream& stream) {
+          if (!root_raw_term || root_raw_term->isEmptySet()) {
+            stream << "No top-level CSG object\n";
+          } else {
+            stream << root_raw_term->dump() << "\n";
+          }
+        })) {
+      return 1;
+    }
   } else if (export_format == FileFormat::ECHO) {
     // echo -> don't need to evaluate any geometry
   } else {
@@ -563,7 +587,10 @@ int do_export(const CommandLine& cmd, const RenderVariables& render_variables, F
       }
     }
 
-    renderStatistic.printAll(root_geom, camera, cmd.summaryOptions, cmd.summaryFile);
+    if (!renderStatistic.printAll(root_geom, camera, cmd.summaryOptions, cmd.summaryFile)) {
+      LOG(message_group::Error, "Can't write the summary to \"%1$s\"", cmd.summaryFile);
+      return 1;
+    }
   }
   return 0;
 }
@@ -607,7 +634,20 @@ int cmdline(const CommandLine& cmd)
   std::shared_ptr<Echostream> echostream;
   if (export_format == FileFormat::ECHO) {
     echostream.reset(cmd.is_stdout ? new Echostream(std::cout) : new Echostream(cmd.output_file));
+    if (!echostream->finishable()) {
+      echostream.reset();
+      LOG(message_group::Error, "Can't open file \"%1$s\" for export", cmd.output_file);
+      return 1;
+    }
   }
+  // Returns rc, or 1 if writing the echo output failed.
+  auto finishEcho = [&echostream, &cmd](int rc) {
+    if (echostream && !echostream->finish()) {
+      LOG(message_group::Error, "Can't write file \"%1$s\" for export", cmd.output_file);
+      return 1;
+    }
+    return rc;
+  };
 
   std::string text;
   if (cmd.is_stdin) {
@@ -695,7 +735,7 @@ int cmdline(const CommandLine& cmd)
 
   if (cmd.animate.frames == 0) {
     render_variables.time = 0;
-    return do_export(cmd, render_variables, export_format, root_file);
+    return finishEcho(do_export(cmd, render_variables, export_format, root_file));
   } else {
     // export the requested number of animated frames
     const unsigned start_frame = ((cmd.animate.shard - 1) * cmd.animate.frames) / cmd.animate.num_shards;
@@ -720,11 +760,11 @@ int cmdline(const CommandLine& cmd)
 
       int const r = do_export(frame_cmd, render_variables, export_format, root_file);
       if (r != 0) {
-        return r;
+        return finishEcho(r);
       }
     }
 
-    return 0;
+    return finishEcho(0);
   }
 }
 

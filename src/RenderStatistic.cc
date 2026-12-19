@@ -65,7 +65,8 @@ struct StatisticVisitor : public GeometryVisitor {
   virtual void printCamera(const Camera& camera) = 0;
   virtual void printCacheStatistic() = 0;
   virtual void printRenderingTime(std::chrono::milliseconds) = 0;
-  virtual void finish() = 0;
+  // Returns false if writing the statistics failed.
+  virtual bool finish() = 0;
 
 protected:
   bool is_enabled(const std::string& name)
@@ -92,7 +93,7 @@ struct LogVisitor : public StatisticVisitor {
   void printCamera(const Camera& camera) override;
   void printCacheStatistic() override;
   void printRenderingTime(std::chrono::milliseconds) override;
-  void finish() override;
+  bool finish() override;
 
 private:
   void printBoundingBox3(const BoundingBox& bb);
@@ -123,7 +124,7 @@ struct StreamVisitor : public StatisticVisitor {
   void printCamera(const Camera& camera) override;
   void printCacheStatistic() override;
   void printRenderingTime(std::chrono::milliseconds) override;
-  void finish() override;
+  bool finish() override;
 
 private:
   nlohmann::json json;
@@ -198,7 +199,7 @@ void RenderStatistic::printRenderingTime()
   visitor.printRenderingTime(ms());
 }
 
-void RenderStatistic::printAll(const std::shared_ptr<const Geometry>& geom, const Camera& camera,
+bool RenderStatistic::printAll(const std::shared_ptr<const Geometry>& geom, const Camera& camera,
                                const std::vector<std::string>& options, const std::string& filename)
 {
   // bool is_log = false;
@@ -218,7 +219,7 @@ void RenderStatistic::printAll(const std::shared_ptr<const Geometry>& geom, cons
     geom->accept(*visitor);
   }
   visitor->printCamera(camera);
-  visitor->finish();
+  return visitor->finish();
 }
 
 void LogVisitor::visit(const GeometryList& geomlist)
@@ -332,8 +333,9 @@ void LogVisitor::printRenderingTime(const std::chrono::milliseconds ms)
       (ms.count() / 1000 / 60 % 60), (ms.count() / 1000 % 60), (ms.count() % 1000));
 }
 
-void LogVisitor::finish()
+bool LogVisitor::finish()
 {
+  return true;
 }
 
 void StreamVisitor::visit(const GeometryList& geomlist)
@@ -450,7 +452,10 @@ void StreamVisitor::printRenderingTime(const std::chrono::milliseconds ms)
   }
 }
 
-void StreamVisitor::finish()
+bool StreamVisitor::finish()
 {
   stream << json;
+  stream.flush();
+  if (fstream.is_open()) fstream.close();
+  return !stream.fail();
 }
