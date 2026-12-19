@@ -110,6 +110,9 @@ OffscreenView::OffscreenView(uint32_t width, uint32_t height)
 
 OffscreenView::~OffscreenView()
 {
+  // ctx is destroyed before ~GLView runs, so release what was built in it while it is current.
+  if (ctx) ctx->makeCurrent();
+  releaseGLResources();
   fbo.reset();
 }
 
