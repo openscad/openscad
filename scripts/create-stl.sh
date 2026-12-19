@@ -11,4 +11,4 @@ cmd="openscad"
 [ -x "./openscad" ] && cmd="./openscad"
 [ -x "./OpenSCAD.app/Contents/MacOS/OpenSCAD" ] && cmd="./OpenSCAD.app/Contents/MacOS/OpenSCAD"
 
-"$cmd" -s $stlfile $scadfile
+"$cmd" -o "$stlfile" "$scadfile"
