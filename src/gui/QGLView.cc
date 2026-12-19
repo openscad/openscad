@@ -242,7 +242,11 @@ void QGLView::paintGL()
 
 void QGLView::mousePressEvent(QMouseEvent *event)
 {
+#ifdef Q_OS_WIN
+  // On Windows, keep an explicit grab until the release event finishes so a
+  // right drag ending over another pane doesn't open its context menu (#7431).
   grabMouse();
+#endif
   if (!mouse_drag_active) {
     mouse_drag_moved = false;
   }
@@ -463,7 +467,9 @@ void QGLView::mouseReleaseEvent(QMouseEvent *event)
 
   if (event->buttons() == Qt::NoButton) {
     mouse_drag_active = false;
+#ifdef Q_OS_WIN
     QTimer::singleShot(0, this, &QWidget::releaseMouse);
+#endif
   }
 }
 
