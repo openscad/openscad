@@ -9,6 +9,8 @@ private slots:
   void checkOpenTabPropagateToWindow();
   void checkSaveToShouldUpdateWindowTitle();
   void checkFileDropLogsToConsole();
+  void rejectDirectory_data();
+  void rejectDirectory();
   void copyColorName_data();
   void copyColorName();
 };

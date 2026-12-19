@@ -1201,9 +1201,7 @@ void MainWindow::on_fileActionOpenWindow_triggered()
 {
   auto fileInfoList = UIUtils::openFiles(this);
   for (auto& i : fileInfoList) {
-    if (!i.exists()) {
-      return;
-    }
+    if (!i.isFile()) continue;
     new MainWindow(QStringList(i.filePath()));
   }
 }
@@ -3323,6 +3321,10 @@ void MainWindow::handleFileDrop(const QUrl& url)
   auto guard = scopedSetCurrentOutput();
   const auto fileName = url.toLocalFile();
   const auto fileInfo = QFileInfo{fileName};
+  if (!fileInfo.isFile()) {
+    LOG(message_group::UI_Error, "Cannot drop '%1$s': not a regular file.", fileName.toStdString());
+    return;
+  }
   const auto suffix = fileInfo.suffix().toLower();
   const auto cmd = Importer::knownFileExtensions[suffix];
   if (cmd.isEmpty()) {
@@ -4154,7 +4156,14 @@ void MainWindow::restoreToolBarVisibility()
 
 void MainWindow::openRemainingFiles(const QStringList& filenames)
 {
-  for (int i = 1; i < filenames.size(); ++i) tabManager->createTab(filenames[i]);
+  for (int i = 1; i < filenames.size(); ++i) {
+    // Reuse the blank tab if the first argument was a directory.
+    if (!filenames[i].isEmpty() && activeEditor->filepath.isEmpty() && isEmpty()) {
+      tabManager->open(filenames[i]);
+    } else {
+      tabManager->createTab(filenames[i]);
+    }
+  }
 
   activeEditor->setFocus();
 }
