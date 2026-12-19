@@ -58,6 +58,38 @@ PolySet::PolySet(unsigned int dim, boost::tribool convex) : dim_(dim), convex_(c
 {
 }
 
+PolySet::PolySet(const PolySet& other)
+  : Geometry(other),
+    indices(other.indices),
+    vertices(other.vertices),
+    color_indices(other.color_indices),
+    colors(other.colors),
+    is_triangular_(other.is_triangular_),
+    dim_(other.dim_),
+    convex_(other.convex_),
+    bbox_(other.bbox_),
+    is_manifold_(other.is_manifold_)
+{
+}
+
+PolySet& PolySet::operator=(const PolySet& other)
+{
+  if (this != &other) {
+    Geometry::operator=(other);
+    indices = other.indices;
+    vertices = other.vertices;
+    color_indices = other.color_indices;
+    colors = other.colors;
+    is_triangular_ = other.is_triangular_;
+    dim_ = other.dim_;
+    convex_ = other.convex_;
+    bbox_ = other.bbox_;
+    is_manifold_ = other.is_manifold_;
+    tessellated_cache_.reset();
+  }
+  return *this;
+}
+
 std::unique_ptr<Geometry> PolySet::copy() const
 {
   return std::make_unique<PolySet>(*this);
@@ -93,7 +125,9 @@ size_t PolySet::memsize() const
 {
   size_t mem = 0;
   for (const auto& p : this->indices) mem += p.size() * sizeof(int);
-  for (const auto& p : this->vertices) mem += p.size() * sizeof(Vector3d);
+  mem += this->vertices.size() * sizeof(Vector3d);
+  mem += this->colors.size() * sizeof(Color4f);
+  mem += this->color_indices.size() * sizeof(int32_t);
   mem += sizeof(PolySet);
   return mem;
 }
@@ -109,12 +143,45 @@ void PolySet::transform(const Transform3d& mat)
       std::reverse(p.begin(), p.end());
     }
   bbox_.setNull();
+  tessellated_cache_.reset();
 }
 
 void PolySet::setColor(const Color4f& c)
 {
   colors = {c};
   color_indices.assign(indices.size(), 0);
+  tessellated_cache_.reset();
+}
+
+bool PolySet::hasAllColorsAssigned() const
+{
+  if (colors.empty() || color_indices.size() != indices.size()) return false;
+  for (int32_t ci : color_indices) {
+    if (ci < 0 || static_cast<size_t>(ci) >= colors.size() || !colors[ci].isValid()) {
+      return false;
+    }
+  }
+  return true;
+}
+
+void PolySet::setDefaultColor(const Color4f& c)
+{
+  if (colors.empty()) {
+    setColor(c);
+    return;
+  }
+  if (hasAllColorsAssigned()) return;
+  const int32_t fillIdx = static_cast<int32_t>(colors.size());
+  colors.push_back(c);
+  if (color_indices.size() < indices.size()) {
+    color_indices.resize(indices.size(), -1);
+  }
+  for (int32_t& ci : color_indices) {
+    if (ci < 0 || static_cast<size_t>(ci) >= colors.size() || !colors[ci].isValid()) {
+      ci = fillIdx;
+    }
+  }
+  tessellated_cache_.reset();
 }
 
 bool PolySet::isConvex() const
