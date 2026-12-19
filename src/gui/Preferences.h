@@ -40,6 +40,9 @@ public:
   void apply_win() const;
   void updateGUI();
   void fireEditorConfigChanged() const;
+  QFont editorFont() const;
+  QFont consoleFont() const;
+  QFont customizerFont() const;
   void fireApplicationFontChanged() const;
   void insertListItem(QListWidget *listBox, QListWidgetItem *listItem);
 
@@ -49,6 +52,7 @@ public slots:
   void on_stackedWidget_currentChanged(int);
   void on_colorSchemeChooser_itemSelectionChanged();
   void on_fontChooser_currentFontChanged(const QFont&);
+  void on_fontStyle_currentTextChanged(const QString&);
   void on_fontSize_currentIndexChanged(int);
   void on_syntaxHighlight_currentTextChanged(const QString&);
   void on_openCSGWarningBox_toggled(bool);
@@ -86,8 +90,10 @@ public slots:
   void on_fontComboBoxApplicationFontFamily_currentFontChanged(const QFont&);
   void on_comboBoxApplicationFontSize_currentIndexChanged(int);
   void on_consoleFontChooser_currentFontChanged(const QFont&);
+  void on_consoleFontStyle_currentTextChanged(const QString&);
   void on_consoleFontSize_currentIndexChanged(int);
   void on_customizerFontChooser_currentFontChanged(const QFont&);
+  void on_customizerFontStyle_currentTextChanged(const QString&);
   void on_customizerFontSize_currentIndexChanged(int);
   void on_checkBoxEnableAutocomplete_toggled(bool);
   void on_lineEditCharacterThreshold_textChanged(const QString&);
@@ -179,10 +185,10 @@ signals:
   void requestRedraw() const;
   void updateUndockMode(bool undockMode) const;
   void updateReorderMode(bool undockMode) const;
-  void fontChanged(const QString& family, uint size) const;
+  void fontChanged(const QFont& font) const;
   void applicationFontChanged(const QString& family, uint size) const;
-  void consoleFontChanged(const QString& family, uint size) const;
-  void customizerFontChanged(const QString& family, uint size) const;
+  void consoleFontChanged(const QFont& font) const;
+  void customizerFontChanged(const QFont& font) const;
   void colorSchemeChanged(const QString& scheme) const;
   void openCSGSettingsChanged() const;
   void syntaxHighlightChanged(const QString& s) const;

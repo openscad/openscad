@@ -706,6 +706,16 @@
                  </widget>
                 </item>
                 <item>
+                 <widget class="QComboBox" name="fontStyle">
+                  <property name="sizeAdjustPolicy">
+                   <enum>QComboBox::AdjustToContents</enum>
+                  </property>
+                  <property name="accessibleName">
+                   <string>Font style</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
                  <widget class="QComboBox" name="fontSize">
                   <property name="editable">
                    <bool>true</bool>
@@ -2417,7 +2427,7 @@
                 </layout>
                </item>
                <item>
-                <layout class="QHBoxLayout" name="horizontalLayout_consoleFont" stretch="0,0,0,0">
+                <layout class="QHBoxLayout" name="horizontalLayout_consoleFont" stretch="0,0,0,0,0">
                  <property name="spacing">
                   <number>6</number>
                  </property>
@@ -2441,6 +2451,16 @@
                      <family>DejaVu Sans</family>
                      <pointsize>12</pointsize>
                     </font>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QComboBox" name="consoleFontStyle">
+                   <property name="sizeAdjustPolicy">
+                    <enum>QComboBox::AdjustToContents</enum>
+                   </property>
+                   <property name="accessibleName">
+                    <string>Font style</string>
                    </property>
                   </widget>
                  </item>
@@ -2476,7 +2496,7 @@
               </property>
               <layout class="QVBoxLayout" name="verticalLayout_Customizer">
                <item>
-                <layout class="QHBoxLayout" name="horizontalLayout_customizerFont" stretch="0,0,0,0">
+                <layout class="QHBoxLayout" name="horizontalLayout_customizerFont" stretch="0,0,0,0,0">
                  <property name="spacing">
                   <number>6</number>
                  </property>
@@ -2500,6 +2520,16 @@
                      <family>DejaVu Sans</family>
                      <pointsize>12</pointsize>
                     </font>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QComboBox" name="customizerFontStyle">
+                   <property name="sizeAdjustPolicy">
+                    <enum>QComboBox::AdjustToContents</enum>
+                   </property>
+                   <property name="accessibleName">
+                    <string>Font style</string>
                    </property>
                   </widget>
                  </item>

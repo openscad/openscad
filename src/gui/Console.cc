@@ -61,7 +61,7 @@ Console::Console(QWidget *parent) : QPlainTextEdit(parent)
   this->setUndoRedoEnabled(false);
   this->setTextInteractionFlags(Qt::TextSelectableByKeyboard | Qt::TextSelectableByMouse);
 
-  connect(GlobalPreferences::inst(), &Preferences::consoleFontChanged, this, &Console::setConsoleFont);
+  connect(GlobalPreferences::inst(), &Preferences::consoleFontChanged, this, &QWidget::setFont);
 }
 
 void Console::focusInEvent(QFocusEvent * /*event*/)
@@ -81,7 +81,9 @@ void Console::wheelEvent(QWheelEvent *event)
     const auto delta = event->angleDelta().y() / 120.0;
     if (delta != 0) {
       const auto step = static_cast<int>(std::signbit(delta) ? std::floor(delta) : std::ceil(delta));
-      setConsoleFont(font().family(), std::clamp(font().pointSize() + step, 6, 72));
+      auto zoomedFont = font();
+      zoomedFont.setPointSize(std::clamp(zoomedFont.pointSize() + step, 6, 72));
+      setFont(zoomedFont);
       event->accept();
       return;
     }
@@ -128,17 +130,6 @@ void Console::addHtml(const QString& html)
   this->appendHtml(html + QStringLiteral("&nbsp;"));
   this->appendCursor.movePosition(QTextCursor::End);
   this->setTextCursor(this->appendCursor);
-}
-
-void Console::setConsoleFont(const QString& fontFamily, uint ptSize)
-{
-  const auto stylesheet = QString(R"(
-    QPlainTextEdit {
-        font-family: '%1';
-        font-size: %2pt;
-    }
-  )");
-  this->setStyleSheet(stylesheet.arg(fontFamily, QString::number(ptSize)));
 }
 
 void Console::update()
