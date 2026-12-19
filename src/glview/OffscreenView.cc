@@ -14,6 +14,9 @@
 #include "utils/printutils.h"
 #include "glview/OffscreenContextFactory.h"
 #include "glview/fbo.h"
+#ifndef NULLGL
+#include "glview/LeafVBOCache.h"
+#endif
 #if defined(USE_GLEW) || defined(OPENCSG_GLEW)
 #include "glview/glew-utils.h"
 #endif
@@ -110,6 +113,11 @@ OffscreenView::OffscreenView(uint32_t width, uint32_t height)
 
 OffscreenView::~OffscreenView()
 {
+  if (this->ctx) this->ctx->makeCurrent();
+  this->renderer.reset();
+#ifndef NULLGL
+  this->clearLeafVBOCache();
+#endif
   fbo.reset();
 }
 

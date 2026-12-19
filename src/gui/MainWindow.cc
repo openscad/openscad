@@ -988,7 +988,7 @@ std::shared_ptr<AbstractNode> MainWindow::instantiateRootFromSource(SourceFile *
 }
 #endif  // ifdef ENABLE_GUI_TESTS
 
-void MainWindow::instantiateRoot()
+void MainWindow::instantiateRoot(bool quiet)
 {
   // Go on and instantiate root_node, then call the continuation slot
 
@@ -1020,8 +1020,10 @@ void MainWindow::instantiateRoot()
 
   if (this->rootFile) {
     // Evaluate CSG tree
-    LOG("Compiling design (CSG Tree generation)...");
-    this->processEvents();
+    if (!quiet) {
+      LOG("Compiling design (CSG Tree generation)...");
+      this->processEvents();
+    }
 
     AbstractNode::resetIndexCounter();
 
@@ -1065,7 +1067,7 @@ void MainWindow::instantiateRoot()
       LOG(message_group::Error, "Compilation failed!");
     }
     LOG(" ");
-    this->processEvents();
+    if (!quiet) this->processEvents();
   }
 }
 
@@ -1073,42 +1075,50 @@ void MainWindow::instantiateRoot()
    Generates CSG tree for OpenCSG evaluation.
    Assumes that the design has been parsed and evaluated (this->root_node is set)
  */
-void MainWindow::compileCSG()
+void MainWindow::compileCSG(bool quiet)
 {
   OpenSCAD::hardwarnings = GlobalPreferences::inst()->getValue("advanced/enableHardwarnings").toBool();
   try {
     assert(this->rootNode);
-    LOG("Compiling design (CSG Products generation)...");
-    this->processEvents();
+    if (!quiet) {
+      LOG("Compiling design (CSG Products generation)...");
+      this->processEvents();
+    }
 
     // Main CSG evaluation
-    this->progresswidget = new ProgressWidget(this);
-    connect(this->progresswidget, &ProgressWidget::requestShow, this, &MainWindow::showProgress);
+    if (!quiet) {
+      this->progresswidget = new ProgressWidget(this);
+      connect(this->progresswidget, &ProgressWidget::requestShow, this, &MainWindow::showProgress);
+    }
 
     GeometryEvaluator geomevaluator(this->tree);
 #ifdef ENABLE_OPENCSG
     CSGTreeEvaluator csgrenderer(this->tree, &geomevaluator);
 #endif
 
-    if (!isClosing) progress_report_prep(this->rootNode, report_func, this);
-    else return;
+    if (isClosing) return;
+    if (!quiet) progress_report_prep(this->rootNode, report_func, this);
     try {
 #ifdef ENABLE_OPENCSG
-      this->processEvents();
+      if (!quiet) this->processEvents();
       this->csgRoot = csgrenderer.buildCSGTree(*rootNode);
 #endif
-      renderStatistic.printCacheStatistic();
-      this->processEvents();
+      if (!quiet) {
+        renderStatistic.printCacheStatistic();
+        this->processEvents();
+      }
     } catch (const ProgressCancelException&) {
       LOG("CSG generation cancelled.");
     } catch (const HardWarningException&) {
       LOG("CSG generation cancelled due to hardwarning being enabled.");
     }
-    progress_report_fin();
-    updateStatusBar(nullptr);
+    if (!quiet) {
+      progress_report_fin();
+      updateStatusBar(nullptr);
 
-    LOG("Compiling design (CSG Products normalization)...");
-    this->processEvents();
+      LOG("Compiling design (CSG Products normalization)...");
+      this->processEvents();
+    }
 
     const size_t normalizelimit =
       2ul * GlobalPreferences::inst()->getValue("advanced/openCSGLimit").toUInt();
@@ -1165,16 +1175,20 @@ void MainWindow::compileCSG()
     }
 #ifdef ENABLE_OPENCSG
     else {
-      LOG("Normalized tree has %1$d elements!", (this->rootProduct ? this->rootProduct->size() : 0));
+      if (!quiet) {
+        LOG("Normalized tree has %1$d elements!", (this->rootProduct ? this->rootProduct->size() : 0));
+      }
       this->previewRenderer = std::make_shared<OpenCSGRenderer>(
         this->rootProduct, this->highlightsProducts, this->backgroundProducts);
     }
 #endif  // ifdef ENABLE_OPENCSG
     this->thrownTogetherRenderer = std::make_shared<ThrownTogetherRenderer>(
       this->rootProduct, this->highlightsProducts, this->backgroundProducts);
-    LOG("Compile and preview finished.");
-    renderStatistic.printRenderingTime();
-    this->processEvents();
+    if (!quiet) {
+      LOG("Compile and preview finished.");
+      renderStatistic.printRenderingTime();
+      this->processEvents();
+    }
   } catch (const HardWarningException&) {
     exceptionCleanup();
   }
@@ -1920,6 +1934,76 @@ void MainWindow::actionRenderPreview()
     // however, it's not possible to call it directly NOR make the loop
     // it must be called from the mainloop
     QTimer::singleShot(0, this, &MainWindow::actionRenderPreview);
+    return;
+  }
+}
+
+void MainWindow::actionAnimateRenderPreview()
+{
+  this->animPreviewRequested = true;
+
+  if (GuiLocker::isLocked()) return;
+
+  const bool canReuseParsedAst =
+    this->rootFile &&
+#ifdef ENABLE_PYTHON
+    !this->python_active &&
+#endif
+    this->activeEditor && this->renderedEditor == this->activeEditor &&
+    this->activeEditor->toPlainText() == this->lastCompiledDoc &&
+    (!this->parsedFile || this->parsedFile->includesChanged() <= this->includesMTime) &&
+    (this->rootFile->handleDependencies() <= this->depsMTime);
+
+  if (!canReuseParsedAst) {
+    this->animPreviewRequested = false;
+    actionRenderPreview();
+    return;
+  }
+
+  GuiLocker::lock();
+  this->animPreviewRequested = false;
+
+  resetMeasurementsState(false, "Render (not preview) to enable measurements");
+  setCurrentOutput();
+  this->renderStatistic.start();
+  resetCompileMessageCounts();
+  this->afterCompileSlot = "csgRender";
+  this->procevents = false;
+  this->isPreview = true;
+
+  try {
+    if (this->activeEditor->parameterWidget) {
+      this->activeEditor->parameterWidget->applyParameters(this->rootFile.get());
+    }
+    instantiateRoot(/*quiet=*/true);
+    updateCompileResult();
+    if (this->rootNode) compileCSG(/*quiet=*/true);
+    if (GuiLocker::isLocked()) {
+      selectPreviewViewMode();
+
+      if (animateWidget->dumpPictures()) {
+        const int steps = animateWidget->nextFrame();
+        const QImage img = this->qglview->grabFrame();
+        const QString filename = exportPath("png", QString("frame%1").arg(steps, 5, 10, QChar('0')));
+        QImageWriter writer(filename, "PNG");
+        if (!writer.write(img)) {
+          LOG(message_group::Error, "%1$s: %2$s", filename.toStdString(),
+              writer.errorString().toStdString());
+          animateWidget->pauseAnimation();
+        }
+      }
+      compileEnded();
+    }
+  } catch (const HardWarningException&) {
+    if (GuiLocker::isLocked()) exceptionCleanup();
+  } catch (const std::exception& ex) {
+    if (GuiLocker::isLocked()) UnknownExceptionCleanup(ex.what());
+  } catch (...) {
+    if (GuiLocker::isLocked()) UnknownExceptionCleanup();
+  }
+
+  if (this->animPreviewRequested) {
+    QTimer::singleShot(0, this, &MainWindow::actionAnimateRenderPreview);
     return;
   }
 }

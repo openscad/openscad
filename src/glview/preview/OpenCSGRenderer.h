@@ -57,7 +57,7 @@ public:
 class OpenCSGVBOProduct : public VertexStateContainer
 {
 public:
-  OpenCSGVBOProduct() = default;
+  explicit OpenCSGVBOProduct(bool alloc_vbo = true) : VertexStateContainer(alloc_vbo) {}
   OpenCSGVBOProduct(const OpenCSGVBOProduct& o) = delete;
   OpenCSGVBOProduct(OpenCSGVBOProduct&& o) = delete;
   virtual ~OpenCSGVBOProduct() = default;
