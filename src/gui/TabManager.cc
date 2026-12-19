@@ -58,6 +58,7 @@ TabManager::TabManager(MainWindow *o, const QString& filename)
   connect(parent->editActionZoomTextOut, &QAction::triggered, this, &TabManager::zoomOut);
 
   createTab(filename);
+  if (editorList.isEmpty()) createTab("");
 
   // Disable the closing button for the first tabbar
   setTabsCloseButtonVisibility(0, false);
@@ -158,9 +159,19 @@ void TabManager::actionNew()
   createTab("");
 }
 
+static bool checkFile(const QString& filename)
+{
+  const QFileInfo info(filename);
+  // A new design can be opened with a filename that doesn't exist yet.
+  if (info.isFile() || !info.exists()) return true;
+  LOG(message_group::UI_Error, "Cannot open '%1$s': not a regular file.", filename.toStdString());
+  return false;
+}
+
 void TabManager::open(const QString& filename)
 {
   assert(!filename.isEmpty());
+  if (!checkFile(filename)) return;
 
   for (auto edt : editorList) {
     if (filename == edt->filepath) {
@@ -180,6 +191,7 @@ void TabManager::open(const QString& filename)
 void TabManager::createTab(const QString& filename)
 {
   assert(parent != nullptr);
+  if (!filename.isEmpty() && !checkFile(filename)) return;
 
   auto scintillaEditor = new ScintillaEditor(tabWidget);
   editor = scintillaEditor;
