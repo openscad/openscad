@@ -39,6 +39,7 @@
 #include "core/Expression.h"
 #include "core/ModuleInstantiation.h"
 #include "core/Parameters.h"
+#include "core/Value.h"
 #include "core/module.h"
 #include "core/node.h"
 #include "utils/printutils.h"
@@ -52,16 +53,20 @@ static std::shared_ptr<AbstractNode> lazyUnionNode(const ModuleInstantiation *in
   }
 }
 
-static boost::optional<size_t> validChildIndex(int n, const Children *children,
+static boost::optional<size_t> validChildIndex(double n, const Children *children,
                                                const ModuleInstantiation *inst,
                                                const std::shared_ptr<const Context>& context)
 {
-  if (n < 0 || n >= static_cast<int>(children->size())) {
+  // Check the range before converting: converting nan, inf or a value outside
+  // the target type's range to an integer is undefined behavior.
+  // Fractional values are truncated as before, so (-1, size) is accepted.
+  if (!(n > -1.0 && n < static_cast<double>(children->size()))) {
     LOG(message_group::Warning, inst->location(), context->documentRoot(),
-        "Children index (%1$d) out of bounds (%2$d children)", n, children->size());
+        "Children index (%1$s) out of bounds (%2$d children)", Value(n).toEchoStringNoThrow(),
+        children->size());
     return boost::none;
   }
-  return size_t(n);
+  return static_cast<size_t>(n);
 }
 
 static boost::optional<size_t> validChildIndex(const Value& value, const Children *children,
@@ -74,7 +79,7 @@ static boost::optional<size_t> validChildIndex(const Value& value, const Childre
         value.toString());
     return boost::none;
   }
-  return validChildIndex(static_cast<int>(value.toDouble()), children, inst, context);
+  return validChildIndex(value.toDouble(), children, inst, context);
 }
 
 static std::shared_ptr<AbstractNode> builtin_children(const ModuleInstantiation *inst,
@@ -123,7 +128,7 @@ static std::shared_ptr<AbstractNode> builtin_children(const ModuleInstantiation 
     }
     std::vector<size_t> indices;
     for (double d : range) {
-      auto index = validChildIndex(static_cast<int>(d), children, inst, context);
+      auto index = validChildIndex(d, children, inst, context);
       if (index) {
         indices.push_back(*index);
       }
