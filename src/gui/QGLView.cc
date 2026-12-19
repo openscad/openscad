@@ -242,6 +242,11 @@ void QGLView::paintGL()
 
 void QGLView::mousePressEvent(QMouseEvent *event)
 {
+#ifdef Q_OS_WIN
+  // On Windows, keep an explicit grab until the release event finishes so a
+  // right drag ending over another pane doesn't open its context menu (#7431).
+  grabMouse();
+#endif
   if (!mouse_drag_active) {
     mouse_drag_moved = false;
   }
@@ -252,6 +257,7 @@ void QGLView::mousePressEvent(QMouseEvent *event)
 #else
   last_mouse = event->globalPos();
 #endif
+  event->accept();
 }
 
 /*
@@ -446,9 +452,6 @@ void QGLView::mouseMoveEvent(QMouseEvent *event)
 
 void QGLView::mouseReleaseEvent(QMouseEvent *event)
 {
-  mouse_drag_active = false;
-  releaseMouse();
-
   if (!mouse_drag_moved) {
     if (event->button() == Qt::RightButton) {
       QPoint point = event->pos();
@@ -459,7 +462,15 @@ void QGLView::mouseReleaseEvent(QMouseEvent *event)
       emit doLeftClick(point);
     }
   }
-  mouse_drag_moved = false;
+  event->accept();
+
+  if (event->buttons() == Qt::NoButton) {
+    mouse_drag_active = false;
+    mouse_drag_moved = false;
+#ifdef Q_OS_WIN
+    QTimer::singleShot(0, this, &QWidget::releaseMouse);
+#endif
+  }
 }
 
 const QImage& QGLView::grabFrame()
