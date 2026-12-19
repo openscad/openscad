@@ -119,6 +119,7 @@ void GLView::setupShader()
     .uniforms =
       {
         {"show_edges", glGetUniformLocation(resource.shader_program, "show_edges")},
+        {"black_point", glGetUniformLocation(resource.shader_program, "black_point")},
       },
     .attributes =
       {

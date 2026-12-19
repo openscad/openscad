@@ -342,18 +342,20 @@ void PolySetRenderer::drawTransparent(bool showedges, const ShaderUtils::ShaderI
 void PolySetRenderer::drawPolySets(const std::vector<VertexStateContainer>& containers, bool showedges,
                                    const ShaderUtils::ShaderInfo *shaderinfo) const
 {
-  // Only use shader if select rendering or showedges
-  const bool enable_shader =
-    shaderinfo && ((shaderinfo->type == ShaderUtils::ShaderType::EDGE_RENDERING && showedges) ||
-                   shaderinfo->type == ShaderUtils::ShaderType::SELECT_RENDERING);
+  const bool selecting = shaderinfo && shaderinfo->type == ShaderUtils::ShaderType::SELECT_RENDERING;
+  const bool edge_shader = shaderinfo && shaderinfo->type == ShaderUtils::ShaderType::EDGE_RENDERING;
+  const bool showing_edges = edge_shader && showedges;
+  const bool has_black_point = edge_shader && shaderinfo->black_point > 0.0f;
+  const bool enable_shader = selecting || showing_edges || has_black_point;
   if (enable_shader) {
     GL_TRACE("glUseProgram(%d)", shaderinfo->resource.shader_program);
     GL_CHECKD(glUseProgram(shaderinfo->resource.shader_program));
-    if (shaderinfo->type == ShaderUtils::ShaderType::EDGE_RENDERING) {
+    if (edge_shader) {
       GL_TRACE("glUniform1i(%d, %d)", shaderinfo->uniforms.at("show_edges") % showedges);
       GL_CHECKD(glUniform1i(shaderinfo->uniforms.at("show_edges"), showedges));
+      GL_CHECKD(glUniform1f(shaderinfo->uniforms.at("black_point"), shaderinfo->black_point));
     }
-    VBOUtils::shader_attribs_enable(*shaderinfo);
+    if (showing_edges || selecting) VBOUtils::shader_attribs_enable(*shaderinfo);
   }
 
   for (const auto& container : containers) {
@@ -366,7 +368,7 @@ void PolySetRenderer::drawPolySets(const std::vector<VertexStateContainer>& cont
   }
 
   if (enable_shader) {
-    VBOUtils::shader_attribs_disable(*shaderinfo);
+    if (showing_edges || selecting) VBOUtils::shader_attribs_disable(*shaderinfo);
     glUseProgram(0);
   }
 }
