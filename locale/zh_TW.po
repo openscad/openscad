@@ -233,10 +233,6 @@ msgstr "SpaceNav"
 msgid "HIDAPI"
 msgstr "HIDAPI"
 
-#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:895
-msgid "QGamepad"
-msgstr "QGamepad"
-
 #: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:896
 msgid "Joystick"
 msgstr "操縱桿"
@@ -3180,10 +3176,6 @@ msgid ""
 "js0), Linux only."
 msgstr ""
 "Joystick驅動程式使用Linux搖桿裝置（固定使用 /dev/input/js0）（限Linux）。"
-
-#: src/gui/input/AxisConfigWidget.h:100
-msgid "The QGAMEPAD driver is for multiplattform Gamepad Support."
-msgstr "QGAMEPAD驅動程式用於多平台手把支援。"
 
 #: src/gui/input/ButtonConfigWidget.cc:249
 msgid "Toggle Perspective"

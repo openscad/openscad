@@ -463,7 +463,6 @@ public:
   static SettingsEntryBool inputEnableDriverHIDAPILog;
   static SettingsEntryBool inputEnableDriverSPNAV;
   static SettingsEntryBool inputEnableDriverJOYSTICK;
-  static SettingsEntryBool inputEnableDriverQGAMEPAD;
   static SettingsEntryBool inputEnableDriverDBUS;
 
   static SettingsEntryEnum<std::string> inputTranslationX;

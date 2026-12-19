@@ -114,13 +114,6 @@ void AxisConfigWidget::init()
   this->checkBoxJoystick->setToolTip(JoystickInputDriverDescription + "\n\r" + NotEnabledDuringBuild);
 #endif
 
-#ifdef ENABLE_QGAMEPAD
-  this->checkBoxQGamepad->setEnabled(true);
-  this->checkBoxQGamepad->setToolTip(QGamepadInputDriverDescription);
-#else
-  this->checkBoxQGamepad->setToolTip(QGamepadInputDriverDescription + "\n\r" + NotEnabledDuringBuild);
-#endif
-
 #ifdef ENABLE_DBUS
   this->checkBoxDBus->setEnabled(true);
   this->checkBoxDBus->setToolTip(DBusInputDriverDescription);
@@ -131,7 +124,6 @@ void AxisConfigWidget::init()
   initUpdateCheckBox(this->checkBoxHIDAPI, Settings::Settings::inputEnableDriverHIDAPI);
   initUpdateCheckBox(this->checkBoxSpaceNav, Settings::Settings::inputEnableDriverSPNAV);
   initUpdateCheckBox(this->checkBoxJoystick, Settings::Settings::inputEnableDriverJOYSTICK);
-  initUpdateCheckBox(this->checkBoxQGamepad, Settings::Settings::inputEnableDriverQGAMEPAD);
   initUpdateCheckBox(this->checkBoxDBus, Settings::Settings::inputEnableDriverDBUS);
 
   installIgnoreWheelWhenNotFocused(this);
@@ -473,17 +465,6 @@ void AxisConfigWidget::on_checkBoxJoystick_toggled(bool val)
     QFont font;
     font.setItalic(true);
     checkBoxJoystick->setFont(font);
-  }
-}
-
-void AxisConfigWidget::on_checkBoxQGamepad_toggled(bool val)
-{
-  if (initialized) {
-    Settings::Settings::inputEnableDriverQGAMEPAD.setValue(val);
-    writeSettings();
-    QFont font;
-    font.setItalic(true);
-    checkBoxQGamepad->setFont(font);
   }
 }
 

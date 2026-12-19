@@ -233,10 +233,6 @@ msgstr "SpaceNav"
 msgid "HIDAPI"
 msgstr "HIDAPI"
 
-#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:895
-msgid "QGamepad"
-msgstr "QGamepad"
-
 #: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:896
 msgid "Joystick"
 msgstr "Joystick"
@@ -3105,10 +3101,6 @@ msgid ""
 msgstr ""
 "Der Joystick Treiber bedient die Linux Joystick Schnittstelle "
 "(/dev/input/js0), nur Linux."
-
-#: src/gui/input/AxisConfigWidget.h:100
-msgid "The QGAMEPAD driver is for multiplattform Gamepad Support."
-msgstr "Der QGamepad Treiber unterstützt Gamepads auf allen Platformen."
 
 #: src/gui/input/ButtonConfigWidget.cc:249
 msgid "Toggle Perspective"
