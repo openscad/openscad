@@ -132,7 +132,7 @@ std::string collect_mesh_objects(const Lib3MF::PModel& model, MeshObjectList& ob
     for (int idx = 0; idx < componentcount; ++idx) {
       const auto component = componentsobject->GetComponent(idx);
       const bool has_transform = component->HasTransform();
-      Lib3MF::sTransform transform{.m_Fields = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {0, 0, 1}}};
+      Lib3MF::sTransform transform{.m_Fields = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {0, 0, 0}}};
       if (has_transform) {
         transform = component->GetTransform();
       }
@@ -141,7 +141,7 @@ std::string collect_mesh_objects(const Lib3MF::PModel& model, MeshObjectList& ob
       if (has_transform) {
         PRINTDB("%scomponent transform matrix\n%s", boost::io::group(std::setw(2 * level), "") % cm);
       }
-      auto errmsg = collect_mesh_objects(model, object_list, componentobject, cm * m, loc, level + 1);
+      auto errmsg = collect_mesh_objects(model, object_list, componentobject, m * cm, loc, level + 1);
       if (!errmsg.empty()) {
         return errmsg;
       }
