@@ -3041,16 +3041,10 @@ void MainWindow::onExperimentalChanged()
 {
   bool aiEnabled = Feature::ExperimentalAiFeatures.is_enabled();
   if (this->aiDock) {
-    this->aiDock->toggleViewAction()->setVisible(aiEnabled);
+    this->aiDock->getNavigationAction()->setVisible(aiEnabled);
+    this->aiDock->getToggleAction()->setVisible(aiEnabled);
     if (!aiEnabled) {
       this->aiDock->hide();
-    }
-    if (this->navigationMenu) {
-      for (auto *action : this->navigationMenu->actions()) {
-        if (action->text() == _("&AI Chat")) {
-          action->setVisible(aiEnabled);
-        }
-      }
     }
   }
 }
@@ -3165,23 +3159,6 @@ QString MainWindow::getCurrentFileName() const
   QString fname = _("Untitled.scad");
   if (!fileInfo.fileName().isEmpty()) fname = fileInfo.fileName();
   return fname.replace("&", "&&");
-}
-
-/**
- * Convert a dock title to a base name for action naming.
- * Removes mnemonic markers (&) and hyphens, creating a camelCase name.
- * Examples: "&Editor" -> "Editor", "Error-&Log" -> "ErrorLog"
- */
-QString MainWindow::getDockBaseName(const QString& title) const
-{
-  QString baseName = title;
-  // Remove mnemonic marker
-  baseName.remove('&');
-  // Remove hyphens
-  baseName.remove('-');
-  // Remove spaces
-  baseName.remove(' ');
-  return baseName;
 }
 
 void MainWindow::onTabManagerAboutToCloseEditor(EditorInterface *closingEditor)
@@ -3864,14 +3841,10 @@ void MainWindow::setupDocks()
     // correctly processed when the dock are floating (is in a different window that the mainwindow)
     dock->installEventFilter(this);
 
-    // Get the toggle action from Qt and set an objectName for DBus accessibility
-    QAction *toggleAction = dock->toggleViewAction();
-    QString baseName = getDockBaseName(title);
-    toggleAction->setObjectName("windowActionToggle" + baseName);
-    menuWindow->addAction(toggleAction);
+    menuWindow->addAction(dock->getToggleAction());
 
-    auto dockAction = navigationMenu->addAction(title);
-    dockAction->setProperty("id", QVariant::fromValue(dock));
+    QAction *dockAction = dock->getNavigationAction();
+    navigationMenu->addAction(dockAction);
     connect(dockAction, &QAction::triggered, this, &MainWindow::onNavigationTriggerContextMenuEntry);
     connect(dockAction, &QAction::hovered, this, &MainWindow::onNavigationHoveredContextMenuEntry);
   }
