@@ -135,6 +135,7 @@ protected slots:
   void onTableImportCsv();
   void onTableExportCsv();
   void onTableBatchExport(const std::vector<int>& presetIndices);
+  void onTableHiddenParametersChanged();
 
 signals:
   // emitted when the effective values of the parameters have changed,

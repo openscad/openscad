@@ -70,6 +70,9 @@
 
 namespace {
 
+// Top-level entry of the parameter set file: names of the columns hidden in the table.
+const char *const hiddenColumnsKey = "hiddenTableColumns";
+
 // Silences Console output (parser errors while the user is mid-edit) for a scope.
 class ScopedQuietOutput
 {
@@ -152,6 +155,8 @@ ParameterWidget::ParameterWidget(QWidget *parent) : QWidget(parent)
           &ParameterWidget::onTableExportCsv);
   connect(tableWidget, &ParameterTableWidget::batchExportRequested, this,
           &ParameterWidget::onTableBatchExport);
+  connect(tableWidget, &ParameterTableWidget::hiddenParametersChanged, this,
+          &ParameterWidget::onTableHiddenParametersChanged);
 
   autoPreviewTimer.setInterval(1000);
   autoPreviewTimer.setSingleShot(true);
@@ -198,6 +203,12 @@ void ParameterWidget::readFile(const QString& scadFile)
   for (const auto& set : this->sets) {
     comboBoxPreset->addItem(QString::fromStdString(set.name()));
   }
+
+  std::set<std::string> hidden;
+  if (const auto entry = sets.extra.get_child_optional(hiddenColumnsKey)) {
+    for (const auto& name : *entry) hidden.insert(name.second.data());
+  }
+  tableWidget->setHiddenParameters(std::move(hidden));
 
   tableWidget->refresh();
   tableWidget->setCurrentPresetRow(comboBoxPreset->currentIndex());
@@ -283,6 +294,19 @@ void ParameterWidget::setParameters(const SourceFile *sourceFile, const std::str
     if (moved > 0) {
       LOG("Moved %1$d saved configuration value(s) to the renamed parameter(s).", moved);
       setModified(true);
+    }
+    // A hidden column stays hidden under its new name.
+    std::set<std::string> hidden = tableWidget->hiddenParameters();
+    bool hiddenRenamed = false;
+    for (const auto& rename : renames) {
+      if (hidden.erase(rename.from) > 0) {
+        hidden.insert(rename.to);
+        hiddenRenamed = true;
+      }
+    }
+    if (hiddenRenamed) {
+      tableWidget->setHiddenParameters(std::move(hidden));
+      onTableHiddenParametersChanged();
     }
     // A rename typed in the editor only changed the definition; its uses follow.
     for (const auto& rename : renames) {
@@ -938,6 +962,21 @@ void ParameterWidget::onTableBatchExport(const std::vector<int>& presetIndices)
   if (!presetIndices.empty()) {
     emit batchExportRequested(presetIndices);
   }
+}
+
+void ParameterWidget::onTableHiddenParametersChanged()
+{
+  // Saved with the presets, so each model keeps its own table layout.
+  boost::property_tree::ptree names;
+  for (const auto& name : tableWidget->hiddenParameters()) {
+    names.push_back({"", boost::property_tree::ptree(name)});
+  }
+  if (names.empty()) {
+    sets.extra.erase(hiddenColumnsKey);
+  } else {
+    sets.extra.put_child(hiddenColumnsKey, names);
+  }
+  setModified();
 }
 
 std::vector<ParameterSet> ParameterWidget::configurationsForPresets(

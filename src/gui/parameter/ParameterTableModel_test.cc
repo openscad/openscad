@@ -29,6 +29,7 @@
 #include <fstream>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "core/customizer/ParameterObject.h"
@@ -254,4 +255,52 @@ TEST_CASE("ParameterSets keeps extra top-level entries such as the viewport", "[
   CHECK(reread.extra.get<std::string>("viewport.vpd") == "200");
   CHECK(reread.extra.count("parameterSets") == 0);
   std::filesystem::remove(path);
+}
+
+TEST_CASE("ParameterTableModel hides columns by parameter name", "[parameter][table]")
+{
+  ParameterObjects params = makeParameters();
+  ParameterSets sets;
+  ParameterTableModel model;
+  model.setSourceData(&params, &sets);
+  const int width = ParameterTableModel::kFirstParamColumn;
+  const int flange = width + 1;
+
+  int changes = 0;
+  QObject::connect(&model, &ParameterTableModel::hiddenColumnsChanged, [&] { ++changes; });
+
+  // Without configurations there is nothing to compare.
+  CHECK(model.constantColumns().empty());
+
+  sets.push_back(makeSet("Same", 2.0));
+  model.refresh();
+  CHECK(model.constantColumns() == std::vector<int>{width, flange});
+  sets.push_back(makeSet("Wide", 3.0));
+  model.refresh();
+  CHECK(model.constantColumns() == std::vector<int>{flange});
+
+  model.setColumnsHidden(model.constantColumns(), true);
+  CHECK(changes == 1);
+  CHECK(model.isColumnHidden(flange));
+  CHECK_FALSE(model.isColumnHidden(width));
+  CHECK(model.hiddenColumnCount() == 1);
+  // The column is still there, with its values.
+  CHECK(model.columnCount() == flange + 1);
+  CHECK(model.data(model.index(1, flange)).toString() == "true");
+
+  // The Export and Configuration columns can't be hidden; no change, no signal.
+  model.setColumnsHidden({ParameterTableModel::kExportColumn,
+                          ParameterTableModel::kConfigurationColumn, flange, 99}, true);
+  CHECK(changes == 1);
+  CHECK(model.hiddenColumnCount() == 1);
+
+  // The setting follows the name, not the position.
+  std::swap(params[0], params[1]);
+  model.refresh();
+  CHECK(model.isColumnHidden(width));
+  CHECK_FALSE(model.isColumnHidden(flange));
+
+  model.setColumnsHidden({width, flange}, false);
+  CHECK(changes == 2);
+  CHECK(model.hiddenColumnCount() == 0);
 }

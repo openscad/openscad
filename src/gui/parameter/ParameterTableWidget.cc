@@ -508,6 +508,60 @@ int ParameterTableModel::columnForParameter(const std::string& paramName) const
   return -1;
 }
 
+bool ParameterTableModel::isColumnHidden(int col) const
+{
+  if (col < kFirstParamColumn || col >= columnCount()) {
+    return false;
+  }
+  const size_t paramIndex = static_cast<size_t>(col - kFirstParamColumn);
+  return hiddenParameters_.count((*parameters_)[paramIndex]->name()) > 0;
+}
+
+void ParameterTableModel::setColumnsHidden(const std::vector<int>& cols, bool hidden)
+{
+  bool changed = false;
+  for (const int col : cols) {
+    if (col < kFirstParamColumn || col >= columnCount() || isColumnHidden(col) == hidden) {
+      continue;
+    }
+    const std::string& name = (*parameters_)[static_cast<size_t>(col - kFirstParamColumn)]->name();
+    if (hidden) {
+      hiddenParameters_.insert(name);
+    } else {
+      hiddenParameters_.erase(name);
+    }
+    changed = true;
+  }
+  if (changed) {
+    emit hiddenColumnsChanged();
+  }
+}
+
+int ParameterTableModel::hiddenColumnCount() const
+{
+  int count = 0;
+  for (int col = kFirstParamColumn; col < columnCount(); ++col) {
+    if (isColumnHidden(col)) ++count;
+  }
+  return count;
+}
+
+std::vector<int> ParameterTableModel::constantColumns() const
+{
+  std::vector<int> cols;
+  if (!parameters_ || !sets_ || sets_->empty()) {
+    return cols;
+  }
+  for (int col = kFirstParamColumn; col < columnCount(); ++col) {
+    bool constant = true;
+    for (int row = 1; row < rowCount() && constant; ++row) {
+      constant = !isCellOverridden(row, col);
+    }
+    if (constant) cols.push_back(col);
+  }
+  return cols;
+}
+
 bool ParameterTableModel::isRowChecked(int row) const
 {
   if (row == 0) {
@@ -666,6 +720,15 @@ ParameterTableWidget::ParameterTableWidget(QWidget *parent) : QWidget(parent)
     QString(_("Add a customizable parameter (a column) to the .scad source")));
   toolbarLayout_->addWidget(addParameterButton_);
 
+  columnsButton_ = new QPushButton(QString(_("Columns")), this);
+  columnsButton_->setToolTip(
+    QString(_("Choose which parameters the table shows. Hidden parameters keep their values.")));
+  auto *columnsMenu = new QMenu(columnsButton_);
+  columnsButton_->setMenu(columnsMenu);
+  connect(columnsMenu, &QMenu::aboutToShow, this,
+          [this, columnsMenu]() { populateColumnsMenu(columnsMenu); });
+  toolbarLayout_->addWidget(columnsButton_);
+
   importCsvButton_ = new QPushButton(QString(_("Import CSV...")), this);
   importCsvButton_->setToolTip(QString(_("Import parameter configurations from a CSV file")));
   toolbarLayout_->addWidget(importCsvButton_);
@@ -732,6 +795,8 @@ ParameterTableWidget::ParameterTableWidget(QWidget *parent) : QWidget(parent)
           &ParameterTableWidget::onBatchExportClicked);
   connect(model_, &ParameterTableModel::exportSelectionChanged, this,
           &ParameterTableWidget::onExportSelectionChanged);
+  connect(model_, &ParameterTableModel::hiddenColumnsChanged, this,
+          &ParameterTableWidget::onHiddenColumnsChanged);
 
   updateSummary();
   updateToolbarButtons(0);
@@ -783,6 +848,7 @@ int ParameterTableWidget::revealParameter(const std::string& paramName)
 {
   const int column = model_->columnForParameter(paramName);
   if (column < 0 || !tableView_->selectionModel()) return column;
+  model_->setColumnsHidden({column}, false);
   const int row = std::max(0, currentSelectedRow());
   const QModelIndex idx = model_->index(row, column);
   {
@@ -793,6 +859,62 @@ int ParameterTableWidget::revealParameter(const std::string& paramName)
   }
   tableView_->scrollTo(idx, QAbstractItemView::PositionAtCenter);
   return column;
+}
+
+void ParameterTableWidget::setHiddenParameters(std::set<std::string> names)
+{
+  model_->setHiddenParameters(std::move(names));
+  applyHiddenColumns();
+  updateSummary();
+}
+
+void ParameterTableWidget::onHiddenColumnsChanged()
+{
+  applyHiddenColumns();
+  updateSummary();
+  // Don't leave the current cell in a hidden column, where typing would edit it unseen.
+  const int row = currentSelectedRow();
+  if (row >= 0 && model_->isColumnHidden(tableView_->currentIndex().column())) {
+    setCurrentPresetRow(row);
+  }
+  emit hiddenParametersChanged();
+}
+
+void ParameterTableWidget::applyHiddenColumns()
+{
+  for (int col = 0; col < model_->columnCount(); ++col) {
+    tableView_->setColumnHidden(col, model_->isColumnHidden(col));
+  }
+}
+
+void ParameterTableWidget::populateColumnsMenu(QMenu *menu)
+{
+  menu->clear();
+  const std::vector<int> constant = model_->constantColumns();
+  QAction *hideConstant = menu->addAction(_("Hide Columns That Never Change"));
+  hideConstant->setEnabled(std::any_of(constant.begin(), constant.end(),
+                                       [this](int col) { return !model_->isColumnHidden(col); }));
+  connect(hideConstant, &QAction::triggered, this,
+          [this, constant]() { model_->setColumnsHidden(constant, true); });
+
+  std::vector<int> all;
+  for (int col = ParameterTableModel::kFirstParamColumn; col < model_->columnCount(); ++col) {
+    all.push_back(col);
+  }
+  QAction *showAll = menu->addAction(_("Show All Columns"));
+  showAll->setEnabled(model_->hiddenColumnCount() > 0);
+  connect(showAll, &QAction::triggered, this,
+          [this, all]() { model_->setColumnsHidden(all, false); });
+
+  menu->addSeparator();
+  for (const int col : all) {
+    QAction *action =
+      menu->addAction(model_->headerData(col, Qt::Horizontal, Qt::DisplayRole).toString());
+    action->setCheckable(true);
+    action->setChecked(!model_->isColumnHidden(col));
+    connect(action, &QAction::triggered, this,
+            [this, col](bool shown) { model_->setColumnsHidden({col}, !shown); });
+  }
 }
 
 void ParameterTableWidget::notifyRowInserted(int presetIndex)
@@ -905,18 +1027,23 @@ void ParameterTableWidget::onHeaderContextMenu(const QPoint& pos)
   QAction *editAction = nullptr;
   QAction *renameAction = nullptr;
   QAction *deleteAction = nullptr;
+  QAction *hideAction = nullptr;
   if (isParam) {
     editAction = menu.addAction(_("Edit Parameter..."));
     renameAction = menu.addAction(_("Rename Parameter..."));
     menu.addSeparator();
     deleteAction = menu.addAction(_("Delete Parameter..."));
   }
+  menu.addSeparator();
+  if (isParam) hideAction = menu.addAction(_("Hide Column"));
+  populateColumnsMenu(menu.addMenu(_("Columns")));
   QAction *chosen = menu.exec(header->viewport()->mapToGlobal(pos));
   if (!chosen) return;
   if (chosen == addAction) emit parameterAddRequested();
   else if (chosen == editAction) emit parameterEditRequested(name);
   else if (chosen == renameAction) onRenameParameterRequested(section);
   else if (chosen == deleteAction) emit parameterDeleteRequested(name);
+  else if (chosen == hideAction) model_->setColumnsHidden({section}, true);
 }
 
 void ParameterTableWidget::onRenameParameterRequested(int section)
@@ -959,7 +1086,11 @@ void ParameterTableWidget::updateSummary()
 {
   const int presetCount = sets_ ? static_cast<int>(sets_->size()) : 0;
   const int paramCount = parameters_ ? static_cast<int>(parameters_->size()) : 0;
-  summaryLabel_->setText(QString(_("%1 configs, %2 params")).arg(presetCount).arg(paramCount));
+  const int hiddenCount = model_->hiddenColumnCount();
+  summaryLabel_->setText(
+    hiddenCount > 0
+      ? QString(_("%1 configs, %2 params (%3 hidden)")).arg(presetCount).arg(paramCount).arg(hiddenCount)
+      : QString(_("%1 configs, %2 params")).arg(presetCount).arg(paramCount));
 }
 
 void ParameterTableWidget::updateToolbarButtons(int currentRow)
@@ -974,6 +1105,8 @@ void ParameterTableWidget::updateToolbarButtons(int currentRow)
 
 void ParameterTableWidget::resizeColumnsToFit()
 {
+  // Size hidden columns too, so they have a sensible width when shown again.
+  for (int col = 0; col < model_->columnCount(); ++col) tableView_->setColumnHidden(col, false);
   tableView_->resizeColumnsToContents();
   constexpr int kMinColWidth = 80;
   constexpr int kMaxColWidth = 260;
@@ -982,4 +1115,5 @@ void ParameterTableWidget::resizeColumnsToFit()
     const int current = tableView_->columnWidth(col);
     tableView_->setColumnWidth(col, std::clamp(current + 12, kMinColWidth, kMaxColWidth));
   }
+  applyHiddenColumns();
 }

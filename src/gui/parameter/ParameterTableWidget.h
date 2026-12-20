@@ -28,6 +28,7 @@
 #include <QAbstractTableModel>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMenu>
 #include <QModelIndex>
 #include <QPoint>
 #include <QPushButton>
@@ -38,6 +39,7 @@
 #include <boost/property_tree/ptree.hpp>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "core/customizer/ParameterObject.h"
@@ -81,6 +83,19 @@ public:
   std::vector<int> checkedRows() const;
   int checkedRowCount() const;
 
+  // Hidden columns are only a view setting: the parameters keep their values and are
+  // still used by previews, CSV and batch export. Keyed by parameter name, so the
+  // setting survives re-parses, also while a parameter is temporarily missing.
+  bool isColumnHidden(int col) const;
+  void setColumnsHidden(const std::vector<int>& cols, bool hidden);
+  int hiddenColumnCount() const;
+  const std::set<std::string>& hiddenParameters() const { return hiddenParameters_; }
+  // Replaces the hidden names without emitting hiddenColumnsChanged().
+  void setHiddenParameters(std::set<std::string> names) { hiddenParameters_ = std::move(names); }
+  // Parameter columns with the same value in every row, including the <design default>.
+  // Empty if there are no configurations to compare.
+  std::vector<int> constantColumns() const;
+
   // Turns a configuration name into a safe file name component.
   static QString sanitizeFileComponent(const QString& name);
 
@@ -97,6 +112,7 @@ signals:
   void exportSelectionChanged(int checkedCount);
   // A cell of the <design default> row was edited; `value` is validated input.
   void designDefaultEdited(const QString& paramName, const QString& value);
+  void hiddenColumnsChanged();
 
 private:
   void pruneCheckedNames();
@@ -107,6 +123,7 @@ private:
   // Checked state is keyed by set name so it survives row insertion/removal.
   bool defaultRowChecked_ = false;
   std::set<std::string> checkedSetNames_;
+  std::set<std::string> hiddenParameters_;
 };
 
 class ParameterTableWidget : public QWidget
@@ -121,7 +138,11 @@ public:
   void setCurrentPresetRow(int presetIndex);
   // Scrolls to the parameter's column and makes its cell in the current row current.
   // Returns the column, or -1 if the table has no such parameter.
+  // A hidden column is shown again.
   int revealParameter(const std::string& paramName);
+
+  const std::set<std::string>& hiddenParameters() const { return model_->hiddenParameters(); }
+  void setHiddenParameters(std::set<std::string> names);
 
   void notifyRowInserted(int presetIndex);
   void notifyRowRemoved(int presetIndex);
@@ -148,6 +169,8 @@ signals:
   void parameterAddRequested();
   void parameterEditRequested(const QString& name);
   void parameterDeleteRequested(const QString& name);
+  // The user hid or showed columns; see hiddenParameters().
+  void hiddenParametersChanged();
 
 protected:
   bool eventFilter(QObject *watched, QEvent *event) override;
@@ -164,8 +187,11 @@ private slots:
   void onExportSelectionChanged(int checkedCount);
   void onHeaderContextMenu(const QPoint& pos);
   void onRenameParameterRequested(int section);
+  void onHiddenColumnsChanged();
 
 private:
+  void populateColumnsMenu(QMenu *menu);
+  void applyHiddenColumns();
   void updateSummary();
   void updateToolbarButtons(int currentRow);
   void resizeColumnsToFit();
@@ -180,6 +206,7 @@ private:
   QPushButton *exportCsvButton_ = nullptr;
   QPushButton *batchExportButton_ = nullptr;
   QPushButton *addParameterButton_ = nullptr;
+  QPushButton *columnsButton_ = nullptr;
   QLabel *summaryLabel_ = nullptr;
   QTableView *tableView_ = nullptr;
   const ParameterObjects *parameters_ = nullptr;
