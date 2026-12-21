@@ -430,9 +430,9 @@ FreetypeRenderer::ShapeResults::ShapeResults(const FreetypeRenderer::Params& par
     FT_Error error;
     FT_UInt glyph_index = glyph_info[idx].codepoint;
     // Outlines only: these glyphs are decomposed into 2D geometry, never
-    // rasterised, so grid-fitting them is pointless. It also avoids
-    // FreeType's autohinter, whose function-pointer casts trap under
-    // Emscripten for fonts without a TrueType bytecode program.
+    // rasterised, so grid-fitting them is pointless. This also keeps
+    // FreeType's autohinter out of text() for fonts without TrueType
+    // bytecode hinting.
     error = FT_Load_Glyph(face->face_, glyph_index, FT_LOAD_NO_HINTING);
     if (error) {
       LOG(message_group::Warning, params.loc, params.documentPath,
