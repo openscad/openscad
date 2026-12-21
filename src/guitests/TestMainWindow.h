@@ -12,5 +12,6 @@ private slots:
   void copyColorName_data();
   void copyColorName();
   void highlightMatchingBraceContents();
-  void invalidBraceBlockTintUsesFallback();
+  void braceBlockTint_data();
+  void braceBlockTint();
 };

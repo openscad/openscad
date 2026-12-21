@@ -32,6 +32,7 @@
 #include <string>
 #include <vector>
 
+#include "core/ColorUtil.h"
 #include "core/Settings.h"
 #include "gui/Preferences.h"
 #include "gui/ScadLexer.h"
@@ -708,7 +709,10 @@ void ScintillaEditor::setColormap(const EditorColorScheme& colorScheme)
     qsci->setFoldMarginColors(marginBackgroundColor, marginBackgroundColor);
     qsci->setMatchedBraceBackgroundColor(readColor(colors, "matched-brace-background", paperColor));
     qsci->setMatchedBraceForegroundColor(readColor(colors, "matched-brace-foreground", textColor));
-    setBraceBlockColor(readColor(colors, "brace-block-indicator", defaultBraceBlockColor));
+    // This tint uses CSS alpha-last notation. Older editor colors use Qt's alpha-first notation.
+    const auto tint = OpenSCAD::parse_color(readString(colors, "brace-block-indicator", ""));
+    setBraceBlockColor(tint ? QColor::fromRgbF(tint->r(), tint->g(), tint->b(), tint->a())
+                            : defaultBraceBlockColor);
     qsci->setUnmatchedBraceBackgroundColor(readColor(colors, "unmatched-brace-background", paperColor));
     qsci->setUnmatchedBraceForegroundColor(readColor(colors, "unmatched-brace-foreground", textColor));
     qsci->setSelectionForegroundColor(readColor(colors, "selection-foreground", paperColor));
@@ -821,9 +825,8 @@ void ScintillaEditor::setHighlightScheme(const QString& name)
 
 void ScintillaEditor::setBraceBlockColor(const QColor& color)
 {
-  const auto& tint = color.isValid() ? color : defaultBraceBlockColor;
-  qsci->setIndicatorForegroundColor(tint, braceIndicatorNumber);
-  qsci->setIndicatorOutlineColor(tint, braceIndicatorNumber);
+  qsci->setIndicatorForegroundColor(color, braceIndicatorNumber);
+  qsci->setIndicatorOutlineColor(color, braceIndicatorNumber);
 }
 
 void ScintillaEditor::insert(const QString& text)

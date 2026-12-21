@@ -5,9 +5,10 @@ Editor bracket highlighting
 ---------------------------
 
 The `brace-block-indicator` entry in an editor scheme's `colors` object sets
-the tint between matched brackets in "Highlight block" mode. Use `#AARRGGBB`
-with the opacity first (`00` is transparent, `ff` is opaque). A missing or
-invalid tint uses `#4080a0c0`, as does the Off syntax color scheme.
+the tint between matched brackets in "Highlight block" mode. Use CSS hex
+colors (`#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`). The optional alpha comes
+last and defaults to fully opaque. A missing or invalid tint uses
+`#80a0c040`, as does the Off syntax color scheme.
 
 Solarized
 ---------

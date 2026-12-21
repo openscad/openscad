@@ -159,31 +159,44 @@ void TestMainWindow::highlightMatchingBraceContents()
   QTRY_COMPARE(highlighted(), block);
 }
 
-void TestMainWindow::invalidBraceBlockTintUsesFallback()
+void TestMainWindow::braceBlockTint_data()
+{
+  QTest::addColumn<QString>("tint");
+  QTest::addColumn<int>("bgr");  // Scintilla stores red in the low byte.
+  QTest::addColumn<int>("alpha");
+  QTest::newRow("RGB") << QString("#1aB") << 0xbbaa11 << 0xff;
+  QTest::newRow("RGBA") << QString("#1aB7") << 0xbbaa11 << 0x77;
+  QTest::newRow("RRGGBB") << QString("#c7f6cb") << 0xcbf6c7 << 0xff;
+  QTest::newRow("RRGGBBAA") << QString("#c7f6cb70") << 0xcbf6c7 << 0x70;
+  QTest::newRow("transparent") << QString("#12345600") << 0x563412 << 0;
+  QTest::newRow("missing") << QString() << 0xc0a080 << 0x40;
+  QTest::newRow("mistyped") << QString("#c7f6cg70") << 0xc0a080 << 0x40;
+  QTest::newRow("wrong length") << QString("#123456789") << 0xc0a080 << 0x40;
+}
+
+void TestMainWindow::braceBlockTint()
 {
   if (QSCINTILLA_VERSION < 0x020b02) QSKIP("Block highlighting requires QScintilla 2.11.2");
+  QFETCH(QString, tint);
+  QFETCH(int, bgr);
+  QFETCH(int, alpha);
+
   ScintillaEditor editor(nullptr);
   const auto base = EditorColorMap::inst()->getColorScheme("For Light Background");
   QVERIFY(base);
   auto theme = base->propertyTree();
+  if (tint.isNull()) {
+    theme.get_child("colors").erase("brace-block-indicator");
+  } else {
+    theme.put("colors.brace-block-indicator", tint.toStdString());
+  }
+  editor.setColormap(EditorColorScheme("Test tint", 0, theme));
+
   constexpr int indicator = 13;  // Brace block indicator.
   const auto setting = [&](unsigned int message) {
     return editor.qsci->SendScintilla(message, indicator);
   };
-
-  theme.get_child("colors").erase("brace-block-indicator");
-  editor.setColormap(EditorColorScheme("Missing tint", 0, theme));
-  const auto fallback = setting(QsciScintilla::SCI_INDICGETFORE);
-  const auto alpha = setting(QsciScintilla::SCI_INDICGETALPHA);
-  QVERIFY(alpha > 0 && alpha < 255);
-
-  theme.put("colors.brace-block-indicator", "#70c7f6cb");
-  editor.setColormap(EditorColorScheme("Valid tint", 0, theme));
-  QCOMPARE(setting(QsciScintilla::SCI_INDICGETALPHA), 0x70L);
-
-  theme.put("colors.brace-block-indicator", "#70c7f6bg");
-  editor.setColormap(EditorColorScheme("Mistyped tint", 0, theme));
-  QCOMPARE(setting(QsciScintilla::SCI_INDICGETFORE), fallback);
+  QCOMPARE(setting(QsciScintilla::SCI_INDICGETFORE), bgr);
   QCOMPARE(setting(QsciScintilla::SCI_INDICGETALPHA), alpha);
   QCOMPARE(setting(QsciScintilla::SCI_INDICGETOUTLINEALPHA), alpha);
 }
