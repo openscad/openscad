@@ -240,6 +240,22 @@ void QGLView::paintGL()
   }
 }
 
+#ifdef Q_OS_WIN
+bool QGLView::event(QEvent *event)
+{
+  if ((event->type() == QEvent::WindowDeactivate || event->type() == QEvent::Hide) &&
+      mouse_drag_active) {
+    // An interrupted drag may miss its release or receive it late. Suppress any late click.
+    mouse_drag_active = false;
+    mouse_drag_moved = true;
+    if (QWidget::mouseGrabber() == this) {
+      releaseMouse();
+    }
+  }
+  return QOpenGLWidget::event(event);
+}
+#endif
+
 void QGLView::mousePressEvent(QMouseEvent *event)
 {
 #ifdef Q_OS_WIN
