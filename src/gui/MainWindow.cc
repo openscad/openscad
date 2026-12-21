@@ -4157,7 +4157,7 @@ void MainWindow::restoreToolBarVisibility()
 void MainWindow::openRemainingFiles(const QStringList& filenames)
 {
   for (int i = 1; i < filenames.size(); ++i) {
-    // Reuse the blank tab if the first argument was a directory.
+    // If the first argument was not a regular file, it left behind an empty tab.  Reuse it.
     if (!filenames[i].isEmpty() && activeEditor->filepath.isEmpty() && isEmpty()) {
       tabManager->open(filenames[i]);
     } else {
