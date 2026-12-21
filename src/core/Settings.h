@@ -360,8 +360,6 @@ struct LocalAppParameter {
   operator bool() const { return type != LocalAppParameterType::invalid; }
 };
 
-// Defined in Settings.cc. Declared here so SettingsEntryList<LocalAppParameter>
-// finds them wherever it is instantiated.
 std::ostream& operator<<(std::ostream& stream, const LocalAppParameter& param);
 std::istream& operator>>(std::istream& stream, LocalAppParameter& param);
 
