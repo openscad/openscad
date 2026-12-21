@@ -160,7 +160,8 @@ public:
     set_output_handler(nullptr, nullptr, nullptr);
     if (fstream.is_open()) fstream.close();
   }
-  bool finishable() const { return &stream != &fstream || fstream.is_open(); }
+  // True if output can be written: standard output, or a file that was opened successfully.
+  bool is_open() const { return &stream != &fstream || fstream.is_open(); }
   // Stops capturing messages and returns false if writing the output failed.
   bool finish()
   {
@@ -634,20 +635,12 @@ int cmdline(const CommandLine& cmd)
   std::shared_ptr<Echostream> echostream;
   if (export_format == FileFormat::ECHO) {
     echostream.reset(cmd.is_stdout ? new Echostream(std::cout) : new Echostream(cmd.output_file));
-    if (!echostream->finishable()) {
+    if (!echostream->is_open()) {
       echostream.reset();
       LOG(message_group::Error, "Can't open file \"%1$s\" for export", cmd.output_file);
       return 1;
     }
   }
-  // Returns rc, or 1 if writing the echo output failed.
-  auto finishEcho = [&echostream, &cmd](int rc) {
-    if (echostream && !echostream->finish()) {
-      LOG(message_group::Error, "Can't write file \"%1$s\" for export", cmd.output_file);
-      return 1;
-    }
-    return rc;
-  };
 
   std::string text;
   if (cmd.is_stdin) {
@@ -733,9 +726,10 @@ int cmdline(const CommandLine& cmd)
     .camera = cmd.camera,
   };
 
+  int rc = 0;
   if (cmd.animate.frames == 0) {
     render_variables.time = 0;
-    return finishEcho(do_export(cmd, render_variables, export_format, root_file));
+    rc = do_export(cmd, render_variables, export_format, root_file);
   } else {
     // export the requested number of animated frames
     const unsigned start_frame = ((cmd.animate.shard - 1) * cmd.animate.frames) / cmd.animate.num_shards;
@@ -758,14 +752,16 @@ int cmdline(const CommandLine& cmd)
       CommandLine frame_cmd = cmd;
       frame_cmd.output_file = frame_str;
 
-      int const r = do_export(frame_cmd, render_variables, export_format, root_file);
-      if (r != 0) {
-        return finishEcho(r);
-      }
+      rc = do_export(frame_cmd, render_variables, export_format, root_file);
+      if (rc != 0) break;
     }
-
-    return finishEcho(0);
   }
+
+  if (echostream && !echostream->finish()) {
+    LOG(message_group::Error, "Can't write file \"%1$s\" for export", cmd.output_file);
+    if (rc == 0) rc = 1;
+  }
+  return rc;
 }
 
 template <class Seq, typename ToString>
