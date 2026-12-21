@@ -1,0 +1,8 @@
+ECHO: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+ECHO: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+ECHO: [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]
+ECHO: [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]
+ECHO: true, 3, 3, 10
+ECHO: 3, -3, true
+ECHO: 0.30103, 0.30103, 2.0959, -1.58496
+ECHO: -inf, nan, inf, -inf, nan, inf, nan
