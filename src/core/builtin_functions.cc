@@ -390,16 +390,12 @@ Value builtin_length(Arguments arguments, const Location& loc)
 }
 
 // log(y) / log(base) can land one ulp below an exact result: log(1000) / log(10) is
-// 2.9999999999999996, so floor(log(1000)) was 2. Use log10() and log2() for those bases, and give
-// the integer k when base^k is exactly y.
+// 2.9999999999999996, so floor(log(1000)) was 2. log10() and log2() are exact for exact powers.
 static double log_base(double base, double y)
 {
   if (base == 10.0) return std::log10(y);
   if (base == 2.0) return std::log2(y);
-  const double result = std::log(y) / std::log(base);
-  const double k = std::round(result);
-  if (std::isfinite(result) && std::pow(base, k) == y) return k;
-  return result;
+  return std::log(y) / std::log(base);
 }
 
 Value builtin_log(Arguments arguments, const Location& loc)
