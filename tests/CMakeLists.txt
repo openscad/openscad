@@ -443,6 +443,7 @@ list(APPEND STL_IMPORT_FILES
 
 list(APPEND OBJ_IMPORT_FILES ${TEST_SCAD_DIR}/obj/obj-import-centered.scad)
 list(APPEND 3MF_IMPORT_FILES ${TEST_SCAD_DIR}/3mf/3mf-import-centered.scad)
+list(APPEND 3MF_IMPORT_EXPORT_FILES ${TEST_SCAD_DIR}/3mf/3mf-import-component-transforms.scad)
 list(APPEND OFF_IMPORT_FILES ${TEST_SCAD_DIR}/off/off-import-centered.scad)
 
 list(GET RENDER_2D_FILES 0 1 2 RENDERSTDIOTEST_FILES)
@@ -860,6 +861,11 @@ add_cmdline_test(echo-unicode-set-name-nfd OPENSCAD SUFFIX echo FILES ${TEST_CUS
 # Following -P argument: NFD: U+0048, U+006F, U+0308, U+0068, U+0065; UTF-8: 48 6F CC 88 68 65
 # JSON set name: NFC: U+0048, U+00F6, U+0068, U+0065; UTF-8: 48 C3 B6 68 65
 add_cmdline_test(echo-unicode-set-name-nfc OPENSCAD SUFFIX echo FILES ${TEST_CUSTOMIZER_DIR}/unicode-identifiers-parameters.scad EXPECTEDDIR echo ARGS -p ${TEST_CUSTOMIZER_DIR}/unicode-identifiers-parameters.json -P "Höhe")
+# ASCII STL import warns about data after the first solid, but not about trailing white space.
+add_test(NAME stl-import-multiple-solids-warning CONFIGURATIONS Default COMMAND ${OPENSCAD_BINPATH} -o stl-import-multiple-solids.stl ${TEST_SCAD_DIR}/stl/stl-import-multiple-solids.scad)
+set_tests_properties(stl-import-multiple-solids-warning PROPERTIES PASS_REGULAR_EXPRESSION "WARNING: Ignoring data after the first solid, from line 31")
+add_test(NAME stl-import-trailing-whitespace CONFIGURATIONS Default COMMAND ${OPENSCAD_BINPATH} -o stl-import-trailing-whitespace.stl ${TEST_SCAD_DIR}/stl/stl-import-trailing-whitespace.scad)
+set_tests_properties(stl-import-trailing-whitespace PROPERTIES FAIL_REGULAR_EXPRESSION "WARNING|ERROR")
 add_failing_test(parsererrors SUFFIX csg FILES ${TEST_SCAD_DIR}/misc/unicode-identifiers-fail.scad ARGS --retval=1)
 # -q must still show fatal errors.
 add_test(NAME quiet-shows-errors CONFIGURATIONS Default COMMAND ${OPENSCAD_BINPATH} -q -o quiet-shows-errors.stl ${TEST_SCAD_DIR}/misc/does-not-exist.scad)
@@ -942,6 +948,7 @@ list(APPEND EXPORT_OBJ_TEST_FILES ${TEST_SCAD_DIR}/obj/obj-import-export_cube.sc
 list(APPEND EXPORT_OBJ_TEST_FILES ${TEST_SCAD_DIR}/3D/features/polyhedron-cube.scad)
 list(APPEND EXPORT_OBJ_TEST_FILES ${TEST_SCAD_DIR}/rotate_extrude/rotate_extrude-axis-octahedron.scad)
 list(APPEND EXPORT_OBJ_TEST_FILES ${TEST_SCAD_DIR}/misc/fe-without-feature.scad)
+list(APPEND EXPORT_OBJ_TEST_FILES ${TEST_SCAD_DIR}/stl/stl-import-multiple-solids.scad)
 
 list(APPEND EXPORT_3MF_TEST_FILES ${TEST_SCAD_DIR}/3mf/3mf-export.scad)
 list(APPEND EXPORT_3MF_LAZY_UNION_TEST_FILES ${TEST_SCAD_DIR}/experimental/lazyunion-color-cubes.scad)
@@ -954,6 +961,8 @@ list(APPEND EXPORT_PARAM_TEST_FILES
   ${TEST_SCAD_DIR}/issues/issue7291.scad
   ${TEST_CUSTOMIZER_DIR}/crlf-line-endings.scad
   ${TEST_CUSTOMIZER_DIR}/string-maxlength.scad
+  ${TEST_CUSTOMIZER_DIR}/string-backslash.scad
+  ${TEST_CUSTOMIZER_DIR}/string-backslash-crlf.scad
 )
 
 list(APPEND EXPORT_IMPORT_3D_FILES
@@ -1038,6 +1047,7 @@ if (ENABLE_LIB3MF_TESTS)
 add_cmdline_test(export-3mf              OPENSCAD SUFFIX 3mf FILES ${EXPORT_3MF_TEST_FILES})
 add_cmdline_test(export-3mf              EXPERIMENTAL OPENSCAD SUFFIX 3mf FILES ${EXPORT_3MF_LAZY_UNION_TEST_FILES} ARGS --enable=lazy-union)
 add_cmdline_test(export-3mf-stdio        OPENSCAD SUFFIX 3mf FILES ${EXPORT_3MF_TEST_FILES} STDIO ARGS --export-format 3mf)
+add_cmdline_test(import-3mf              OPENSCAD SUFFIX obj FILES ${3MF_IMPORT_EXPORT_FILES})
 endif()
 add_cmdline_test(export-pov-as-is        OPENSCAD SUFFIX pov FILES ${EXPORT_POV_TEST_FILES} ARGS --backend=manifold)
 add_cmdline_test(export-pov-translate-1  OPENSCAD SUFFIX pov FILES ${EXPORT_POV_TEST_FILES} ARGS --backend=manifold --camera=0,0,0,0,0,0,140)
