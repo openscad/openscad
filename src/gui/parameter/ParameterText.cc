@@ -17,7 +17,6 @@ ParameterText::ParameterText(QWidget *parent, StringParameter *parameter,
     lineEdit->setMaxLength(*parameter->maximumSize);
   }
 
-  connect(lineEdit, &QLineEdit::textEdited, this, &ParameterText::onEdit);
   connect(lineEdit, &QLineEdit::editingFinished, this, &ParameterText::onEditingFinished);
   ParameterText::setValue();
 }
@@ -44,8 +43,9 @@ void ParameterText::onEditingFinished()
 #ifdef DEBUG
   PRINTD("editing finished");
 #endif
-  if (lastApplied != parameter->value) {
-    lastSent = parameter->value = lineEdit->text().toStdString();
+  const std::string value = lineEdit->text().toStdString();
+  if (lastApplied != value) {
+    lastSent = parameter->value = value;
     emit changed(true);
   }
 }
