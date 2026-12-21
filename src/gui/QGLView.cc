@@ -243,8 +243,12 @@ void QGLView::paintGL()
 void QGLView::mousePressEvent(QMouseEvent *event)
 {
 #ifdef Q_OS_WIN
-  // On Windows, keep an explicit grab until the release event finishes so a
-  // right drag ending over another pane doesn't open its context menu (#7431).
+  // Normally, when you press a mouse button, Qt automatically grabs the mouse and
+  // the widget receives all mouse events until all buttons are released.
+  // On Windows, this doesn't always work for QOpenGLWidget. A right drag ending
+  // over another pane can open that pane's context menu (#7431).
+  // Grab the mouse explicitly and defer releaseMouse() until Qt finishes
+  // processing the final button release.
   grabMouse();
 #endif
   if (!mouse_drag_active) {
