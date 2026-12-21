@@ -123,7 +123,11 @@ int Export3mfDialog::exec()
 
 void Export3mfDialog::on_toolButtonColorsSelected_clicked()
 {
-  updateColor(QColorDialog::getColor(this->color));
+  // Cancelling the color dialog returns an invalid color.
+  const QColor color = QColorDialog::getColor(this->color, this);
+  if (color.isValid()) {
+    updateColor(color);
+  }
 }
 
 void Export3mfDialog::on_toolButtonColorsSelectedReset_clicked()

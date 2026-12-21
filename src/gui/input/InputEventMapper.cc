@@ -193,6 +193,8 @@ void InputEventMapper::onTimer()
 
 void InputEventMapper::onAxisChanged(InputEventAxisChanged *event)
 {
+  // Devices can report more axes than are supported, e.g. joysticks with more than 9 axes.
+  if (event->axis >= getMaxAxis()) return;
   axisRawValue[event->axis] = event->value;
   considerGeneratingDeferredEvents();
 }

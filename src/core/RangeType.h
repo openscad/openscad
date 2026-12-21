@@ -17,6 +17,8 @@ private:
 
 public:
   static constexpr uint32_t MAX_RANGE_STEPS = 10000;
+  // Limit for the number of elements of a range in a list comprehension, and for rands().
+  static constexpr uint32_t MAX_LIST_COMPREHENSION_STEPS = 1000000;
   static const RangeType EMPTY;
 
   class iterator

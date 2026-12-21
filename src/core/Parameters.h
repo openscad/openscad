@@ -62,6 +62,8 @@ public:
   bool valid(const std::string& name, Value::Type type);
   bool valid_required(const std::string& name, Value::Type type);
   bool validate_number(const std::string& name, double& out);
+  // Warns that the value of the named parameter is out of range and that `used` is used instead.
+  void print_range_warning(const std::string& name, const std::string& used);
   template <typename T>
   bool validate_integral(const std::string& name, T& out, T lo = std::numeric_limits<T>::min(),
                          T hi = std::numeric_limits<T>::max());
@@ -82,17 +84,16 @@ private:
   std::string caller = "";
 };
 
-// Silently clamp to the given range(defaults to numeric_limits)
+// Clamp to the given range (defaults to numeric_limits) with a warning,
 // as long as param is a finite number.
 template <typename T>
 bool Parameters::validate_integral(const std::string& name, T& out, T lo, T hi)
 {
   double temp;
   if (validate_number(name, temp)) {
-    if (temp < lo) {
-      out = lo;
-    } else if (temp > hi) {
-      out = hi;
+    if (temp < lo || temp > hi) {
+      out = temp < lo ? lo : hi;
+      print_range_warning(name, std::to_string(out));
     } else {
       out = static_cast<T>(temp);
     }

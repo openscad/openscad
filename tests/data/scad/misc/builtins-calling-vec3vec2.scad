@@ -39,3 +39,12 @@ cube([3,2,1]); //I'm fine
 //here we have to decide how to handle it:
 cube([1,-2,3]); 
 cube([1/0,2,3]); 
+
+//2-vectors with elements that are not numbers
+translate([undef,5]) cube();
+translate(["a",2]) cube();
+scale(["a",2]) cube();
+mirror([1,"a"]) cube();
+rotate(a=45, v=[1,"a"]) cube();
+polyhedron(points=[[0,0,0],[1,"a"],[0,1,0],[0,0,1]], faces=[[0,1,2],[0,1,3],[1,2,3],[0,2,3]]);
+echo(version_num(["a","b"]));

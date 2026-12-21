@@ -260,7 +260,7 @@
          <property name="title">
           <string>Selection</string>
          </property>
-         <layout class="QGridLayout" name="gridLayout_2" columnstretch="0,1,0">
+         <layout class="QGridLayout" name="gridLayout_2" columnstretch="0,1,2">
           <item row="2" column="1" colspan="2">
            <layout class="QHBoxLayout" name="horizontalLayoutAsForeground">
             <item>
@@ -343,6 +343,7 @@
            </widget>
           </item>
           <item row="1" column="2">
+           <!-- Leave enough room in each RGB field for values such as 1.000. -->
            <layout class="QHBoxLayout" name="horizontalLayoutColorRgbSelected">
             <property name="leftMargin">
              <number>16</number>
@@ -356,12 +357,6 @@
             </item>
             <item>
              <widget class="QLineEdit" name="lineEditColorRgbSelectedR">
-              <property name="styleSheet">
-               <string notr="true">QLineEdit { max-width: 2em; }</string>
-              </property>
-              <property name="alignment">
-               <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-              </property>
               <property name="dragEnabled">
                <bool>true</bool>
               </property>
@@ -379,12 +374,6 @@
             </item>
             <item>
              <widget class="QLineEdit" name="lineEditColorRgbSelectedG">
-              <property name="styleSheet">
-               <string notr="true">QLineEdit { max-width: 2em; }</string>
-              </property>
-              <property name="alignment">
-               <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-              </property>
               <property name="dragEnabled">
                <bool>true</bool>
               </property>
@@ -402,12 +391,6 @@
             </item>
             <item>
              <widget class="QLineEdit" name="lineEditColorRgbSelectedB">
-              <property name="styleSheet">
-               <string notr="true">QLineEdit { max-width: 2em; }</string>
-              </property>
-              <property name="alignment">
-               <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-              </property>
               <property name="dragEnabled">
                <bool>true</bool>
               </property>

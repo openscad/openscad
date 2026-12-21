@@ -49,14 +49,18 @@ bool checkFBOStatus()
 
 std::unique_ptr<FBO> createFBO(int width, int height)
 {
+  std::unique_ptr<FBO> fbo;
   if (hasGLVersion3() || hasGLESVersion2() || hasGLExtension(ARB_framebuffer_object)) {
-    return std::make_unique<FBO>(width, height, /*useEXT*/ false);
+    fbo = std::make_unique<FBO>(width, height, /*useEXT*/ false);
   } else if (hasGLExtension(EXT_framebuffer_object)) {
-    return std::make_unique<FBO>(width, height, /*useEXT*/ true);
+    fbo = std::make_unique<FBO>(width, height, /*useEXT*/ true);
   } else {
     LOG(message_group::Error, "Framebuffer Objects not supported");
     return nullptr;
   }
+  // An incomplete framebuffer (e.g. a size above the driver's limit) can't be rendered into.
+  if (!fbo->isComplete()) return nullptr;
+  return fbo;
 }
 
 FBO::FBO(int width, int height, bool useEXT) : width_(width), height_(height), use_ext_(useEXT)

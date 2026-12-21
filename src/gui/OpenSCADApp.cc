@@ -13,6 +13,7 @@
 #include <QEvent>
 #include <QObject>
 #include <QProgressDialog>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <boost/foreach.hpp>
@@ -136,7 +137,9 @@ void OpenSCADApp::setApplicationFont(const QString& family, uint size)
 // We really just call close on our own list of main windows.
 void OpenSCADApp::closeApp()
 {
-  for (MainWindow *mw : scadApp->windowManager.getWindows()) {
+  // Iterate over a copy: closing a window removes it from the window manager.
+  const QSet<MainWindow *> windows = scadApp->windowManager.getWindows();
+  for (MainWindow *mw : windows) {
     if (!mw->close()) {
       return;
     }

@@ -893,8 +893,8 @@ std::shared_ptr<const Geometry> GeometryEvaluator::projectionNoCut(const Project
 #endif
 
   std::vector<std::shared_ptr<const Polygon2d>> tmp_geom;
-  for (const auto& [chnode, chgeom] : this->visitedchildren[node.index()]) {
-    if (chnode->modinst->isBackground()) continue;
+  for (const auto& [chnode, chgeom] : collectChildren3D(node)) {
+    if (!chgeom) continue;
 
     // Clipper version of Geometry projection
     // Clipper doesn't handle meshes very well.

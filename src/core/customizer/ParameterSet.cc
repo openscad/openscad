@@ -31,6 +31,8 @@ bool ParameterSets::readFile(const std::string& filename)
 
   boost::optional<boost::property_tree::ptree&> sets = root.get_child_optional(parameterSetsKey);
   if (!sets) {
+    LOG(message_group::Error, "Parameter Set '%1$s' is not valid: no '%2$s' entry", filename,
+        parameterSetsKey);
     return false;
   }
 

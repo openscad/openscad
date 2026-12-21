@@ -737,7 +737,7 @@ bool Value::getVec3(double& x, double& y, double& z, double defaultval) const
   if (this->type() != Type::VECTOR) return false;
   const VectorType& v = toVector();
   if (v.size() == 2) {
-    getVec2(x, y);
+    if (!getVec2(x, y)) return false;
     z = defaultval;
     return true;
   } else {

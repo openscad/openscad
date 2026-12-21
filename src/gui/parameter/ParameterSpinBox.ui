@@ -33,7 +33,7 @@
     <widget class="ParameterDescriptionWidget" name="descriptionWidget" native="true">
      <property name="sizePolicy">
       <sizepolicy hsizetype="Ignored" vsizetype="Preferred">
-       <horstretch>1</horstretch>
+       <horstretch>2</horstretch>
        <verstretch>0</verstretch>
       </sizepolicy>
      </property>

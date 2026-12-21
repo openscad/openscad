@@ -3,6 +3,7 @@
 #include <boost/range/adaptor/reversed.hpp>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -22,6 +23,16 @@ struct GroupInfo {
 using GroupList = std::vector<GroupInfo>;
 
 /*
+   Returns true if text[pos] starts an escaped quote or backslash in a string. These are the only
+   escapes that matter for finding the end of the string; any other character after a backslash is
+   scanned as usual, which also leaves line endings to the line handling.
+ */
+static bool isEscape(const std::string& text, std::size_t pos)
+{
+  return text[pos] == '\\' && pos + 1 < text.length() && (text[pos + 1] == '"' || text[pos + 1] == '\\');
+}
+
+/*
    Finds line to break stop parsing parsing parameters
 
  */
@@ -37,8 +48,8 @@ static int getLineToStop(const std::string& fulltext)
       continue;
     }
 
-    // skip escaped quotes inside strings
-    if (inString && fulltext.compare(i, 2, "\\\"") == 0) {
+    // skip escaped characters inside strings
+    if (inString && isEscape(fulltext, i)) {
       i++;
       continue;
     }
@@ -117,7 +128,7 @@ static std::string getComment(const std::string& fulltext, int line)
   int noOfSemicolon = 0;
   bool inString = false;
   for (; startText < comment.length() - 1; ++startText) {
-    if (inString && comment.compare(startText, 2, "\\\"") == 0) {
+    if (inString && isEscape(comment, startText)) {
       startText++;
       continue;
     }
@@ -175,17 +186,20 @@ static std::string getDescription(const std::string& fulltext, int line)
 }
 
 /*
-   Create groups by parsing the multi line comment provided
+   Create groups by parsing the multi line comment provided.
+   Returns nullopt if the comment has no [Name], so it is not a group header.
  */
-static GroupInfo createGroup(std::string comment, int lineNo)
+static std::optional<GroupInfo> createGroup(std::string comment, int lineNo)
 {
   // store info related to group
   GroupInfo groupInfo;
   std::string finalGroupName;
+  bool found = false;
 
   boost::regex regex("\\[(.*?)\\]");
   boost::match_results<std::string::const_iterator> match;
   while (boost::regex_search(comment, match, regex)) {
+    found = true;
     std::string groupName = match[1].str();
     if (finalGroupName.empty()) {
       finalGroupName = groupName;
@@ -196,6 +210,7 @@ static GroupInfo createGroup(std::string comment, int lineNo)
     groupName.clear();
     comment = match.suffix();
   }
+  if (!found) return std::nullopt;
 
   groupInfo.commentString = finalGroupName;
   groupInfo.lineNo = lineNo;
@@ -220,8 +235,8 @@ static GroupList collectGroups(const std::string& fulltext)
       continue;
     }
 
-    // skip escaped quotes inside strings
-    if (inString && fulltext.compare(i, 2, "\\\"") == 0) {
+    // skip escaped characters inside strings
+    if (inString && isEscape(fulltext, i)) {
       i++;
       continue;
     }
@@ -260,7 +275,11 @@ static GroupList collectGroups(const std::string& fulltext)
         i++;
       }
 
-      if (isGroup) groupList.push_back(createGroup(comment, lineNo));
+      // Only a single-line comment containing [Name] starts a group. Other
+      // comments like /* note */ must not end the current group.
+      if (isGroup) {
+        if (auto group = createGroup(comment, lineNo)) groupList.push_back(*group);
+      }
     }
   }
   return groupList;

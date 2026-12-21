@@ -154,6 +154,13 @@ bool Parameters::validate_number(const std::string& name, double& out)
   return false;
 }
 
+void Parameters::print_range_warning(const std::string& name, const std::string& used)
+{
+  LOG(message_group::Warning, loc, documentRoot(),
+      "%1$s(..., %2$s=%3$s) argument is out of range, using %4$s", caller, name,
+      get(name).toEchoStringNoThrow(), used);
+}
+
 ContextFrame Parameters::to_context_frame() &&
 {
   handle.release();
@@ -198,8 +205,8 @@ static ContextFrame parse_without_defaults(Arguments arguments, const Location& 
           }
         }
         if (!found) {
-          LOG(message_group::Warning, loc, arguments.documentRoot(),
-              "variable %1$s not specified as parameter", quoteVar(name));
+          LOG(message_group::Warning, loc, arguments.documentRoot(), "unexpected argument %1$s",
+              quoteVar(name));
         }
       }
       named_arguments.insert(name);

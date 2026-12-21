@@ -60,6 +60,53 @@
 #include "geometry/manifold/ManifoldGeometry.h"
 #endif
 
+namespace {
+
+struct AlphaVertexCounts {
+  size_t opaque = 0;
+  size_t transparent = 0;
+};
+
+// Number of triangulated vertices emitted by VBOBuilder::create_surface() for one face.
+size_t countFaceVertices(const IndexedFace& face)
+{
+  if (face.size() == 3) return 3;
+  if (face.size() == 4) return 6;
+  return face.size() * 3;  // triangle fan from centroid
+}
+
+// Resolves a face's effective color, falling back to default_color if uncolored.
+const Color4f& resolveFaceColor(const PolySet& ps, size_t face_idx, const Color4f& default_color)
+{
+  if (face_idx < ps.color_indices.size()) {
+    const int32_t color_idx = ps.color_indices[face_idx];
+    if (color_idx >= 0 && static_cast<size_t>(color_idx) < ps.colors.size() &&
+        ps.colors[color_idx].isValid()) {
+      return ps.colors[color_idx];
+    }
+  }
+  return default_color;
+}
+
+// Counts vertices that belong in the opaque (a >= 1) vs. transparent (0 < a < 1) VBOs.
+// Fully invisible faces (a <= 0) are omitted from both.
+AlphaVertexCounts countVerticesByAlpha(const PolySet& ps, const Color4f& default_color)
+{
+  AlphaVertexCounts counts;
+  for (size_t i = 0; i < ps.indices.size(); ++i) {
+    const float alpha = resolveFaceColor(ps, i, default_color).a();
+    const size_t verts = countFaceVertices(ps.indices[i]);
+    if (alpha >= 1.0f) {
+      counts.opaque += verts;
+    } else if (alpha > 0.0f) {
+      counts.transparent += verts;
+    }
+  }
+  return counts;
+}
+
+}  // namespace
+
 // This renderer is used in Manifold mode (F6 with Manifold as geometry engine)
 PolySetRenderer::PolySetRenderer(const std::shared_ptr<const class Geometry>& geom)
 {
@@ -113,30 +160,48 @@ void PolySetRenderer::setColorScheme(const ColorScheme& cs)
 
 void PolySetRenderer::createPolySetStates(const ShaderUtils::ShaderInfo *shaderinfo)
 {
-  VertexStateContainer& vertex_state_container = polyset_vertex_state_containers_.emplace_back();
-  VBOBuilder vbo_builder(std::make_unique<VertexStateFactory>(), vertex_state_container);
-
-  vbo_builder.addSurfaceData();  // position, normal, color
-  vbo_builder.addShaderData();
-  const bool enable_barycentric = true;
-
-  size_t num_vertices = 0;
-  for (const auto& polyset : this->polysets_) {
-    num_vertices += calcNumVertices(*polyset);
-  }
-  vbo_builder.allocateBuffers(num_vertices);
-
-  for (const auto& polyset : this->polysets_) {
+  auto defaultColorFor = [this](const PolySet& ps) {
     Color4f color;
-    if (!polyset->colors.empty()) color = polyset->colors[0];
+    if (!ps.colors.empty()) color = ps.colors[0];
     getShaderColor(ColorMode::MATERIAL, color, color);
-    add_shader_pointers(vbo_builder, shaderinfo);
+    return color;
+  };
 
-    vbo_builder.writeSurface();
-    vbo_builder.create_surface(*polyset, Transform3d::Identity(), color, enable_barycentric, false);
+  // Pre-count opaque vs. transparent vertices so each VBO can be allocated upfront.
+  AlphaVertexCounts counts;
+  for (const auto& polyset : this->polysets_) {
+    const auto ps_counts = countVerticesByAlpha(*polyset, defaultColorFor(*polyset));
+    counts.opaque += ps_counts.opaque;
+    counts.transparent += ps_counts.transparent;
   }
 
-  vbo_builder.createInterleavedVBOs();
+  auto buildPass = [&](std::vector<VertexStateContainer>& containers, size_t num_vertices,
+                       VBOBuilder::AlphaFilter filter) {
+    if (num_vertices == 0) return;
+    VertexStateContainer& vertex_state_container = containers.emplace_back();
+    VBOBuilder vbo_builder(std::make_unique<VertexStateFactory>(), vertex_state_container);
+
+    vbo_builder.addSurfaceData();  // position, normal, color
+    vbo_builder.addShaderData();
+    const bool enable_barycentric = true;
+
+    vbo_builder.allocateBuffers(num_vertices);
+
+    for (const auto& polyset : this->polysets_) {
+      const Color4f color = defaultColorFor(*polyset);
+      add_shader_pointers(vbo_builder, shaderinfo);
+
+      vbo_builder.writeSurface();
+      vbo_builder.create_surface(*polyset, Transform3d::Identity(), color, enable_barycentric, false,
+                                 filter);
+    }
+
+    vbo_builder.createInterleavedVBOs();
+  };
+
+  buildPass(polyset_vertex_state_containers_, counts.opaque, VBOBuilder::AlphaFilter::OPAQUE_ONLY);
+  buildPass(transparent_polyset_vertex_state_containers_, counts.transparent,
+            VBOBuilder::AlphaFilter::TRANSPARENT_ONLY);
 }
 
 void PolySetRenderer::createPolygonStates()
@@ -216,7 +281,8 @@ void PolySetRenderer::createPolygonEdgeStates()
 
 void PolySetRenderer::prepare(const ShaderUtils::ShaderInfo *shaderinfo)
 {
-  if (polyset_vertex_state_containers_.empty() && polygon_vertex_state_containers_.empty()) {
+  if (polyset_vertex_state_containers_.empty() && transparent_polyset_vertex_state_containers_.empty() &&
+      polygon_vertex_state_containers_.empty()) {
     if (!this->polysets_.empty() && !this->polygons_.empty()) {
       LOG(message_group::Error, "PolySetRenderer::prepare() called with both polysets and polygons");
     } else if (!this->polysets_.empty()) {
@@ -227,13 +293,54 @@ void PolySetRenderer::prepare(const ShaderUtils::ShaderInfo *shaderinfo)
   }
 }
 
+bool PolySetRenderer::hasTransparent() const
+{
+  return !transparent_polyset_vertex_state_containers_.empty();
+}
+
 void PolySetRenderer::draw(bool showedges, const ShaderUtils::ShaderInfo *shaderinfo) const
 {
-  drawPolySets(showedges, shaderinfo);
+  drawOpaque(showedges, shaderinfo);
+  if (!transparent_polyset_vertex_state_containers_.empty()) {
+    if (shaderinfo && shaderinfo->type == ShaderUtils::ShaderType::SELECT_RENDERING) {
+      drawPolySets(transparent_polyset_vertex_state_containers_, showedges, shaderinfo);
+    } else {
+      drawTransparent(showedges, shaderinfo);
+    }
+  }
+}
+
+void PolySetRenderer::drawOpaque(bool showedges, const ShaderUtils::ShaderInfo *shaderinfo) const
+{
+  drawPolySets(polyset_vertex_state_containers_, showedges, shaderinfo);
   drawPolygons();
 }
 
-void PolySetRenderer::drawPolySets(bool showedges, const ShaderUtils::ShaderInfo *shaderinfo) const
+void PolySetRenderer::drawTransparent(bool showedges, const ShaderUtils::ShaderInfo *shaderinfo) const
+{
+  if (transparent_polyset_vertex_state_containers_.empty()) return;
+
+  // Disable depth writes and draw back faces before front faces.
+  GLboolean prev_depth_mask = GL_TRUE;
+  glGetBooleanv(GL_DEPTH_WRITEMASK, &prev_depth_mask);
+  const GLboolean prev_cull = glIsEnabled(GL_CULL_FACE);
+  GLint prev_cull_mode = GL_BACK;
+  glGetIntegerv(GL_CULL_FACE_MODE, &prev_cull_mode);
+
+  glDepthMask(GL_FALSE);
+  glEnable(GL_CULL_FACE);
+  glCullFace(GL_FRONT);
+  drawPolySets(transparent_polyset_vertex_state_containers_, showedges, shaderinfo);
+  glCullFace(GL_BACK);
+  drawPolySets(transparent_polyset_vertex_state_containers_, showedges, shaderinfo);
+
+  glCullFace(prev_cull_mode);
+  if (!prev_cull) glDisable(GL_CULL_FACE);
+  glDepthMask(prev_depth_mask);
+}
+
+void PolySetRenderer::drawPolySets(const std::vector<VertexStateContainer>& containers, bool showedges,
+                                   const ShaderUtils::ShaderInfo *shaderinfo) const
 {
   // Only use shader if select rendering or showedges
   const bool enable_shader =
@@ -249,7 +356,7 @@ void PolySetRenderer::drawPolySets(bool showedges, const ShaderUtils::ShaderInfo
     VBOUtils::shader_attribs_enable(*shaderinfo);
   }
 
-  for (const auto& container : polyset_vertex_state_containers_) {
+  for (const auto& container : containers) {
     for (const auto& vertex_state : container.states()) {
       const auto shader_vs = std::dynamic_pointer_cast<VBOShaderVertexState>(vertex_state);
       if (!shader_vs || (shader_vs && showedges)) {

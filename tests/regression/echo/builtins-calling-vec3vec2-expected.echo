@@ -17,3 +17,10 @@ WARNING: Unable to convert scale(undef) parameter to a number or a vec3 or vec2 
 WARNING: Unable to convert scale([1]) parameter to a number or a vec3 or vec2 of numbers in file builtins-calling-vec3vec2.scad, line 32
 WARNING: Unable to convert scale([1, 2, 3, 4]) parameter to a number or a vec3 or vec2 of numbers in file builtins-calling-vec3vec2.scad, line 35
 WARNING: Unable to convert scale("[1,2]") parameter to a number or a vec3 or vec2 of numbers in file builtins-calling-vec3vec2.scad, line 36
+WARNING: Unable to convert translate([undef, 5]) parameter to a vec3 or vec2 of numbers in file builtins-calling-vec3vec2.scad, line 44
+WARNING: Unable to convert translate(["a", 2]) parameter to a vec3 or vec2 of numbers in file builtins-calling-vec3vec2.scad, line 45
+WARNING: Unable to convert scale(["a", 2]) parameter to a number or a vec3 or vec2 of numbers in file builtins-calling-vec3vec2.scad, line 46
+WARNING: Unable to convert mirror([1, "a"]) parameter to a vec3 or vec2 of numbers in file builtins-calling-vec3vec2.scad, line 47
+WARNING: Problem converting rotate(..., v=[1, "a"]) parameter in file builtins-calling-vec3vec2.scad, line 48
+WARNING: Unable to convert points[1] = [1, "a"] to a vec3 of numbers in file builtins-calling-vec3vec2.scad, line 49
+ECHO: undef

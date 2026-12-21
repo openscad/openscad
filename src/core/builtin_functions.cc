@@ -182,6 +182,13 @@ Value builtin_rands(Arguments arguments, const Location& loc)
     LOG(message_group::Warning, "resetting number of results to 1");
     numresultsd = 1;
   }
+  // The same limit as for the number of elements of a range in a list comprehension. Without one,
+  // a large count made OpenSCAD run out of memory or abort.
+  if (numresultsd >= RangeType::MAX_LIST_COMPREHENSION_STEPS) {
+    LOG(message_group::Warning, loc, arguments.documentRoot(),
+        "rands() can't create more than %1$d results", RangeType::MAX_LIST_COMPREHENSION_STEPS - 1);
+    return Value::undefined.clone();
+  }
   auto numresults = boost_numeric_cast<size_t, double>(numresultsd);
 
   if (arguments.size() > 3) {
