@@ -45,9 +45,8 @@ const Feature Feature::ExperimentalDiscretizationByError(
   "discretization-by-error",
   "Specify the maximum error in $fe and shapes will be segmented appropriately.");
 const Feature Feature::ExperimentalAiFeatures("ai-features",
-                                              "Enable the experimental AI assistant and provider "
-                                              "integrations. Configure a provider and credentials "
-                                              "in Preferences before sending requests.");
+                                              "Enable AI features (Note: AI integration is under "
+                                              "development and does not connect to external APIs yet).");
 
 #ifdef ENABLE_PYTHON
 const Feature Feature::ExperimentalPythonEngine(
