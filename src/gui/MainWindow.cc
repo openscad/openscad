@@ -2578,6 +2578,11 @@ void MainWindow::parseTopLevelDocument(bool pythonDryRunFullScript)
     this->rootFile = newRoot;
     this->parsedFile = newRoot;
   }
+  // After a parse error, keep the last successful parse of the same file, so that a change to one of
+  // its include files (e.g. fixing the error) still triggers an automatic reload.
+  const bool keepLastParse = !this->rootFile && this->parsedFile &&
+                             this->parsedFile->getFullpath() == activeEditor->filepath.toStdString();
+  if (!keepLastParse) this->parsedFile = this->rootFile;
 }
 
 void MainWindow::checkAutoReload()
