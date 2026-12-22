@@ -25,6 +25,8 @@
  */
 #include "utils/calc.h"
 
+#include <double-conversion/double-conversion.h>
+
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -40,14 +42,16 @@ double Calc::lerp(double a, double b, double t)
 
 int Calc::decimalsRequired(double value)
 {
+  using double_conversion::DoubleToStringConverter;
   constexpr int maxDecimals = 7;
-  double scale = 1.0;
-  for (int decimals = 0; decimals < maxDecimals; decimals++) {
-    // Don't test if value * scale is a whole number, it's often slightly off,
-    // e.g. 0.57 * 100 is 56.99999999999999.
-    const double rounded = std::round(value * scale) / scale;
-    if (rounded == value) return decimals;
-    scale *= 10.0;
-  }
-  return maxDecimals;
+  if (!std::isfinite(value)) return 0;
+
+  // The shortest digits that give the same number, e.g. "57" with the point at 0 for 0.57.
+  char digits[DoubleToStringConverter::kBase10MaximalLength + 1];
+  bool negative;
+  int length;
+  int point;
+  DoubleToStringConverter::DoubleToAscii(value, DoubleToStringConverter::SHORTEST, 0, digits,
+                                         sizeof(digits), &negative, &length, &point);
+  return std::clamp(length - point, 0, maxDecimals);
 }

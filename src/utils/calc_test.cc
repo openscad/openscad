@@ -6,6 +6,8 @@ TEST_CASE("decimalsRequired returns the number of decimals of a number", "[Calc]
 {
   CHECK(Calc::decimalsRequired(0) == 0);
   CHECK(Calc::decimalsRequired(12) == 0);
+  CHECK(Calc::decimalsRequired(1200) == 0);
+  CHECK(Calc::decimalsRequired(1e30) == 0);
   CHECK(Calc::decimalsRequired(0.5) == 1);
   CHECK(Calc::decimalsRequired(-2.25) == 2);
   CHECK(Calc::decimalsRequired(0.567) == 3);
