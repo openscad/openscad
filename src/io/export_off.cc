@@ -34,7 +34,6 @@
 #include "geometry/PolySet.h"
 #include "geometry/PolySetUtils.h"
 #include "io/export.h"
-#include "utils/printutils.h"
 
 // https://en.wikipedia.org/wiki/OFF_(file_format)
 //

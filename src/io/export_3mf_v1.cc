@@ -251,10 +251,8 @@ bool append_polyset(const std::shared_ptr<const PolySet>& ps, const Export3mfPar
       const auto colname = size == 0 ? "Default" : "Color " + std::to_string(size);
 
       DWORD id = 0;
-      uint8_t r = 0, g = 0, b = 0, a = 0;
-      if (!col.getRgba(r, g, b, a)) {
-        LOG(message_group::Warning, "Invalid color in 3MF export");
-      }
+      uint8_t r, g, b, a;
+      col.getRgba(r, g, b, a);
       lib3mf_basematerial_addmaterialutf8(ctx.basematerial, colname.c_str(), r, g, b, &id);
       ctx.materialColors.insert(std::pair{col, id});
       return id;
@@ -354,9 +352,7 @@ bool append_polyset(const std::shared_ptr<const PolySet>& ps, const Export3mfPar
                                                   ctx.defaultColorId);
   } else if (ctx.usecolors) {
     uint8_t r, g, b, a;
-    if (!ctx.defaultColor.getRgba(r, g, b, a)) {
-      LOG(message_group::Warning, "Invalid color in 3MF export");
-    }
+    ctx.defaultColor.getRgba(r, g, b, a);
     lib3mf_defaultpropertyhandler_setcolorrgba(defaultpropertyhandler, r, g, b, a);
   }
 
