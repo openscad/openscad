@@ -2062,12 +2062,15 @@
                  <item>
                   <widget class="QLabel" name="label_7">
                    <property name="text">
-                    <string>Turn off rendering at </string>
+                    <string>Normalized CSG tree preview limit:</string>
                    </property>
                   </widget>
                  </item>
                  <item>
                   <widget class="QLineEdit" name="opencsgLimitEdit">
+                   <property name="toolTip">
+                    <string>OpenCSG preview is disabled when the normalized CSG tree exceeds this limit. Normalization is aborted if its internal node count exceeds twice this limit.</string>
+                   </property>
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
                      <horstretch>0</horstretch>
