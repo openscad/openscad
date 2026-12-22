@@ -205,13 +205,14 @@ std::string getGroupColor(const enum message_group& group)
   case message_group::Warning:
   case message_group::Deprecated:
   case message_group::UI_Warning:
-  case message_group::Font_Warning: return "#ffffb0";
+  case message_group::Export_Warning:
+  case message_group::Font_Warning:   return "#ffffb0";
   case message_group::Error:
   case message_group::UI_Error:
   case message_group::Export_Error:
-  case message_group::Parser_Error: return "#ffb0b0";
-  case message_group::Trace:        return "#d0d0ff";
-  default:                          return "transparent";
+  case message_group::Parser_Error:   return "#ffb0b0";
+  case message_group::Trace:          return "#d0d0ff";
+  default:                            return "transparent";
   }
 }
 
