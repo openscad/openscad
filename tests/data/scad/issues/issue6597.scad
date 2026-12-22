@@ -33,6 +33,12 @@ Spinbox= 5;
 // spinbox with step size 0.5
 SpinboxWithStep= 5.5; // .5
 
+// spinbox with two decimals
+SpinboxDecimals=0.57;
+
+// spinbox with two decimals and step size 0.01
+SpinboxDecimalsWithStep=0.57; // 0.01
+
 // Text box for string
 String="hello";
 
