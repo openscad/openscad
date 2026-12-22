@@ -37,3 +37,17 @@ double Calc::lerp(double a, double b, double t)
 {
   return (1 - t) * a + t * b;
 }
+
+int Calc::decimalsRequired(double value)
+{
+  constexpr int maxDecimals = 7;
+  double scale = 1.0;
+  for (int decimals = 0; decimals < maxDecimals; decimals++) {
+    // Don't test if value * scale is a whole number, it's often slightly off,
+    // e.g. 0.57 * 100 is 56.99999999999999.
+    const double rounded = std::round(value * scale) / scale;
+    if (rounded == value) return decimals;
+    scale *= 10.0;
+  }
+  return maxDecimals;
+}
