@@ -33,6 +33,10 @@ Spinbox= 5;
 // spinbox with step size 0.5
 SpinboxWithStep= 5.5; // .5
 
+// The parameter export writes a step of 1.0 when no step is given. That is not the best answer,
+// because the customizer steps this one by 0.01. So the 1.0 in the expected output of the numbers
+// without a step is only what we get today, it doesn't have to stay that way.
+
 // spinbox with two decimals
 SpinboxDecimals=0.57;
 
