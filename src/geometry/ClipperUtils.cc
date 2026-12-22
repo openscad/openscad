@@ -107,6 +107,23 @@ void SimplifyPolyTree(const Clipper2Lib::PolyPath64& polytree, double epsilon,
   }
 }
 
+Clipper2Lib::Paths64 toPaths(const Polygon2d& poly, int scale_bits, bool keep_orientation)
+{
+  const double scale = std::ldexp(1.0, scale_bits);
+  Clipper2Lib::Paths64 result;
+  for (const auto& outline : poly.outlines()) {
+    Clipper2Lib::Path64 p;
+    for (const auto& v : outline.vertices) {
+      p.emplace_back(v[0] * scale, v[1] * scale);
+    }
+    // Make sure all polygons point up, since we project also
+    // back-facing polygon in PolySetUtils::project()
+    if (!keep_orientation && !Clipper2Lib::IsPositive(p)) std::reverse(p.begin(), p.end());
+    result.push_back(std::move(p));
+  }
+  return result;
+}
+
 }  // namespace
 
 // Using 1 bit less precision than the maximum possible, to limit the chance
@@ -129,20 +146,7 @@ int scaleBitsFromPrecision(int precision)
 
 Clipper2Lib::Paths64 fromPolygon2d(const Polygon2d& poly, int scale_bits)
 {
-  const bool keep_orientation = poly.isSanitized();
-  const double scale = std::ldexp(1.0, scale_bits);
-  Clipper2Lib::Paths64 result;
-  for (const auto& outline : poly.outlines()) {
-    Clipper2Lib::Path64 p;
-    for (const auto& v : outline.vertices) {
-      p.emplace_back(v[0] * scale, v[1] * scale);
-    }
-    // Make sure all polygons point up, since we project also
-    // back-facing polygon in PolySetUtils::project()
-    if (!keep_orientation && !Clipper2Lib::IsPositive(p)) std::reverse(p.begin(), p.end());
-    result.push_back(std::move(p));
-  }
-  return result;
+  return toPaths(poly, scale_bits, poly.isSanitized());
 }
 
 Clipper2Lib::Paths64 fromPolygon2d(const Polygon2d& poly)
@@ -150,7 +154,8 @@ Clipper2Lib::Paths64 fromPolygon2d(const Polygon2d& poly)
   return fromPolygon2d(poly, scaleBitsFromPrecision());
 }
 
-std::unique_ptr<Clipper2Lib::PolyTree64> sanitize(const Clipper2Lib::Paths64& paths)
+std::unique_ptr<Clipper2Lib::PolyTree64> sanitize(const Clipper2Lib::Paths64& paths,
+                                                  Clipper2Lib::FillRule fill_rule)
 {
   auto result = std::make_unique<Clipper2Lib::PolyTree64>();
   Clipper2Lib::Clipper64 clipper;
@@ -164,7 +169,7 @@ std::unique_ptr<Clipper2Lib::PolyTree64> sanitize(const Clipper2Lib::Paths64& pa
     // TODO: Is this needed for Clipper2?
     LOG(message_group::Warning, "Range check failed for polygon. skipping");
   }
-  clipper.Execute(Clipper2Lib::ClipType::Union, Clipper2Lib::FillRule::EvenOdd, *result);
+  clipper.Execute(Clipper2Lib::ClipType::Union, fill_rule, *result);
   return result;
 }
 
@@ -174,6 +179,17 @@ std::unique_ptr<Polygon2d> sanitize(const Polygon2d& poly)
 
   auto paths = ClipperUtils::fromPolygon2d(poly, scale_bits);
   return toPolygon2d(*sanitize(paths), scale_bits);
+}
+
+/*!
+   Sanitize using the given fill rule. Outlines keep their orientation, since the
+   winding number used by rules other than EvenOdd depends on it.
+ */
+std::unique_ptr<Polygon2d> sanitize(const Polygon2d& poly, Clipper2Lib::FillRule fill_rule)
+{
+  const auto scale_bits = scaleBitsFromPrecision();
+
+  return toPolygon2d(*sanitize(toPaths(poly, scale_bits, true), fill_rule), scale_bits);
 }
 
 /*!

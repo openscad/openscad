@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Every path is a 10x10 square with a 6x6 square inside it, drawn in the same direction:
+     the inner square is a hole with evenodd, and filled with nonzero. -->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <path id="definition" d="M 0,0 h 10 v 10 h -10 z M 2,2 h 6 v 6 h -6 z"/>
+  </defs>
+  <path id="unset" d="M 0,0 h 10 v 10 h -10 z M 2,2 h 6 v 6 h -6 z"/>
+  <path id="attribute" fill-rule="nonzero" d="M 0,0 h 10 v 10 h -10 z M 2,2 h 6 v 6 h -6 z"/>
+  <path id="style-over-attribute" fill-rule="evenodd" style="fill-rule:nonzero" d="M 0,0 h 10 v 10 h -10 z M 2,2 h 6 v 6 h -6 z"/>
+  <g fill-rule="nonzero">
+    <path id="inherited" d="M 0,0 h 10 v 10 h -10 z M 2,2 h 6 v 6 h -6 z"/>
+    <path id="inherit-keyword" fill-rule="inherit" d="M 0,0 h 10 v 10 h -10 z M 2,2 h 6 v 6 h -6 z"/>
+    <path id="unknown-value" fill-rule="unknown" d="M 0,0 h 10 v 10 h -10 z M 2,2 h 6 v 6 h -6 z"/>
+    <path id="overridden" fill-rule="evenodd" d="M 0,0 h 10 v 10 h -10 z M 2,2 h 6 v 6 h -6 z"/>
+  </g>
+  <g style="fill-rule:nonzero">
+    <path id="inherited-style" d="M 0,0 h 10 v 10 h -10 z M 2,2 h 6 v 6 h -6 z"/>
+  </g>
+  <use id="use" xlink:href="#definition" fill-rule="nonzero"/>
+  <path id="mirrored" fill-rule="nonzero" transform="scale(-1,1)" d="M 0,0 h 10 v 10 h -10 z M 2,2 h 6 v 6 h -6 z"/>
+</svg>

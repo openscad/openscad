@@ -228,7 +228,7 @@ std::unique_ptr<Polygon2d> import_svg(CurveDiscretizer discretizer, const std::s
     std::vector<std::shared_ptr<const Polygon2d>> polygons;
     for (const auto& shape_ptr : *shapes) {
       if (!shape_ptr->is_excluded()) {
-        auto poly = std::make_shared<Polygon2d>();
+        Polygon2d poly;
         const auto& s = *shape_ptr;
         for (const auto& p : s.get_path_list()) {
           Outline2d outline;
@@ -236,9 +236,9 @@ std::unique_ptr<Polygon2d> import_svg(CurveDiscretizer discretizer, const std::s
             outline.vertices.emplace_back(map_point(v) + offset);
             outline.positive = true;
           }
-          poly->addOutline(outline);
+          poly.addOutline(outline);
         }
-        if (!poly->isEmpty()) polygons.push_back(poly);
+        if (!poly.isEmpty()) polygons.push_back(ClipperUtils::sanitize(poly, s.get_fill_rule()));
       }
     }
     libsvg_free(shapes);
