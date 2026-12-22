@@ -5,8 +5,9 @@
 #include <QWidget>
 #include <algorithm>
 #include <cassert>
-#include <cmath>
 #include <vector>
+
+#include "utils/calc.h"
 
 ParameterDescriptionWidget::ParameterDescriptionWidget(QWidget *parent) : QWidget(parent)
 {
@@ -55,13 +56,7 @@ ParameterVirtualWidget::ParameterVirtualWidget(QWidget *parent, ParameterObject 
 
 int ParameterVirtualWidget::decimalsRequired(double value)
 {
-  int decimals = 0;
-  value = std::abs(value);
-  while (std::floor(value) < std::ceil(value) && decimals < 7) {
-    decimals++;
-    value *= 10.0;
-  }
-  return decimals;
+  return Calc::decimalsRequired(value);
 }
 
 int ParameterVirtualWidget::decimalsRequired(const std::vector<double>& values)
