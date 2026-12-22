@@ -45,7 +45,6 @@
       "max": 100.0,
       "min": 10.0,
       "name": "width",
-      "step": 1.0,
       "type": "number"
     },
     {
