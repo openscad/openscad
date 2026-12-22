@@ -44,3 +44,9 @@ cylinder(r=1, r1=1);    // Check that it recognizes r+r1 as invalid, and reports
 cylinder(r=1, r2=1);    // Check that it recognizes r+r2 as invalid, and reports r2.
 cylinder(d=1, d1=1);    // Check that it reports d/d1.
 // It seems safe to assume that that covers all eight cases {r,d}, {r1,r2,d1,d2}.
+
+echo("Invalid per-axis center");
+cube(1, center = [true, false]);          // Too short for a solid.
+square(2, center = [true, true, false]); // Too long for a square.
+cylinder(h = 3, r = 2, center = [1, 1, 2]);
+cube(1, center = [1, "false", 0]);

@@ -30,7 +30,7 @@ std::unique_ptr<const Geometry> make_cylinder(double r, double fn)
   CylinderNode node(nullptr, CurveDiscretizer(fn));
   node.r1 = node.r2 = r;
   node.h = 1;
-  node.center = true;
+  node.center.fill(true);
   return node.createGeometry();
 }
 

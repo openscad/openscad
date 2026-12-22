@@ -27,6 +27,7 @@
 #include "core/primitives.h"
 
 #include <algorithm>
+#include <array>
 #include <boost/assign/std/vector.hpp>
 #include <cassert>
 #include <cmath>
@@ -64,6 +65,54 @@ static void generate_circle(InsertIterator iter, double r, double z, int fragmen
   }
 }
 
+template <size_t N>
+static void parseCenter(const Parameters& parameters, const ModuleInstantiation *inst,
+                        std::array<bool, N>& center)
+{
+  const auto& value = parameters["center"];
+  if (value.type() == Value::Type::BOOL) {
+    if (value.toBool()) center.fill(true);
+    return;
+  }
+  if (value.type() != Value::Type::VECTOR) return;
+
+  const auto& axes = value.toVector();
+  auto valid = [](const Value& axis) {
+    return axis.type() == Value::Type::BOOL ||
+           (axis.type() == Value::Type::NUMBER && (axis.toDouble() == 0 || axis.toDouble() == 1));
+  };
+  if (axes.size() != N || !std::all_of(axes.begin(), axes.end(), valid)) {
+    LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
+        "Unable to convert %1$s(center=%2$s, ...) parameter to a vector of %3$d booleans or 0/1 values",
+        inst->name(), value.toEchoStringNoThrow(), N);
+    return;
+  }
+  std::transform(axes.begin(), axes.end(), center.begin(), [](const Value& v) { return v.toBool(); });
+}
+
+// The geometry cache uses the same strings as the CSG export.
+template <size_t N>
+static std::string centerString(const std::array<bool, N>& center, std::array<bool, N> defaults = {})
+{
+  if (center == defaults) return "false";
+  if (std::all_of(center.begin(), center.end(), [](bool b) { return b; })) return "true";
+
+  std::string result = "[";
+  for (size_t i = 0; i < N; ++i) {
+    if (i) result += ", ";
+    result += center[i] ? "true" : "false";
+  }
+  return result + "]";
+}
+
+std::string CubeNode::toString() const
+{
+  std::ostringstream stream;
+  stream << "cube(size = [" << x << ", " << y << ", " << z << "], center = " << centerString(center)
+         << ")";
+  return stream.str();
+}
+
 std::unique_ptr<const Geometry> CubeNode::createGeometry() const
 {
   if (this->x <= 0 || !std::isfinite(this->x) || this->y <= 0 || !std::isfinite(this->y) ||
@@ -71,20 +120,9 @@ std::unique_ptr<const Geometry> CubeNode::createGeometry() const
     return PolySet::createEmpty();
   }
 
-  double x1, x2, y1, y2, z1, z2;
-  if (this->center) {
-    x1 = -this->x / 2;
-    x2 = +this->x / 2;
-    y1 = -this->y / 2;
-    y2 = +this->y / 2;
-    z1 = -this->z / 2;
-    z2 = +this->z / 2;
-  } else {
-    x1 = y1 = z1 = 0;
-    x2 = this->x;
-    y2 = this->y;
-    z2 = this->z;
-  }
+  const double x1 = center[0] ? -x / 2 : 0, x2 = center[0] ? x / 2 : x;
+  const double y1 = center[1] ? -y / 2 : 0, y2 = center[1] ? y / 2 : y;
+  const double z1 = center[2] ? -z / 2 : 0, z2 = center[2] ? z / 2 : z;
   auto ps = std::make_unique<PolySet>(3, /*convex*/ true);
   for (int i = 0; i < 8; i++) {
     ps->vertices.emplace_back(i & 1 ? x2 : x1, i & 2 ? y2 : y1, i & 4 ? z2 : z1);
@@ -127,9 +165,7 @@ static std::shared_ptr<AbstractNode> builtin_cube(const ModuleInstantiation *ins
       }
     }
   }
-  if (parameters["center"].type() == Value::Type::BOOL) {
-    node->center = parameters["center"].toBool();
-  }
+  parseCenter(parameters, inst, node->center);
 
   return node;
 }
@@ -410,7 +446,7 @@ std::string CylinderNode::toString() const
 {
   std::ostringstream stream;
   stream << "cylinder(" << discretizer << ", h = " << h << ", r1 = " << r1 << ", r2 = " << r2
-         << ", center = " << (center ? "true" : "false") << ")";
+         << ", center = " << centerString(center, defaultCenter) << ")";
   return stream.str();
 }
 
@@ -424,7 +460,7 @@ std::unique_ptr<const Geometry> CylinderNode::createGeometry() const
   int num_fragments = discretizer.getCircularSegmentCount(std::fmax(this->r1, this->r2)).value_or(3);
 
   double z1, z2;
-  if (this->center) {
+  if (center[2]) {
     z1 = -this->h / 2;
     z2 = +this->h / 2;
   } else {
@@ -447,6 +483,13 @@ std::unique_ptr<const Geometry> CylinderNode::createGeometry() const
     polyset->vertices.emplace_back(0.0, 0.0, z2);
   } else {
     generate_circle(std::back_inserter(polyset->vertices), r2, z2, num_fragments);
+  }
+
+  if (!center[0] || !center[1]) {
+    // Move both ends (including a cone's tip) by the larger nominal radius.
+    const double radius = std::max(r1, r2);
+    const Vector3d offset(center[0] ? 0 : radius, center[1] ? 0 : radius, 0);
+    for (auto& v : polyset->vertices) v += offset;
   }
 
   for (int i = 0; i < num_fragments; ++i) {
@@ -522,9 +565,7 @@ static std::shared_ptr<AbstractNode> builtin_cylinder(const ModuleInstantiation 
     }
   }
 
-  if (parameters["center"].type() == Value::Type::BOOL) {
-    node->center = parameters["center"].toBool();
-  }
+  parseCenter(parameters, inst, node->center);
 
   return node;
 }
@@ -659,18 +700,21 @@ static std::shared_ptr<AbstractNode> builtin_polyhedron(const ModuleInstantiatio
   return node;
 }
 
+std::string SquareNode::toString() const
+{
+  std::ostringstream stream;
+  stream << "square(size = [" << x << ", " << y << "], center = " << centerString(center) << ")";
+  return stream.str();
+}
+
 std::unique_ptr<const Geometry> SquareNode::createGeometry() const
 {
   if (this->x <= 0 || !std::isfinite(this->x) || this->y <= 0 || !std::isfinite(this->y)) {
     return std::make_unique<Polygon2d>();
   }
 
-  Vector2d v1(0, 0);
-  Vector2d v2(this->x, this->y);
-  if (this->center) {
-    v1 -= Vector2d(this->x / 2, this->y / 2);
-    v2 -= Vector2d(this->x / 2, this->y / 2);
-  }
+  const Vector2d v1(center[0] ? -x / 2 : 0, center[1] ? -y / 2 : 0);
+  const Vector2d v2 = v1 + Vector2d(x, y);
 
   Outline2d o;
   o.vertices = {v1, {v2[0], v1[1]}, v2, {v1[0], v2[1]}};
@@ -703,9 +747,7 @@ static std::shared_ptr<AbstractNode> builtin_square(const ModuleInstantiation *i
       }
     }
   }
-  if (parameters["center"].type() == Value::Type::BOOL) {
-    node->center = parameters["center"].toBool();
-  }
+  parseCenter(parameters, inst, node->center);
 
   return node;
 }
@@ -898,6 +940,7 @@ void register_builtin_primitives()
                    "cube(size)",
                    "cube([width, depth, height])",
                    "cube([width, depth, height], center = true)",
+                   "cube([width, depth, height], center = [cx, cy, cz])",
                  });
 
   Builtins::init("sphere", new BuiltinModule(builtin_sphere),
@@ -912,6 +955,7 @@ void register_builtin_primitives()
                  {
                    "cylinder(h, r1, r2)",
                    "cylinder(h = height, r = radius, center = true)",
+                   "cylinder(h = height, r = radius, center = [cx, cy, cz])",
                    "cylinder(h = height, r1 = bottom, r2 = top, center = true)",
                    "cylinder(h = height, d = diameter, center = true)",
                    "cylinder(h = height, d1 = bottom, d2 = top, center = true)",
@@ -926,6 +970,7 @@ void register_builtin_primitives()
                  {
                    "square(size, center = true)",
                    "square([width,height], center = true)",
+                   "square([width,height], center = [cx, cy])",
                  });
 
   Builtins::init("circle", new BuiltinModule(builtin_circle),

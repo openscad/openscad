@@ -24,6 +24,7 @@
  *
  */
 
+#include <array>
 #include <cstddef>
 #include <memory>
 #include <sstream>
@@ -44,18 +45,12 @@ class CubeNode : public LeafNode
 {
 public:
   CubeNode(const ModuleInstantiation *mi) : LeafNode(mi) {}
-  std::string toString() const override
-  {
-    std::ostringstream stream;
-    stream << "cube(size = [" << x << ", " << y << ", " << z
-           << "], center = " << (center ? "true" : "false") << ")";
-    return stream.str();
-  }
+  std::string toString() const override;
   std::string name() const override { return "cube"; }
   std::unique_ptr<const Geometry> createGeometry() const override;
 
   double x = 1, y = 1, z = 1;
-  bool center = false;
+  std::array<bool, 3> center{};
 };
 
 class SphereNode : public LeafNode
@@ -92,7 +87,9 @@ public:
 
   CurveDiscretizer discretizer;
   double r1 = 1, r2 = 1, h = 1;
-  bool center = false;
+  // Scalar false places the base on z = 0, centered around the Z axis.
+  static constexpr std::array<bool, 3> defaultCenter{true, true, false};
+  std::array<bool, 3> center = defaultCenter;
 };
 
 class PolyhedronNode : public LeafNode
@@ -112,18 +109,12 @@ class SquareNode : public LeafNode
 {
 public:
   SquareNode(const ModuleInstantiation *mi) : LeafNode(mi) {}
-  std::string toString() const override
-  {
-    std::ostringstream stream;
-    stream << "square(size = [" << x << ", " << y << "], center = " << (center ? "true" : "false")
-           << ")";
-    return stream.str();
-  }
+  std::string toString() const override;
   std::string name() const override { return "square"; }
   std::unique_ptr<const Geometry> createGeometry() const override;
 
   double x = 1, y = 1;
-  bool center = false;
+  std::array<bool, 2> center{};
 };
 
 class CircleNode : public LeafNode
