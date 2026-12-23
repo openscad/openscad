@@ -1342,7 +1342,7 @@ msgid "Ctrl+Shift+Tab"
 msgstr "Ctrl+Shift+Tab"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1085
-msgid "Copy viewport ima&ge"
+msgid "Copy Viewport Ima&ge"
 msgstr "复制三维视图图像(&G)"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1087
@@ -1350,7 +1350,7 @@ msgid "Ctrl+Shift+C"
 msgstr "Ctrl+Shift+C"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1089
-msgid "Copy viewport transl&ation"
+msgid "Copy Viewport Transl&ation"
 msgstr "复制三维视图平移状态(&A)"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1091
@@ -1358,15 +1358,15 @@ msgid "Ctrl+T"
 msgstr "Ctrl+T"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1093
-msgid "Cop&y viewport rotation"
+msgid "Cop&y Viewport Rotation"
 msgstr "复制三维视图旋转状态(&Y)"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1094
-msgid "Copy vie&wport distance"
+msgid "Copy Vie&wport Distance"
 msgstr "复制三维视图距离状态(&W)"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1095
-msgid "Copy vie&wport fov"
+msgid "Copy Vie&wport FOV"
 msgstr "复制三维视图视角(&w)"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1096
@@ -1688,7 +1688,7 @@ msgstr "Ctrl+E"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1228
 #, fuzzy
-msgid "J&ump to next error"
+msgid "J&ump to Next Error"
 msgstr "跳转到下一个错误"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1230
@@ -1716,7 +1716,7 @@ msgid "Export as &CSG..."
 msgstr "导出为 CSG(&C)..."
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1237
-msgid "&Library info"
+msgid "&Library Info"
 msgstr "扩展库信息(&L)"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1238
@@ -1779,7 +1779,7 @@ msgstr "Ctrl+F2"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1259
 #, fuzzy
-msgid "Jump to next &bookmark"
+msgid "Jump to Next &Bookmark"
 msgstr "跳转到下一个书签"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1261
@@ -1788,7 +1788,7 @@ msgstr "F2"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1263
 #, fuzzy
-msgid "Jump to &previous bookmark"
+msgid "Jump to &Previous Bookmark"
 msgstr "跳转到上一个书签"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1265
@@ -1797,7 +1797,7 @@ msgstr "Shift+F2"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1267
 #, fuzzy
-msgid "&Hide Editor toolbar"
+msgid "&Hide Editor Toolbar"
 msgstr "隐藏编辑工具栏"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1268
@@ -1818,7 +1818,7 @@ msgstr "导出为 PDF..."
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1274
 #, fuzzy
-msgid "Hide &3D View toolbar"
+msgid "Hide &3D View Toolbar"
 msgstr "隐藏 3D 视图工具栏"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1275
