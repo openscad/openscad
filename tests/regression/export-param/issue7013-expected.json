@@ -6,6 +6,7 @@
       "max": 10.0,
       "min": 0.0,
       "name": "SmallScalar",
+      "step": 1.0,
       "type": "number"
     },
     {
@@ -19,6 +20,7 @@
       "max": 10.0,
       "min": 2.0,
       "name": "SmallVectorFwd",
+      "step": 1.0,
       "type": "number"
     },
     {
@@ -32,6 +34,7 @@
       "max": 10.0,
       "min": 2.0,
       "name": "SmallVectorRev",
+      "step": 1.0,
       "type": "number"
     },
     {
@@ -40,6 +43,7 @@
       "max": 6.0,
       "min": 0.0,
       "name": "LargeScalar",
+      "step": 1.0,
       "type": "number"
     },
     {
@@ -53,6 +57,7 @@
       "max": 8.0,
       "min": 0.0,
       "name": "LargeVectorFwd",
+      "step": 1.0,
       "type": "number"
     },
     {
@@ -66,6 +71,7 @@
       "max": 8.0,
       "min": 0.0,
       "name": "LargeVectorRev",
+      "step": 1.0,
       "type": "number"
     },
     {
@@ -79,6 +85,7 @@
       "max": 3.0,
       "min": 0.0,
       "name": "MixedVectorFwd",
+      "step": 1.0,
       "type": "number"
     },
     {
@@ -92,6 +99,7 @@
       "max": 3.0,
       "min": 0.0,
       "name": "MixedVectorRev",
+      "step": 1.0,
       "type": "number"
     },
     {
@@ -100,6 +108,7 @@
       "max": 5.0,
       "min": 0.0,
       "name": "GoodScalar",
+      "step": 1.0,
       "type": "number"
     },
     {
@@ -113,6 +122,7 @@
       "max": 5.0,
       "min": 0.0,
       "name": "GoodVector",
+      "step": 1.0,
       "type": "number"
     },
     {
@@ -126,6 +136,7 @@
       "max": 1.0,
       "min": 0.1111119,
       "name": "FloatingPoint",
+      "step": 1.0,
       "type": "number"
     }
   ],

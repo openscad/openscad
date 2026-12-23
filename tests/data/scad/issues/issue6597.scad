@@ -33,7 +33,8 @@ Spinbox= 5;
 // spinbox with step size 0.5
 SpinboxWithStep= 5.5; // .5
 
-// The parameter export has a step only for the parameters that have one written in this file.
+// The parameter export has a step only for ranges, where it is 1 if none is written, and for the
+// parameters that have one written in this file.
 
 // spinbox with step size 1 written in the file
 SpinboxWithStepOne=5; // 1

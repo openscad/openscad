@@ -150,6 +150,9 @@ json NumberParameter::jsonValue() const
   }
   if (step.is_initialized()) {
     o["step"] = step.get();
+  } else if (maximum.is_initialized()) {
+    // A range without a step, like [0:10], means steps of 1
+    o["step"] = 1.0;
   }
   return o;
 }
@@ -232,6 +235,9 @@ json VectorParameter::jsonValue() const
   }
   if (step.is_initialized()) {
     o["step"] = step.get();
+  } else if (maximum.is_initialized()) {
+    // A range without a step, like [0:10], means steps of 1
+    o["step"] = 1.0;
   }
   return o;
 }

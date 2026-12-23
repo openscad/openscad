@@ -95,6 +95,7 @@
       "max": 50.0,
       "min": 0.0,
       "name": "sliderWithMax",
+      "step": 1.0,
       "type": "number"
     },
     {
@@ -104,6 +105,7 @@
       "max": 100.0,
       "min": 10.0,
       "name": "sliderWithRange",
+      "step": 1.0,
       "type": "number"
     },
     {
@@ -241,6 +243,7 @@
       "max": 50.0,
       "min": 1.0,
       "name": "VectorRange4",
+      "step": 1.0,
       "type": "number"
     },
     {
