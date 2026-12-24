@@ -16,11 +16,8 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v7
 
-    - name: Install dependencies
-      run: |
-        which sudo || apt install -y sudo
-        sudo apt update
-        sudo apt -qq -y install clang-format
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v7
 
     - name: Run check
       id: check
@@ -48,5 +45,5 @@ jobs:
       if: steps.check.outcome == 'failure'
       run: |
         echo "Code is improperly formatted. Check steps above and see https://github.com/openscad/openscad/blob/master/doc/hacking.md for more information."
-        clang-format --version
+        ./scripts/beautify.sh --version
         exit 1
