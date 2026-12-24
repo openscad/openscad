@@ -366,6 +366,11 @@ void MainWindow::onNavigationOpenContextMenu()
 void MainWindow::onNavigationCloseContextMenu()
 {
   rubberBandManager.hide();
+  if (!navigationPreviewState.isEmpty()) {
+    const auto state = navigationPreviewState;
+    navigationPreviewState.clear();
+    restoreState(state);
+  }
 }
 
 void MainWindow::onNavigationTriggerContextMenuEntry()
@@ -376,6 +381,9 @@ void MainWindow::onNavigationTriggerContextMenuEntry()
   Dock *dock = action->property("id").value<Dock *>();
   assert(dock != nullptr);
 
+  // Restore the original layout before raising the selected dock. Otherwise,
+  // if the menu hides after this action fires, restoring it would undo the selection.
+  onNavigationCloseContextMenu();
   dock->show();
   dock->raise();
   dock->setFocus();
@@ -393,11 +401,20 @@ void MainWindow::onNavigationHoveredContextMenuEntry()
 
   Dock *dock = action->property("id").value<Dock *>();
   assert(dock != nullptr);
+  previewDock(dock);
+}
+
+void MainWindow::previewDock(Dock *dock)
+{
+  if (!dock) return;
 
   // Hover signal is emitted at each mouse move, to avoid excessive
   // load we only raise/emphasize if it is not yet done.
   if (rubberBandManager.isEmphasized(dock)) return;
 
+  if (navigationPreviewState.isEmpty()) {
+    navigationPreviewState = saveState();
+  }
   dock->raise();
   rubberBandManager.emphasize(dock);
 }
@@ -3080,21 +3097,12 @@ Dock *MainWindow::getNextDockFromSender(QObject *sender)
 
 void MainWindow::onWindowActionNextPrevHovered()
 {
-  auto dock = getNextDockFromSender(sender());
-
-  // This can happens if there is no visible dock at all
-  if (dock == nullptr) return;
-
-  // Hover signal is emitted at each mouse move, to avoid excessive
-  // load we only raise/emphasize if it is not yet done.
-  if (rubberBandManager.isEmphasized(dock)) return;
-
-  dock->raise();
-  rubberBandManager.emphasize(dock);
+  previewDock(getNextDockFromSender(sender()));
 }
 
 void MainWindow::onWindowActionNextPrevTriggered()
 {
+  onNavigationCloseContextMenu();
   auto dock = getNextDockFromSender(sender());
 
   // This can happens if there is no visible dock at all
@@ -4032,9 +4040,7 @@ void MainWindow::setupMenusAndActions()
   addKeyboardShortCut(this->viewerToolBar->actions());
   addKeyboardShortCut(this->editortoolbar->actions());
 
-  // connect the signal of next/prev windowAction and the dedicated slot
-  // hovering is connected to rubberband activation while triggering is for actual
-  // activation of the corresponding dock.
+  // Preview on hover and activate only on selection.
   const std::vector<QAction *> actions = {windowActionNextWindow, windowActionPreviousWindow};
   for (auto& action : actions) {
     connect(action, &QAction::hovered, this, &MainWindow::onWindowActionNextPrevHovered);
