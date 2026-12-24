@@ -1344,7 +1344,7 @@ msgstr "Ctrl+Shift+S"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1085
 #, fuzzy
-msgid "Copy viewport ima&ge"
+msgid "Copy Viewport Ima&ge"
 msgstr "Копіювати видовий екран"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1087
@@ -1353,7 +1353,7 @@ msgstr "Ctrl+Shift+C"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1089
 #, fuzzy
-msgid "Copy viewport transl&ation"
+msgid "Copy Viewport Transl&ation"
 msgstr "Вставити &зміщення видового екрану"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1091
@@ -1362,17 +1362,17 @@ msgstr "Ctrl+T"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1093
 #, fuzzy
-msgid "Cop&y viewport rotation"
+msgid "Cop&y Viewport Rotation"
 msgstr "Вставити оберт видового екрану"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1094
 #, fuzzy
-msgid "Copy vie&wport distance"
+msgid "Copy Vie&wport Distance"
 msgstr "Копіювати видовий екран"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1095
 #, fuzzy
-msgid "Copy vie&wport fov"
+msgid "Copy Vie&wport FOV"
 msgstr "Копіювати видовий екран"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1096
@@ -1694,7 +1694,7 @@ msgid "Ctrl+E"
 msgstr "Ctrl+E"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1228
-msgid "J&ump to next error"
+msgid "J&ump to Next Error"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1230
@@ -1723,7 +1723,7 @@ msgid "Export as &CSG..."
 msgstr "Експортувати у &CSG..."
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1237
-msgid "&Library info"
+msgid "&Library Info"
 msgstr "Інформація про &бібліотеку"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1238
@@ -1786,7 +1786,7 @@ msgid "Ctrl+F2"
 msgstr "Ctrl+F"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1259
-msgid "Jump to next &bookmark"
+msgid "Jump to Next &Bookmark"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1261
@@ -1795,7 +1795,7 @@ msgid "F2"
 msgstr "F12"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1263
-msgid "Jump to &previous bookmark"
+msgid "Jump to &Previous Bookmark"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1265
@@ -1805,7 +1805,7 @@ msgstr "Ctrl+Shift+S"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1267
 #, fuzzy
-msgid "&Hide Editor toolbar"
+msgid "&Hide Editor Toolbar"
 msgstr "Сховати панелі інструментів"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1268
@@ -1827,7 +1827,7 @@ msgstr "Експортувати у &DXF..."
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1274
 #, fuzzy
-msgid "Hide &3D View toolbar"
+msgid "Hide &3D View Toolbar"
 msgstr "Сховати панелі інструментів"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1275
