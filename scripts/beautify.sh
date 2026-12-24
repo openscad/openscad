@@ -12,38 +12,49 @@ SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 # ROOT_DIR="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
 ROOT_DIR="$( cd "$SCRIPT_DIR/.." && pwd )"
 
-DOALL=0
-CHECKALL=0
-DOSTAGED=0
+SCOPE=""
+CHECK=0
 DIFFBASE="origin/master"
 
 FORMAT_CMD=(clang-format -i --style=file)
-CHECK_CMD=("${FORMAT_CMD[@]}" --dry-run --Werror)
+CHECK_CMD=(clang-format --style=file --dry-run --Werror)
 VERSION_CMD=(clang-format --version)
 
 function usage() {
     local script
     script=$(basename "$0")
     cat << EOF
-Usage: $script [--all|--staged|--check|--diffbase=BASE]
+Usage: $script [--all|--staged|--diffbase=BASE] [--check]
 
-Runs clang-format on files. Default scope is files changed from origin/master.
+Runs clang-format on C++ files in src/. Default scope is files changed from origin/master.
 
-    --all               format all files
-    --staged            format staged files
-    --check             check files, do not make changes
-    --diffbase=BASE     format files that differ from BASE
+Scope options (mutually exclusive):
+    --all               select all files in src/
+    --staged            select staged files (with --check, checks staged index content)
+    --diffbase=BASE     select files that differ from BASE (default: origin/master)
 
+Mode options:
+    --check             check formatting without modifying files (exit non-zero on issues)
+    -h, --help          show this help message
 EOF
 }
 
-# Filter out any files that shouldn't be auto-formatted.
+function set_scope() {
+    local new_scope="$1"
+    if [ -n "$SCOPE" ] && [ "$SCOPE" != "$new_scope" ]; then
+        echo "Error: cannot combine scope options (--$SCOPE and --$new_scope)" >&2
+        exit 1
+    fi
+    SCOPE="$new_scope"
+}
+
+# Filter out any files that shouldn't be auto-formatted (e.g., /ext/, findversion.h).
 function filter_and_add_files() {
     local raw_files="$1"
     local line
     while IFS= read -r line; do
         case "$line" in
-            ""|*/ext/*|ext/*) continue ;;
+            ""|*/ext/*|ext/*|findversion.h|*/findversion.h) continue ;;
             *.h|*.hpp|*.cc|*.cpp) FILES+=("$line") ;;
         esac
     done <<< "$raw_files"
@@ -51,7 +62,7 @@ function filter_and_add_files() {
 
 function collect_all_files() {
     local raw_files
-    raw_files=$(find "$ROOT_DIR/src" \( -name "*.h" -o -name "*.hpp" -o -name "*.cc" -o -name "*.cpp" \) -a -not -name findversion.h)
+    raw_files=$(find src \( -name "*.h" -o -name "*.hpp" -o -name "*.cc" -o -name "*.cpp" \))
     filter_and_add_files "$raw_files"
 }
 
@@ -59,15 +70,24 @@ function collect_all_files() {
 function collect_changed_files() {
     local ancestor raw_files
     ancestor=$(git merge-base HEAD "$DIFFBASE")
-    raw_files=$(git --no-pager diff --name-only "$ancestor")
+    raw_files=$(git -c core.quotepath=false --no-pager diff --name-only --diff-filter=ACMR "$ancestor" -- src)
     filter_and_add_files "$raw_files"
 }
 
 function collect_staged_files() {
     local raw_files
-    cd "$ROOT_DIR"
-    raw_files=$(git diff --name-only --cached)
+    raw_files=$(git -c core.quotepath=false --no-pager diff --name-only --diff-filter=ACMR --cached -- src)
     filter_and_add_files "$raw_files"
+}
+
+function check_staged_index() {
+    local file status=0
+    for file in "${FILES[@]}"; do
+        if ! git show ":$file" | "${CHECK_CMD[@]}" --assume-filename="$file"; then
+            status=1
+        fi
+    done
+    return "$status"
 }
 
 function run_clang_format() {
@@ -79,18 +99,28 @@ function run_clang_format() {
     fi
 
     if ((${#FILES[@]} == 0)); then
-        if [ "$SCOPE" != "all" ]; then
+        if ((CHECK)); then
+            echo "No files to check, exiting..."
+        else
             echo "No files to format, exiting..."
         fi
         return 0
     fi
 
     if [ "$SCOPE" != "all" ]; then
-        echo "Reformatting files:"
+        if ((CHECK)); then
+            echo "Checking files:"
+        else
+            echo "Reformatting files:"
+        fi
         printf '%s\n' "${FILES[@]}"
     fi
 
-    printf '%s\0' "${FILES[@]}" | xargs -0 "${cmd[@]}"
+    if ((CHECK)) && [ "$SCOPE" == "staged" ]; then
+        check_staged_index
+    else
+        printf '%s\0' "${FILES[@]}" | xargs -0 "${cmd[@]}"
+    fi
 }
 
 # parse options
@@ -98,44 +128,65 @@ for PARAM in "$@"; do
     case "$PARAM" in
         --diffbase=*)
             VALUE="${PARAM#*=}"
-            [ -z "${VALUE}" ] && echo "script option --diffbase=BASE requires a non-empty value" && exit 1
-            DIFFBASE="${VALUE}"
+            if [ -z "$VALUE" ]; then
+                echo "Error: script option --diffbase=BASE requires a non-empty value" >&2
+                exit 1
+            fi
+            set_scope "diffbase"
+            DIFFBASE="$VALUE"
             ;;
         --diffbase)
-            echo "script option --diffbase=BASE requires a non-empty value"
+            echo "Error: script option --diffbase=BASE requires a non-empty value" >&2
             exit 1
             ;;
         --check)
-            CHECKALL=1
+            CHECK=1
             ;;
         --all)
-            DOALL=1
+            set_scope "all"
             ;;
         --staged)
-            DOSTAGED=1
+            set_scope "staged"
             ;;
-        -h)
+        -h|--help)
             usage
-            exit
+            exit 0
+            ;;
+        *)
+            echo "Error: unknown option: $PARAM" >&2
+            echo "Run '$(basename "$0") -h' for usage." >&2
+            exit 1
             ;;
     esac
 done
 
-CHECK=0
-if ((DOALL)); then
-    SCOPE="all"
-    MESSAGE="Reformatting all files..."
-elif ((DOSTAGED)); then
-    SCOPE="staged"
-    MESSAGE="Reformatting staged files..."
-elif ((CHECKALL)); then
-    SCOPE="all"
-    CHECK=1
-    MESSAGE="Checking all files..."
-else
+if [ -z "$SCOPE" ]; then
     SCOPE="changed"
-    MESSAGE="Reformatting files that differ from $DIFFBASE..."
 fi
+
+if ((CHECK)); then
+    ACTION_VERB="Checking"
+else
+    ACTION_VERB="Reformatting"
+fi
+
+case "$SCOPE" in
+    all)
+        MESSAGE="$ACTION_VERB all files..."
+        ;;
+    staged)
+        if ((CHECK)); then
+            MESSAGE="$ACTION_VERB staged files (git index)..."
+        else
+            MESSAGE="$ACTION_VERB staged files..."
+        fi
+        ;;
+    changed|diffbase)
+        MESSAGE="$ACTION_VERB files that differ from $DIFFBASE..."
+        ;;
+esac
+
+cd "$ROOT_DIR"
 
 echo "$MESSAGE"
 "${VERSION_CMD[@]}"
@@ -148,13 +199,13 @@ case "$SCOPE" in
     staged)
         collect_staged_files
         ;;
-    changed)
+    changed|diffbase)
         collect_changed_files
         ;;
 esac
 
-run_clang_format
-RETURN_VALUE=$?
+RETURN_VALUE=0
+run_clang_format || RETURN_VALUE=$?
 
 printf 'Completed with '
 "${VERSION_CMD[@]}"
