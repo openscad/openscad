@@ -1598,6 +1598,12 @@ add_test(NAME pretty_print_logfile
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_pretty_print_logfile.py
 )
 
+# A binary STL can begin with the ASCII signature "solid".
+add_test(NAME validatestl_binary_solid
+  CONFIGURATIONS Default
+  COMMAND ${Python3_EXECUTABLE} ${CCSD}/validatestl.py ${TEST_SCAD_DIR}/3D/features/import_bin_solid.stl
+)
+
 ####################
 # Extra Debug Info #
 ####################
