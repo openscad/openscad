@@ -68,7 +68,6 @@ public slots:
   void on_checkBoxHIDAPI_toggled(bool);
   void on_checkBoxSpaceNav_toggled(bool);
   void on_checkBoxJoystick_toggled(bool);
-  void on_checkBoxQGamepad_toggled(bool);
   void on_checkBoxDBus_toggled(bool);
 
   void updateStates();
@@ -96,8 +95,6 @@ private:
     _("The SpaceNav driver enables 3D-input-devices using the spacenavd daemon, Linux only.");
   QString JoystickInputDriverDescription =
     _("The Joystick driver uses the Linux joystick device (fixed to /dev/input/js0), Linux only.");
-  QString QGamepadInputDriverDescription =
-    _("The QGAMEPAD driver is for multiplattform Gamepad Support.");
 
   bool darkModeDetected = false;
 
