@@ -224,7 +224,7 @@
     </widget>
     <widget class="QMenu" name="menuExport">
      <property name="title">
-      <string>E&amp;xport</string>
+      <string>E&amp;xport As</string>
      </property>
      <addaction name="fileActionExportAsciiSTL"/>
      <addaction name="fileActionExportBinarySTL"/>
@@ -1075,7 +1075,7 @@
     <iconset theme="chokusen-export-stl"/>
    </property>
    <property name="text">
-    <string>Export as &amp;STL (binary)...</string>
+    <string>&amp;STL (binary)...</string>
    </property>
   </action>
   <action name="fileActionExportAsciiSTL">
@@ -1083,7 +1083,7 @@
     <iconset theme="chokusen-export-stl"/>
    </property>
    <property name="text">
-    <string>Export as &amp;STL (ascii)...</string>
+    <string>&amp;STL (ascii)...</string>
    </property>
   </action>
   <action name="fileActionExportOBJ">
@@ -1091,7 +1091,7 @@
     <iconset theme="chokusen-export-obj"/>
    </property>
    <property name="text">
-    <string>Export as &amp;OBJ...</string>
+    <string>&amp;OBJ...</string>
    </property>
   </action>
   <action name="fileActionExportPOV">
@@ -1099,7 +1099,7 @@
     <iconset theme="chokusen-export-pov"/>
    </property>
    <property name="text">
-    <string>Export as &amp;POV...</string>
+    <string>&amp;POV...</string>
    </property>
   </action>
   <action name="fileActionExportOFF">
@@ -1107,7 +1107,7 @@
     <iconset theme="chokusen-export-off"/>
    </property>
    <property name="text">
-    <string>Export as &amp;OFF...</string>
+    <string>&amp;OFF...</string>
    </property>
   </action>
   <action name="fileActionExportWRL">
@@ -1115,7 +1115,7 @@
     <iconset theme="chokusen-export-wrl"/>
    </property>
    <property name="text">
-    <string>Export as &amp;WRL...</string>
+    <string>&amp;WRL...</string>
    </property>
   </action>
   <action name="viewActionPreview">
@@ -1339,7 +1339,7 @@
     <iconset theme="chokusen-export-dxf"/>
    </property>
    <property name="text">
-    <string>Export as &amp;DXF...</string>
+    <string>&amp;DXF...</string>
    </property>
   </action>
   <action name="fileActionPythonRevoke">
@@ -1437,7 +1437,7 @@
     <iconset theme="chokusen-export-png"/>
    </property>
    <property name="text">
-    <string>Export as &amp;Image...</string>
+    <string>&amp;Image...</string>
    </property>
   </action>
   <action name="fileActionExportCSG">
@@ -1445,7 +1445,7 @@
     <iconset theme="chokusen-export-csg"/>
    </property>
    <property name="text">
-    <string>Export as &amp;CSG...</string>
+    <string>&amp;CSG...</string>
    </property>
   </action>
   <action name="helpActionLibraryInfo">
@@ -1471,7 +1471,7 @@
     <iconset theme="chokusen-export-svg"/>
    </property>
    <property name="text">
-    <string>Export as S&amp;VG...</string>
+    <string>S&amp;VG...</string>
    </property>
   </action>
   <action name="fileActionExport3MF">
@@ -1479,7 +1479,7 @@
     <iconset theme="chokusen-export-3mf"/>
    </property>
    <property name="text">
-    <string>Export as &amp;3MF...</string>
+    <string>&amp;3MF...</string>
    </property>
   </action>
   <action name="viewActionZoomIn">
@@ -1573,7 +1573,7 @@
     <iconset theme="chokusen-export-pdf"/>
    </property>
    <property name="text">
-    <string>Export as PDF...</string>
+    <string>PDF...</string>
    </property>
   </action>
   <action name="viewActionHide3DViewToolBar">
