@@ -24,6 +24,7 @@ struct ShaderInfo {
   ShaderType type;
   std::unordered_map<std::string, int> uniforms;
   std::unordered_map<std::string, int> attributes;
+  float black_point = 0.0f;
 };
 
 std::string loadShaderSource(const std::string& name);

@@ -53,6 +53,7 @@ public:
   float getDPI() override { return this->devicePixelRatio(); }
 
   const QImage& grabFrame();
+  const QImage& grabFrameForExport();
   bool save(const char *filename) const override;
   void resetView();
   void viewAll();
@@ -99,6 +100,7 @@ private:
   QPoint last_mouse;
 #endif
   QImage frame;  // Used by grabFrame() and save()
+  bool exporting = false;
 
   void wheelEvent(QWheelEvent *event) override;
   void mousePressEvent(QMouseEvent *event) override;

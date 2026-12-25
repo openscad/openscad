@@ -137,6 +137,7 @@ void OpenCSGRenderer::draw(bool showedges, const ShaderUtils::ShaderInfo *shader
       if (shaderinfo->type == ShaderUtils::ShaderType::EDGE_RENDERING) {
         GL_TRACE("glUniform1i(%d, %d)", shaderinfo->uniforms.at("show_edges") % showedges);
         GL_CHECKD(glUniform1i(shaderinfo->uniforms.at("show_edges"), showedges));
+        GL_CHECKD(glUniform1f(shaderinfo->uniforms.at("black_point"), shaderinfo->black_point));
         if (showedges) {
           VBOUtils::shader_attribs_enable(*shaderinfo);
         }
