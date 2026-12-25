@@ -35,10 +35,12 @@
 #include <QGuiApplication>
 #include <QIcon>
 #include <QObject>
+#include <QPointer>
 #include <QPalette>
 #include <QSurfaceFormat>
 #include <QStringList>
 #include <QStyleHints>
+#include <QTimer>
 #include <Qt>
 #include <QtConcurrentRun>
 #include <QtGlobal>
@@ -55,6 +57,7 @@
 #include "geometry/Geometry.h"
 #include "gui/AppleEvents.h"
 #include "gui/input/InputDriverManager.h"
+#include "gui/input/SpaceMouseSetup.h"
 #include "version.h"
 #ifdef ENABLE_HIDAPI
 #include "gui/input/HidApiInputDriver.h"
@@ -335,7 +338,7 @@ int gui(std::vector<std::string>& inputFiles, const std::filesystem::path& origi
   for (const auto& infile : inputFiles) {
     inputFilesList.append(assemblePath(original_path, infile));
   }
-  new MainWindow(inputFilesList);
+  QPointer<MainWindow> firstWindow = new MainWindow(inputFilesList);
   QObject::connect(&app, &QCoreApplication::aboutToQuit, []() {
     QSettingsCached{}.release();
 #ifdef Q_OS_MACOS
@@ -395,5 +398,16 @@ int gui(std::vector<std::string>& inputFiles, const std::filesystem::path& origi
 #endif  // ENABLE_GUI_TESTS
 
   InputDriverManager::instance()->init();
+
+  // Offer to set up a connected 3D mouse once the main window is up.
+  bool offerSpaceMouseSetup = true;
+#ifdef ENABLE_GUI_TESTS
+  offerSpaceMouseSetup = gui_test == "none";
+#endif
+  if (offerSpaceMouseSetup) {
+    QTimer::singleShot(0, [firstWindow]() {
+      if (firstWindow) SpaceMouseSetup::offerIfDetected(firstWindow);
+    });
+  }
   return app.exec();
 }
