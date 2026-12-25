@@ -14,8 +14,10 @@ constexpr int DEFAULT_PRECISION = 8;
 int scaleBitsFromBounds(const BoundingBox& bounds, int bits = 0);
 int scaleBitsFromPrecision(int precision = DEFAULT_PRECISION);
 
-std::unique_ptr<Clipper2Lib::PolyTree64> sanitize(const Clipper2Lib::Paths64& paths);
+std::unique_ptr<Clipper2Lib::PolyTree64> sanitize(
+  const Clipper2Lib::Paths64& paths, Clipper2Lib::FillRule fill_rule = Clipper2Lib::FillRule::EvenOdd);
 std::unique_ptr<Polygon2d> sanitize(const Polygon2d& poly);
+std::unique_ptr<Polygon2d> sanitize(const Polygon2d& poly, Clipper2Lib::FillRule fill_rule);
 
 Clipper2Lib::Paths64 fromPolygon2d(const Polygon2d& poly, int scale_bits);
 std::unique_ptr<Polygon2d> toPolygon2d(const Clipper2Lib::PolyTree64& poly, int scale_bits);

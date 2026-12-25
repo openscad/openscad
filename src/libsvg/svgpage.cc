@@ -45,6 +45,8 @@ void svgpage::set_attrs(attr_map_t& attrs, void *context)
   this->height = parse_length(attrs["height"]);
   this->viewbox = parse_viewbox(attrs["viewBox"]);
   this->alignment = parse_alignment(attrs["preserveAspectRatio"]);
+  this->fill_rule = attrs["fill-rule"];
+  this->style = attrs["style"];
 
   auto *ctx = reinterpret_cast<fnContext *>(context);
   selected = (ctx->selector) ? ctx->selector(this) : false;
