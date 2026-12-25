@@ -33,9 +33,11 @@ Spinbox= 5;
 // spinbox with step size 0.5
 SpinboxWithStep= 5.5; // .5
 
-// The parameter export writes a step of 1.0 when no step is given. That is not the best answer,
-// because the customizer steps this one by 0.01. So the 1.0 in the expected output of the numbers
-// without a step is only what we get today, it doesn't have to stay that way.
+// The parameter export has a step only for ranges, where it is 1 if none is written, and for the
+// parameters that have one written in this file.
+
+// spinbox with step size 1 written in the file
+SpinboxWithStepOne=5; // 1
 
 // spinbox with two decimals
 SpinboxDecimals=0.57;
@@ -56,3 +58,4 @@ Vector4=[12,34,45,23];
 
 VectorRange3=[12,34,46]; //[1:2:50]
 VectorRange4=[12,34,45,23]; //[1:50]
+VectorWithStep=[12,34]; // 0.5
