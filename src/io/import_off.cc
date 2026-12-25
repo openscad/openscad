@@ -259,10 +259,10 @@ std::unique_ptr<PolySet> import_off(const std::string& filename, const Location&
       ps->indices.emplace_back().reserve(face_size);
       // PRINTDB("Index[%d] [%d] = { ", face % n);
       for (i = 0; i < face_size; i++) {
-        size_t ind = boost::lexical_cast<int>(words[i + 1]);
+        const int ind = boost::lexical_cast<int>(words[i + 1]);
         // PRINTDB("%d, ", ind);
-        if (ind >= 0 && ind < ps->vertices.size()) {
-          ps->indices.back().push_back(ind);
+        if (ind >= 0 && static_cast<size_t>(ind) < ps->vertices.size()) {
+          ps->indices.back().push_back(static_cast<size_t>(ind));
         } else {
           AsciiError((boost::format("ignored bad face vertex index: %d") % ind).str().c_str());
         }
