@@ -409,6 +409,7 @@ list(APPEND ASTDUMP_FILES ${MISC_FILES}
 )
 
 list(APPEND DUMP_FILES ${FEATURES_2D_FILES} ${FEATURES_3D_FILES} ${DEPRECATED_3D_FILES} ${MISC_FILES}
+  ${TEST_SCAD_DIR}/misc/import-paths.scad
   ${TEST_SCAD_DIR}/misc/text-csg.scad
 )
 
@@ -1392,12 +1393,6 @@ add_output_file_test(relative-output FILE ${TEST_SCAD_DIR}/3D/features/cube-test
 add_output_file_test(relative-output FILE ${TEST_SCAD_DIR}/3D/features/cube-tests.scad FORMAT nefdbg)
 
 disable_tests_safe(
-  # Disable tests failing due to https://github.com/openscad/openscad/issues/4632
-  relative-output_csg_run
-  relative-output_csg_check
-  relative-output_ast_run
-  relative-output_ast_check
-
 ###################################
 # Disable Tests with Known Issues #
 ###################################
