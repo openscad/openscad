@@ -85,12 +85,8 @@ PyObject *python_cube(PyObject *self, PyObject *args, PyObject *kwargs)
     PyErr_SetString(PyExc_TypeError, "Cube Dimensions must be positive");
     return NULL;
   }
-  node->center = false;
-  if (center == Py_False || center == NULL)
-    ;
-  else if (center == Py_True) {
-    for (int i = 0; i < 3; i++) node->center = true;
-  } else {
+  if (center == Py_True) node->center.fill(true);
+  else if (center != Py_False && center != NULL) {
     PyErr_SetString(PyExc_TypeError, "Unknown Value for center parameter");
     return NULL;
   }
@@ -225,9 +221,8 @@ PyObject *python_cylinder(PyObject *self, PyObject *args, PyObject *kwargs)
   node->r2 = vr2;
   node->h = vh;
 
-  if (center == Py_True) node->center = 1;
-  else if (center == Py_False || center == NULL) node->center = 0;
-  else {
+  if (center == Py_True) node->center.fill(true);
+  else if (center != Py_False && center != NULL) {
     PyErr_SetString(PyExc_TypeError, "Unknown Value for center parameter");
     return NULL;
   }
@@ -345,9 +340,8 @@ PyObject *python_square(PyObject *self, PyObject *args, PyObject *kwargs)
       return NULL;
     }
   }
-  if (center == Py_True) node->center = 1;
-  else if (center == Py_False || center == NULL) node->center = 0;
-  else {
+  if (center == Py_True) node->center.fill(true);
+  else if (center != Py_False && center != NULL) {
     PyErr_SetString(PyExc_TypeError, "Unknown Value for center parameter");
     return NULL;
   }

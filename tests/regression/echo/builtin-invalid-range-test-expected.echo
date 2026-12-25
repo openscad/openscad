@@ -84,4 +84,8 @@ ECHO: "cylinder with both r/d and r1/r2/d1/d2 specified"
 WARNING: Cylinder arguments ambiguous: both "r" and "r1" specified in file builtin-invalid-range-test.scad, line 43
 WARNING: Cylinder arguments ambiguous: both "r" and "r2" specified in file builtin-invalid-range-test.scad, line 44
 WARNING: Cylinder arguments ambiguous: both "d" and "d1" specified in file builtin-invalid-range-test.scad, line 45
-
+ECHO: "Invalid per-axis center"
+WARNING: Unable to convert cube(center=[true, false], ...) parameter to a vector of 3 booleans or 0/1 values in file builtin-invalid-range-test.scad, line 49
+WARNING: Unable to convert square(center=[true, true, false], ...) parameter to a vector of 2 booleans or 0/1 values in file builtin-invalid-range-test.scad, line 50
+WARNING: Unable to convert cylinder(center=[1, 1, 2], ...) parameter to a vector of 3 booleans or 0/1 values in file builtin-invalid-range-test.scad, line 51
+WARNING: Unable to convert cube(center=[1, "false", 0], ...) parameter to a vector of 3 booleans or 0/1 values in file builtin-invalid-range-test.scad, line 52
