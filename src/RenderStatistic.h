@@ -75,9 +75,9 @@ public:
   void printRenderingTime();
 
   /**
-   * Print all available statistic information.
+   * Print all available statistic information. Returns false if writing it to a file failed.
    */
-  void printAll(const std::shared_ptr<const Geometry>& geom, const Camera& camera,
+  bool printAll(const std::shared_ptr<const Geometry>& geom, const Camera& camera,
                 const std::vector<std::string>& options = {}, const std::string& filename = {});
 
 private:
