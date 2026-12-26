@@ -302,6 +302,8 @@ ExportInfo createExportInfo(const FileFormat& format, const FileFormatInfo& info
                             const std::string& filepath, const Camera *camera,
                             const CmdLineExportOptions& cmdLineOptions);
 
+void exportFile(const std::shared_ptr<const class Geometry>& root_geom, std::ostream& output,
+                const ExportInfo& exportInfo);
 bool exportFileByName(const std::shared_ptr<const class Geometry>& root_geom,
                       const std::string& filename, const ExportInfo& exportInfo);
 bool exportFileStdOut(const std::shared_ptr<const class Geometry>& root_geom,
@@ -363,5 +365,8 @@ bool export_png(const std::shared_ptr<const class Geometry>& root_geom, const Vi
                 Camera& camera, std::ostream& output);
 bool export_png(const OffscreenView& glview, std::ostream& output);
 bool export_param(SourceFile *root, const fs::path& path, std::ostream& output);
+
+// Format a vector as three space-separated, shortest round-trip decimals.
+std::string formatExportVector(const Vector3d& v);
 
 std::unique_ptr<PolySet> createSortedPolySet(const PolySet& ps);

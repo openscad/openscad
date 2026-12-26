@@ -509,8 +509,17 @@ Transform3d GeometryUtils::getResizeTransform(const BoundingBox& bbox, const Vec
 
   // Default scale (scale with 1 if the new size is 0)
   Vector3d scale(1, 1, 1);
-  for (int i = 0; i < 3; ++i)
-    if (newsize[i] > 0) scale[i] = newsize[i] / bbox.sizes()[i];
+  for (int i = 0; i < 3; ++i) {
+    if (newsize[i] > 0) {
+      // A flat object can't be scaled to a size in the direction it is flat in (that would
+      // need an infinite scale factor). Same behavior as the CGAL Nef version.
+      if (bbox.sizes()[i] == 0) {
+        LOG(message_group::Warning, "Resize in direction normal to flat object is not implemented");
+        return Transform3d::Identity();
+      }
+      scale[i] = newsize[i] / bbox.sizes()[i];
+    }
+  }
 
   // Autoscale where applicable
   double autoscale = scale[maxdim];

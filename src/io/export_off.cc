@@ -30,12 +30,10 @@
 #include <memory>
 #include <ostream>
 
-#include "Feature.h"
 #include "geometry/Geometry.h"
 #include "geometry/PolySet.h"
 #include "geometry/PolySetUtils.h"
 #include "io/export.h"
-#include "utils/printutils.h"
 
 // https://en.wikipedia.org/wiki/OFF_(file_format)
 //
@@ -46,16 +44,13 @@
 
 void export_off(const std::shared_ptr<const Geometry>& geom, std::ostream& output)
 {
-  auto ps = PolySetUtils::getGeometryAsPolySet(geom);
-  if (Feature::ExperimentalPredictibleOutput.is_enabled()) {
-    ps = createSortedPolySet(*ps);
-  }
+  auto ps = createSortedPolySet(*PolySetUtils::getGeometryAsPolySet(geom));
   const auto& v = ps->vertices;
   const size_t numverts = v.size();
 
   output << "OFF\n" << numverts << " " << ps->indices.size() << " 0\n";
   for (size_t i = 0; i < numverts; ++i) {
-    output << v[i][0] << " " << v[i][1] << " " << v[i][2] << " " << "\n";
+    output << formatExportVector(v[i]) << " " << "\n";
   }
 
   auto has_color = !ps->color_indices.empty();
@@ -69,9 +64,7 @@ void export_off(const std::shared_ptr<const Geometry>& geom, std::ostream& outpu
       if (color_index >= 0) {
         auto color = ps->colors[color_index];
         int r, g, b, a;
-        if (!color.getRgba(r, g, b, a)) {
-          LOG(message_group::Warning, "Invalid color in OFF export");
-        }
+        color.getRgba(r, g, b, a);
         output << " " << r << " " << g << " " << b;
         // Alpha channel is read by apps like MeshLab.
         if (a != 255) output << " " << a;

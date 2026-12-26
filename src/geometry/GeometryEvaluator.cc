@@ -485,9 +485,13 @@ Response GeometryEvaluator::visit(State& state, const ColorNode& node)
       // First union all children
       ResultObject res = applyToChildren(node, OpenSCADOperator::UNION);
       if ((geom = res.constptr())) {
-        auto mutableGeom = res.asMutableGeometry();
-        if (mutableGeom) mutableGeom->setColor(node.color);
-        geom = mutableGeom;
+        // Like in preview, a color with no components set (e.g. color(undef)) leaves the
+        // colors of the children alone. A partial color (e.g. only alpha) is still applied.
+        if (node.color.hasRgb() || node.color.hasAlpha()) {
+          auto mutableGeom = res.asMutableGeometry();
+          if (mutableGeom) mutableGeom->setColor(node.color);
+          geom = mutableGeom;
+        }
       }
     } else {
       geom = smartCacheGet(node, state.preferNef());
@@ -889,8 +893,8 @@ std::shared_ptr<const Geometry> GeometryEvaluator::projectionNoCut(const Project
 #endif
 
   std::vector<std::shared_ptr<const Polygon2d>> tmp_geom;
-  for (const auto& [chnode, chgeom] : this->visitedchildren[node.index()]) {
-    if (chnode->modinst->isBackground()) continue;
+  for (const auto& [chnode, chgeom] : collectChildren3D(node)) {
+    if (!chgeom) continue;
 
     // Clipper version of Geometry projection
     // Clipper doesn't handle meshes very well.

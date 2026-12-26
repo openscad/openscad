@@ -117,12 +117,14 @@ void PRINT_NOCACHE(const Message& msgObj)
   if (!deferred)
     if (!OpenSCAD::quiet || msgObj.group == message_group::Error) {
       if (!outputhandler) {
-        std::cerr << msg << "\n";
+        if (msgObj.group != message_group::HtmlLink) {
+          std::cerr << msg << "\n";
+        }
       } else {
         outputhandler(msgObj, outputhandler_data);
       }
     }
-  if (!std::current_exception()) {
+  if (std::uncaught_exceptions() == 0) {
     if ((OpenSCAD::hardwarnings && msgObj.group == message_group::Warning) ||
         (no_throw && msgObj.group == message_group::Error)) {
       if (no_throw) deferred = true;
@@ -203,13 +205,14 @@ std::string getGroupColor(const enum message_group& group)
   case message_group::Warning:
   case message_group::Deprecated:
   case message_group::UI_Warning:
-  case message_group::Font_Warning: return "#ffffb0";
+  case message_group::Export_Warning:
+  case message_group::Font_Warning:   return "#ffffb0";
   case message_group::Error:
   case message_group::UI_Error:
   case message_group::Export_Error:
-  case message_group::Parser_Error: return "#ffb0b0";
-  case message_group::Trace:        return "#d0d0ff";
-  default:                          return "transparent";
+  case message_group::Parser_Error:   return "#ffb0b0";
+  case message_group::Trace:          return "#d0d0ff";
+  default:                            return "transparent";
   }
 }
 

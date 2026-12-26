@@ -3,9 +3,11 @@
 
 #include <cassert>
 #include <cstddef>
+#include <exception>
 #include <iterator>
 #include <list>
 #include <memory>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -47,7 +49,7 @@ std::shared_ptr<const Geometry> applyMinkowski3D(const Geometry::Geometries& chi
 
         if (ps) CGALUtils::createPolyhedronFromPolySet(*ps, poly);
         else if (nef && nef->p3->is_simple()) CGALUtils::convertNefToPolyhedron(*nef->p3, poly);
-        else throw 0;
+        else throw std::runtime_error("Minkowski operand is not a PolySet or simple Nef polyhedron");
 
         if ((ps && ps->isConvex()) || (!ps && CGALUtils::is_weakly_convex(poly))) {
           PRINTDB("Minkowski: child %d is convex and %s", i % (ps ? "PolySet" : "Nef"));
@@ -195,7 +197,7 @@ std::shared_ptr<const Geometry> applyMinkowski3D(const Geometry::Geometries& chi
         auto N = CGALUtils::applyUnion3D(fake_children.begin(), fake_children.end());
         // FIXME: This should really never throw.
         // Assert once we figured out what went wrong with issue #1069?
-        if (!N) throw 0;
+        if (!N) throw std::runtime_error("Union of Minkowski parts failed");
         t.stop();
         PRINTDB("Minkowski: Union done: %f s", t.time());
         t.reset();
@@ -209,7 +211,7 @@ std::shared_ptr<const Geometry> applyMinkowski3D(const Geometry::Geometries& chi
     PRINTDB("Minkowski: Total execution time %f s", t_tot.time());
     t_tot.reset();
     return operands[0];
-  } catch (...) {
+  } catch (const std::exception&) {
     // If anything throws we simply fall back to Nef Minkowski
     PRINTD("Minkowski: Falling back to Nef Minkowski");
 

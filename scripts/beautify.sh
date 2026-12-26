@@ -15,77 +15,17 @@ ROOT_DIR="$( cd "$SCRIPT_DIR/.." && pwd )"
 DOALL=0
 CHECKALL=0
 DOSTAGED=0
-
-FORMAT_CMD="clang-format -i --style=file"
-CHECK_CMD="$FORMAT_CMD --dry-run --Werror"
-VERSION_CMD="clang-format --version"
-STAGED_FILES_CMD="git diff --name-only --cached"
-
-# Filter out any files that shouldn't be auto-formatted.
-# note: -v flag inverts selection - this tells grep to *filter out* anything
-#       that matches the pattern. For testing, you can remove the -v to see
-#       which files would have been excluded.
-FILTER_CMD="grep -v -E /ext/"
-FILTER_EXTENSION_CMD="grep -E [.](h|hpp|cc|cpp)$"
-
-function find_all() {
-    find "$ROOT_DIR/src" \( -name "*.h" -o -name "*.hpp" -o -name "*.cc" -o -name "*.cpp" \) -a -not -name findversion.h \
-        | $FILTER_CMD
-}
-
-function check_all() {
-    find_all | xargs $CHECK_CMD
-}
-
-function reformat_all() {
-    find_all | xargs $FORMAT_CMD
-}
-
-# reformat files that differ from master.
 DIFFBASE="origin/master"
-function reformat_changed() {
-    ANCESTOR=$(git merge-base HEAD "$DIFFBASE")
-    if FILES=$(git --no-pager diff --name-only "$ANCESTOR" | $FILTER_EXTENSION_CMD | $FILTER_CMD); then
-        echo -e "Reformatting files:\n$FILES"
-        echo $FILES | xargs $FORMAT_CMD
-    else
-        echo "No files to format, exiting..."
-    fi
-}
 
-function reformat_staged() {
-    cd "$ROOT_DIR"
-    if FILES=$($STAGED_FILES_CMD | $FILTER_EXTENSION_CMD | $FILTER_CMD); then
-        echo -e "Reformatting files:\n$FILES"
-        echo $FILES | xargs $FORMAT_CMD
-    else
-        echo "No files to format, exiting..."
-    fi
-}
+FORMAT_CMD=(clang-format -i --style=file)
+CHECK_CMD=("${FORMAT_CMD[@]}" --dry-run --Werror)
+VERSION_CMD=(clang-format --version)
 
-# parse options
-for PARAM in "$@"
-do
-  KEY="${PARAM%%=*}"
-  if [[ "$PARAM" == *"="* ]]; then
-    VALUE="${PARAM#*=}"
-  else
-    VALUE=""
-  fi
-
-  if [ "$KEY" == "--diffbase" ]; then
-    [ -z "${VALUE}" ] && echo "script option --diffbase=BASE requires a non-empty value" && exit 1
-    DIFFBASE="${VALUE}"
-  elif [ "$PARAM" == "--check" ]; then
-    CHECKALL=1
-  elif [ "$PARAM" == "--all" ]; then
-    DOALL=1
-  elif [ "$PARAM" == "--staged" ]; then
-    DOSTAGED=1
-  elif [ "$KEY" == "-h" ]; then
-    SCRIPT=$(basename "$0")
-cat << EOF
-Usage: $SCRIPT [--all|--staged|--check|--diffbase=BASE]
+function usage() {
+    local script
+    script=$(basename "$0")
+    cat << EOF
+Usage: $script [--all|--staged|--check|--diffbase=BASE]
 
 Runs clang-format on files. Default scope is files changed from origin/master.
 
@@ -95,33 +35,127 @@ Runs clang-format on files. Default scope is files changed from origin/master.
     --diffbase=BASE     format files that differ from BASE
 
 EOF
-    exit
-  fi
-done
-
-function execute() {
-    # Execute function with done message, version, and preserved return value 
-    local FUNCTION MESSAGE RETURN_VALUE
-    FUNCTION=$1
-    MESSAGE=$2
-
-    echo "$MESSAGE"
-    $VERSION_CMD
-    
-    "$FUNCTION"
-    RETURN_VALUE=$?
-
-    echo -n "Completed with "
-    $VERSION_CMD
-    return $RETURN_VALUE
 }
 
+# Filter out any files that shouldn't be auto-formatted.
+function filter_and_add_files() {
+    local raw_files="$1"
+    local line
+    while IFS= read -r line; do
+        case "$line" in
+            ""|*/ext/*|ext/*) continue ;;
+            *.h|*.hpp|*.cc|*.cpp) FILES+=("$line") ;;
+        esac
+    done <<< "$raw_files"
+}
+
+function collect_all_files() {
+    local raw_files
+    raw_files=$(find "$ROOT_DIR/src" \( -name "*.h" -o -name "*.hpp" -o -name "*.cc" -o -name "*.cpp" \) -a -not -name findversion.h)
+    filter_and_add_files "$raw_files"
+}
+
+# collect files that differ from DIFFBASE.
+function collect_changed_files() {
+    local ancestor raw_files
+    ancestor=$(git merge-base HEAD "$DIFFBASE")
+    raw_files=$(git --no-pager diff --name-only "$ancestor")
+    filter_and_add_files "$raw_files"
+}
+
+function collect_staged_files() {
+    local raw_files
+    cd "$ROOT_DIR"
+    raw_files=$(git diff --name-only --cached)
+    filter_and_add_files "$raw_files"
+}
+
+function run_clang_format() {
+    local -a cmd
+    if ((CHECK)); then
+        cmd=("${CHECK_CMD[@]}")
+    else
+        cmd=("${FORMAT_CMD[@]}")
+    fi
+
+    if ((${#FILES[@]} == 0)); then
+        if [ "$SCOPE" != "all" ]; then
+            echo "No files to format, exiting..."
+        fi
+        return 0
+    fi
+
+    if [ "$SCOPE" != "all" ]; then
+        echo "Reformatting files:"
+        printf '%s\n' "${FILES[@]}"
+    fi
+
+    printf '%s\0' "${FILES[@]}" | xargs -0 "${cmd[@]}"
+}
+
+# parse options
+for PARAM in "$@"; do
+    case "$PARAM" in
+        --diffbase=*)
+            VALUE="${PARAM#*=}"
+            [ -z "${VALUE}" ] && echo "script option --diffbase=BASE requires a non-empty value" && exit 1
+            DIFFBASE="${VALUE}"
+            ;;
+        --diffbase)
+            echo "script option --diffbase=BASE requires a non-empty value"
+            exit 1
+            ;;
+        --check)
+            CHECKALL=1
+            ;;
+        --all)
+            DOALL=1
+            ;;
+        --staged)
+            DOSTAGED=1
+            ;;
+        -h)
+            usage
+            exit
+            ;;
+    esac
+done
+
+CHECK=0
 if ((DOALL)); then
-    execute reformat_all "Reformatting all files..."
+    SCOPE="all"
+    MESSAGE="Reformatting all files..."
 elif ((DOSTAGED)); then
-    execute reformat_staged "Reformatting staged files..."
+    SCOPE="staged"
+    MESSAGE="Reformatting staged files..."
 elif ((CHECKALL)); then
-    execute check_all "Checking all files..."
+    SCOPE="all"
+    CHECK=1
+    MESSAGE="Checking all files..."
 else
-    execute reformat_changed "Reformatting files that differ from $DIFFBASE..."
+    SCOPE="changed"
+    MESSAGE="Reformatting files that differ from $DIFFBASE..."
 fi
+
+echo "$MESSAGE"
+"${VERSION_CMD[@]}"
+
+FILES=()
+case "$SCOPE" in
+    all)
+        collect_all_files
+        ;;
+    staged)
+        collect_staged_files
+        ;;
+    changed)
+        collect_changed_files
+        ;;
+esac
+
+run_clang_format
+RETURN_VALUE=$?
+
+printf 'Completed with '
+"${VERSION_CMD[@]}"
+exit "$RETURN_VALUE"

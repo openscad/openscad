@@ -65,7 +65,7 @@
        <item row="0" column="1">
         <widget class="QGroupBox" name="groupUnit">
          <property name="toolTip">
-          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Set the PDF page (paper) size.  &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+          <string>Set the unit of the exported file.</string>
          </property>
          <property name="title">
           <string>Unit</string>
@@ -328,6 +328,9 @@
               <property name="enabled">
                <bool>true</bool>
               </property>
+              <property name="toolTip">
+               <string>A title for the document</string>
+              </property>
               <property name="placeholderText">
                <string>Title, leave empty to use the file name</string>
               </property>
@@ -340,6 +343,9 @@
              <widget class="QLineEdit" name="lineEditMetaDataDescription">
               <property name="enabled">
                <bool>true</bool>
+              </property>
+              <property name="toolTip">
+               <string>A description of the document</string>
               </property>
               <property name="placeholderText">
                <string>Description</string>
@@ -354,6 +360,9 @@
               <property name="enabled">
                <bool>true</bool>
               </property>
+              <property name="toolTip">
+               <string>A name for a designer of this document</string>
+              </property>
               <property name="placeholderText">
                <string>Designer</string>
               </property>
@@ -366,6 +375,9 @@
              <widget class="QLineEdit" name="lineEditMetaDataLicenseTerms">
               <property name="enabled">
                <bool>true</bool>
+              </property>
+              <property name="toolTip">
+               <string>License information associated with this document</string>
               </property>
               <property name="placeholderText">
                <string>License terms</string>
@@ -393,6 +405,9 @@
               <property name="enabled">
                <bool>true</bool>
               </property>
+              <property name="toolTip">
+               <string>A copyright associated with this document</string>
+              </property>
               <property name="text">
                <string/>
               </property>
@@ -415,6 +430,9 @@
              <widget class="QLineEdit" name="lineEditMetaDataRating">
               <property name="enabled">
                <bool>true</bool>
+              </property>
+              <property name="toolTip">
+               <string>An industry rating associated with this document</string>
               </property>
               <property name="inputMask">
                <string/>

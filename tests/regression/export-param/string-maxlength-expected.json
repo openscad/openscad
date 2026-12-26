@@ -1,0 +1,1 @@
+{"parameters":[{"caption":"The default is longer than the maximum length, which is raised to fit it","group":"Parameters","initial":"Hello world","maxLength":11,"name":"long_default","type":"string"},{"caption":"The default fits","group":"Parameters","initial":"abc","maxLength":8,"name":"short_default","type":"string"}],"title":"string-maxlength"}
