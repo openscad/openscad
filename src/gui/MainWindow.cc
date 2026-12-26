@@ -3645,9 +3645,7 @@ void MainWindow::setupConsole()
   QObject::connect(consoleDock, &Dock::visibilityChanged, this,
                    &MainWindow::onConsoleDockVisibilityChanged);
 
-  this->console->setConsoleFont(
-    GlobalPreferences::inst()->getValue("advanced/consoleFontFamily").toString(),
-    GlobalPreferences::inst()->getValue("advanced/consoleFontSize").toUInt());
+  this->console->setFont(GlobalPreferences::inst()->consoleFont());
 
   consoleOutputRaw(
     QString("<b>OpenSCAD %1</b>").arg(QString::fromStdString(std::string(openscad_versionnumber))));
