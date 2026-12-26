@@ -39,6 +39,7 @@ protected:
 private:
   void onIndexSelected(const QModelIndex& index);
   void resize();
+  bool matchesFilter(const Message& logMsg) const;
 
 private:
   std::list<Message> lastMessages;
