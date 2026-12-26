@@ -187,6 +187,29 @@ void TabManager::createTab(const QString& filename)
   editor->parameterWidget = new ParameterWidget(parent->parameterDock);
   connect(editor->parameterWidget, &ParameterWidget::parametersChanged, parent,
           &MainWindow::actionRenderPreview);
+  connect(editor->parameterWidget, &ParameterWidget::batchExportRequested, parent,
+          &MainWindow::batchExportConfigurations);
+  connect(editor->parameterWidget, &ParameterWidget::designDefaultsChanged, parent,
+          [mainWindow = parent, editor = editor]() { mainWindow->applyImportedDesignDefaults(editor); });
+  connect(editor->parameterWidget, &ParameterWidget::parameterRenameRequested, parent,
+          [mainWindow = parent, editor = editor](const QString& oldName, const QString& newName) {
+            mainWindow->renameParameterInSource(editor, oldName, newName);
+          });
+  // Queued: the rename is detected while parsing, and the editor must not change mid-parse.
+  connect(
+    editor->parameterWidget, &ParameterWidget::typedRenameDetected, parent,
+    [mainWindow = parent, editor = editor]() { mainWindow->finishTypedRenames(editor); },
+    Qt::QueuedConnection);
+  connect(editor->parameterWidget, &ParameterWidget::parameterAddRequested, parent,
+          [mainWindow = parent, editor = editor]() { mainWindow->addParameterToSource(editor); });
+  connect(editor->parameterWidget, &ParameterWidget::parameterEditRequested, parent,
+          [mainWindow = parent, editor = editor](const QString& name) {
+            mainWindow->editParameterInSource(editor, name);
+          });
+  connect(editor->parameterWidget, &ParameterWidget::parameterDeleteRequested, parent,
+          [mainWindow = parent, editor = editor](const QString& name) {
+            mainWindow->deleteParameterFromSource(editor, name);
+          });
   parent->parameterDock->setWidget(editor->parameterWidget);
 
   // clearing default mapping of keyboard shortcut for font size
@@ -219,6 +242,9 @@ void TabManager::createTab(const QString& filename)
 
   connect(editor, &EditorInterface::contentsChanged, this, &TabManager::updateActionUndoState);
   connect(editor, &EditorInterface::contentsChanged, parent, &MainWindow::editorContentChanged);
+  connect(editor, &EditorInterface::contentsChanged, editor->parameterWidget, [editor = editor]() {
+    editor->parameterWidget->scheduleSourceSync(editor->toPlainText(), editor->filepath);
+  });
   connect(editor, &EditorInterface::contentsChanged, this, &TabManager::setContentRenderState);
   connect(editor, &EditorInterface::modificationChanged, this, &TabManager::onTabModified);
   connect(editor->parameterWidget, &ParameterWidget::modificationChanged,
@@ -535,6 +561,7 @@ void TabManager::openTabFile(const QString& filename)
   if (cmd.isEmpty()) {
     editor->filepath = fileinfo.absoluteFilePath();
     editor->parameterWidget->readFile(fileinfo.absoluteFilePath());
+    parent->restoreViewportFromModel(editor);
     parent->updateRecentFiles(filename);
   } else {
     editor->filepath = "";
@@ -732,6 +759,7 @@ bool TabManager::save(EditorInterface *edt, const QString& path)
   }
   if (saveOk) {
     LOG("Saved design '%1$s'.", path.toStdString());
+    parent->storeViewportInModel(edt);
     edt->parameterWidget->saveFile(path);
     edt->setContentModified(false);
     edt->parameterWidget->setModified(false);

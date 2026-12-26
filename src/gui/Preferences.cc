@@ -219,6 +219,7 @@ void Preferences::init()
   this->defaultmap["advanced/openCSGLimit"] = RenderSettings::inst()->openCSGTermLimit;
   this->defaultmap["advanced/forceGoldfeather"] = false;
   this->defaultmap["advanced/undockableWindows"] = false;
+  this->defaultmap["advanced/saveViewportWithModel"] = false;
   this->defaultmap["advanced/reorderWindows"] = true;
   this->defaultmap["advanced/renderBackend3D"] =
     QString::fromStdString(renderBackend3DToString(RenderSettings::inst()->backend3D));
@@ -707,6 +708,12 @@ void Preferences::on_reorderCheckBox_toggled(bool state)
   QSettingsCached settings;
   settings.setValue("advanced/reorderWindows", state);
   emit updateReorderMode(state);
+}
+
+void Preferences::on_saveViewportCheckBox_toggled(bool state)
+{
+  QSettingsCached settings;
+  settings.setValue("advanced/saveViewportWithModel", state);
 }
 
 void Preferences::on_undockCheckBox_toggled(bool state)
@@ -1936,6 +1943,8 @@ void Preferences::updateGUI()
     ->setChecked(getValue("advanced/reorderWindows").toBool());
   BlockSignals<QCheckBox *>(this->undockCheckBox)
     ->setChecked(getValue("advanced/undockableWindows").toBool());
+  BlockSignals<QCheckBox *>(this->saveViewportCheckBox)
+    ->setChecked(getValue("advanced/saveViewportWithModel").toBool());
   BlockSignals<QCheckBox *>(this->launcherBox)->setChecked(getValue("launcher/showOnStartup").toBool());
   BlockSignals<QCheckBox *>(this->enableSoundOnRenderCompleteCheckBox)
     ->setChecked(getValue("advanced/enableSoundNotification").toBool());
