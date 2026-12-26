@@ -135,12 +135,11 @@ void VBOBuilder::createVertex(const std::array<Vector3d, 3>& points,
     if (interleaved_buffer_.empty()) {
       vertices_offset_ = sizeInBytes();
     } else {
-      std::vector<GLbyte> interleaved_vertex;
-      interleaved_vertex.resize(data()->stride());
-      data()->getLastVertex(interleaved_vertex);
-      memcpy(interleaved_buffer_.data() + vertices_offset_, interleaved_vertex.data(),
-             interleaved_vertex.size());
-      vertices_offset_ += interleaved_vertex.size();
+      scratch_vertex_.resize(data()->stride());
+      data()->getLastVertex(scratch_vertex_);
+      memcpy(interleaved_buffer_.data() + vertices_offset_, scratch_vertex_.data(),
+             scratch_vertex_.size());
+      vertices_offset_ += scratch_vertex_.size();
       data()->clear();
     }
   }
@@ -440,7 +439,17 @@ void VBOBuilder::create_surface(const PolySet& ps, const Transform3d& m, const C
   const bool mirrored = m.matrix().determinant() < 0;
   size_t triangle_count = 0;
 
-  std::unordered_map<Vector3d, Vector3d> vert_mult_map;
+  const bool is_identity = m.matrix().isIdentity();
+  std::vector<Vector3d> xformed_verts;
+  if (!is_identity) {
+    xformed_verts.resize(ps.vertices.size());
+    for (size_t vi = 0; vi < ps.vertices.size(); ++vi) {
+      xformed_verts[vi] = m * ps.vertices[vi];
+    }
+  }
+  auto getVert = [&](size_t idx) -> const Vector3d& {
+    return is_identity ? ps.vertices[idx] : xformed_verts[idx];
+  };
   const auto last_size = verticesOffset();
 
   size_t elements_offset = 0;
@@ -465,17 +474,17 @@ void VBOBuilder::create_surface(const PolySet& ps, const Transform3d& m, const C
       continue;
     }
     if (poly.size() == 3) {
-      const Vector3d p0 = uniqueMultiply(vert_mult_map, ps.vertices[poly.at(0)], m);
-      const Vector3d p1 = uniqueMultiply(vert_mult_map, ps.vertices[poly.at(1)], m);
-      const Vector3d p2 = uniqueMultiply(vert_mult_map, ps.vertices[poly.at(2)], m);
+      const Vector3d& p0 = getVert(poly.at(0));
+      const Vector3d& p1 = getVert(poly.at(1));
+      const Vector3d& p2 = getVert(poly.at(2));
 
       create_triangle(color, p0, p1, p2, 0, poly.size(), false, enable_barycentric, mirrored);
       triangle_count++;
     } else if (poly.size() == 4) {
-      const Vector3d p0 = uniqueMultiply(vert_mult_map, ps.vertices[poly.at(0)], m);
-      const Vector3d p1 = uniqueMultiply(vert_mult_map, ps.vertices[poly.at(1)], m);
-      const Vector3d p2 = uniqueMultiply(vert_mult_map, ps.vertices[poly.at(2)], m);
-      const Vector3d p3 = uniqueMultiply(vert_mult_map, ps.vertices[poly.at(3)], m);
+      const Vector3d& p0 = getVert(poly.at(0));
+      const Vector3d& p1 = getVert(poly.at(1));
+      const Vector3d& p2 = getVert(poly.at(2));
+      const Vector3d& p3 = getVert(poly.at(3));
 
       create_triangle(color, p0, p1, p3, 0, poly.size(), false, enable_barycentric, mirrored);
       create_triangle(color, p2, p3, p1, 1, poly.size(), false, enable_barycentric, mirrored);
@@ -486,10 +495,10 @@ void VBOBuilder::create_surface(const PolySet& ps, const Transform3d& m, const C
         center += ps.vertices[idx];
       }
       center /= poly.size();
+      const Vector3d p0 = is_identity ? center : (m * center);
       for (size_t i = 1; i <= poly.size(); i++) {
-        const Vector3d p0 = uniqueMultiply(vert_mult_map, center, m);
-        const Vector3d p1 = uniqueMultiply(vert_mult_map, ps.vertices[poly.at(i % poly.size())], m);
-        const Vector3d p2 = uniqueMultiply(vert_mult_map, ps.vertices[poly.at(i - 1)], m);
+        const Vector3d& p1 = getVert(poly.at(i % poly.size()));
+        const Vector3d& p2 = getVert(poly.at(i - 1));
 
         create_triangle(color, p0, p2, p1, i - 1, poly.size(), false, enable_barycentric, mirrored);
         triangle_count++;

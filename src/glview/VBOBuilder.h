@@ -398,6 +398,7 @@ private:
   size_t edge_index_{0};
   std::vector<std::shared_ptr<VertexData>> vertices_;
   std::vector<GLbyte> interleaved_buffer_;
+  std::vector<GLbyte> scratch_vertex_;
 
   // Vertex VBO
   size_t vertices_offset_{0};

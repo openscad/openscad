@@ -9,6 +9,9 @@
 #include "glview/Renderer.h"
 #include "utils/degree_trig.h"
 #include "glview/hershey.h"
+#ifndef NULLGL
+#include "glview/LeafVBOCache.h"
+#endif
 
 #include <functional>
 #include <memory>
@@ -99,12 +102,24 @@ GLView::GLView()
   static int sId = 0;
   this->opencsg_id = sId++;
 #endif
+#ifndef NULLGL
+  this->leaf_vbo_cache_ = std::make_unique<LeafVBOCache>();
+#endif
 }
 
 GLView::~GLView()
 {
   teardownShader();
 }
+
+#ifndef NULLGL
+void GLView::clearLeafVBOCache()
+{
+  if (this->leaf_vbo_cache_) {
+    this->leaf_vbo_cache_->clear();
+  }
+}
+#endif
 
 void GLView::setupShader()
 {
@@ -129,6 +144,11 @@ void GLView::setupShader()
 
 void GLView::teardownShader()
 {
+#ifndef NULLGL
+  if (leaf_vbo_cache_) {
+    leaf_vbo_cache_->clear();
+  }
+#endif
   if (edge_shader == nullptr) return;  // if OpenGL context was not initialized
   if (edge_shader->resource.shader_program) {
     glDeleteProgram(edge_shader->resource.shader_program);
@@ -275,6 +295,9 @@ void GLView::paintGL()
     // FIXME: This belongs in the OpenCSG renderer, but it doesn't know about this ID yet
     OpenCSG::setContext(this->opencsg_id);
 #endif
+#ifndef NULLGL
+    LeafVBOCache::ScopedBinding vboCacheScope(this->leaf_vbo_cache_.get());
+#endif
     this->renderer->prepare(edge_shader.get());
     if (this->renderer->hasTransparent()) {
       this->renderer->drawOpaque(showedges, edge_shader.get());
@@ -362,6 +385,11 @@ void GLView::enable_opencsg_shaders()
 
 void GLView::initializeGL()
 {
+#ifndef NULLGL
+  if (leaf_vbo_cache_) {
+    leaf_vbo_cache_->clear();
+  }
+#endif
 #ifdef DEBUG
 /*
    // Requires OpenGL 4.3+

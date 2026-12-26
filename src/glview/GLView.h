@@ -30,6 +30,10 @@
 #include "core/Selection.h"
 #include "glview/Renderer.h"
 
+#ifndef NULLGL
+class LeafVBOCache;
+#endif
+
 class GLView
 {
 public:
@@ -61,6 +65,11 @@ public:
   void setShowEdges(bool enabled) { this->showedges = enabled; }
   [[nodiscard]] bool showCrosshairs() const { return this->showcrosshairs; }
   void setShowCrosshairs(bool enabled) { this->showcrosshairs = enabled; }
+
+#ifndef NULLGL
+  [[nodiscard]] LeafVBOCache *leafVBOCache() const { return this->leaf_vbo_cache_.get(); }
+  void clearLeafVBOCache();
+#endif
 
   virtual bool save(const char *filename) const = 0;
   [[nodiscard]] virtual std::string getRendererInfo() const = 0;
@@ -96,4 +105,7 @@ private:
   void showSmallaxes(const Color4f& col);
   void showScalemarkers(const Color4f& col);
   void decodeMarkerValue(double i, double l, int size_div_sm);
+#ifndef NULLGL
+  std::unique_ptr<LeafVBOCache> leaf_vbo_cache_;
+#endif
 };
