@@ -20,7 +20,8 @@
 #include "utils/degree_trig.h"
 #include "utils/printutils.h"
 
-#define F_MINIMUM 0.01
+#define FS_MINIMUM 0.001
+#define FA_MINIMUM 0.01
 
 CurveDiscretizer::CurveDiscretizer(const Parameters& parameters, const Location& loc)
 {
@@ -41,15 +42,15 @@ CurveDiscretizer::CurveDiscretizer(const Parameters& parameters, const Location&
     LOG(message_group::Warning, loc, parameters.documentRoot(), "$fe negative - setting to 0");
     fe = 0.0;
   }
-  if (fs < F_MINIMUM) {
+  if (fs < FS_MINIMUM) {
     LOG(message_group::Warning, loc, parameters.documentRoot(), "$fs too small - clamping to %1$f",
-        F_MINIMUM);
-    fs = F_MINIMUM;
+        FS_MINIMUM);
+    fs = FS_MINIMUM;
   }
-  if (fa < F_MINIMUM) {
+  if (fa < FA_MINIMUM) {
     LOG(message_group::Warning, loc, parameters.documentRoot(), "$fa too small - clamping to %1$f",
-        F_MINIMUM);
-    fa = F_MINIMUM;
+        FA_MINIMUM);
+    fa = FA_MINIMUM;
   }
 }
 
@@ -59,8 +60,8 @@ CurveDiscretizer::CurveDiscretizer(const Parameters& parameters)
   fe = Feature::ExperimentalDiscretizationByError.is_enabled()
          ? std::max(parameters["$fe"].toDouble(), 0.0)
          : 0.0;
-  fs = std::max(parameters["$fs"].toDouble(), F_MINIMUM);
-  fa = std::max(parameters["$fa"].toDouble(), F_MINIMUM);
+  fs = std::max(parameters["$fs"].toDouble(), FS_MINIMUM);
+  fa = std::max(parameters["$fa"].toDouble(), FA_MINIMUM);
 }
 
 CurveDiscretizer::CurveDiscretizer(double segmentsPerCircle)
@@ -81,8 +82,8 @@ CurveDiscretizer::CurveDiscretizer(std::function<std::optional<double>(const cha
   // Don't know why it differs from OpenSCAD language.
   fn = std::max(valueLookup("fn").value_or(0.0), 0.0);
   fe = std::max(valueLookup("fe").value_or(0.0), 0.0);
-  fa = std::max(valueLookup("fa").value_or(12.0), F_MINIMUM);
-  fs = std::max(valueLookup("fs").value_or(2.0), F_MINIMUM);
+  fa = std::max(valueLookup("fa").value_or(12.0), FA_MINIMUM);
+  fs = std::max(valueLookup("fs").value_or(2.0), FS_MINIMUM);
 }
 
 double segments_given_fa(double r, double fa)
@@ -133,7 +134,7 @@ std::optional<int> CurveDiscretizer::getCircularSegmentCount(double r, double an
       // is undefined for ratio > 2), and the minimum number of sides below is used.
       result = ratio < 1 ? M_PI / std::acos(1 - ratio) : 0.0;
       result =
-        std::min(result, std::min(segments_given_fa(r, F_MINIMUM), segments_given_fs(r, F_MINIMUM)));
+        std::min(result, std::min(segments_given_fa(r, FA_MINIMUM), segments_given_fs(r, FS_MINIMUM)));
       // Round up to a multiple of four sides, as octaspheres do, so that circles have vertices
       // on both axes and quarter arcs get a whole number of segments. The minimum is 8 sides.
       result = std::max(8.0, 4.0 * std::ceil(result / 4.0));
