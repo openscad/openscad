@@ -1,0 +1,2 @@
+WARNING: Parameter "zzz": value 14 is not aligned to step 2 starting at -5 in file issue5980.scad, line 2
+ECHO: 14

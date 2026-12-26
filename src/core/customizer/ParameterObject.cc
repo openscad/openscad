@@ -1,7 +1,10 @@
 #include "core/customizer/ParameterObject.h"
 
+#include <algorithm>
 #include <boost/algorithm/string.hpp>
+#include <cmath>
 #include <cstddef>
+#include <limits>
 #include <map>
 #include <memory>
 #include <sstream>
@@ -398,6 +401,7 @@ struct NumericLimits {
 };
 static NumericLimits parseNumericLimits(const std::string& name, const Expression *parameter,
                                         const Location& location, const std::string& docPath,
+                                        ParameterObject::ParameterType type,
                                         const std::vector<double>& values)
 {
   NumericLimits output;
@@ -424,6 +428,22 @@ static NumericLimits parseNumericLimits(const std::string& name, const Expressio
       if (step && step->isDouble()) {
         output.step = step->toDouble();
       }
+    }
+  }
+
+  // Only scalar sliders snap to steps. Check the original range before widening it.
+  if (type == ParameterObject::ParameterType::Number && output.minimum && output.maximum &&
+      output.step && *output.step > 0 && std::isfinite(*output.step)) {
+    const double value = values.front();
+    const double offset = value - *output.minimum;
+    // Allow for rounding of decimal inputs and their difference.
+    const double tolerance = 4 * std::numeric_limits<double>::epsilon() *
+                             std::max({std::abs(value), std::abs(*output.minimum), std::abs(offset)});
+    if (value >= *output.minimum && value <= *output.maximum && std::isfinite(offset) &&
+        std::abs(std::remainder(offset, *output.step)) > tolerance) {
+      LOG(message_group::Warning, location, docPath,
+          "Parameter %1$s: value %2$g is not aligned to step %3$g starting at %4$g", quoteVar(name),
+          value, *output.step, *output.minimum);
     }
   }
 
@@ -518,7 +538,8 @@ std::unique_ptr<ParameterObject> ParameterObject::fromAssignment(const Assignmen
 
     if (expression->isDouble()) {
       double value = expression->toDouble();
-      auto limits = parseNumericLimits(name, parameter, assignment->location(), docPath, {value});
+      auto limits = parseNumericLimits(name, parameter, assignment->location(), docPath,
+                                       ParameterType::Number, {value});
       return std::make_unique<NumberParameter>(name, description, group, value, limits.minimum,
                                                limits.maximum, limits.step);
     }
@@ -539,7 +560,8 @@ std::unique_ptr<ParameterObject> ParameterObject::fromAssignment(const Assignmen
       value.push_back(item->toDouble());
     }
 
-    auto limits = parseNumericLimits(name, parameter, assignment->location(), docPath, value);
+    auto limits =
+      parseNumericLimits(name, parameter, assignment->location(), docPath, ParameterType::Vector, value);
     return std::make_unique<VectorParameter>(name, description, group, value, limits.minimum,
                                              limits.maximum, limits.step);
   }
