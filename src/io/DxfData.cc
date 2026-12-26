@@ -326,6 +326,9 @@ DxfData::DxfData(CurveDiscretizer discretizer, const std::string& filename, cons
       case 11:
         if (in_blocks_section) {
           xverts.push_back((boost::lexical_cast<double>(data)));
+        } else if (id == 11 && mode == "ELLIPSE") {
+          // End point of the major axis, relative to the center
+          xverts.push_back(boost::lexical_cast<double>(data) * scale);
         } else {
           xverts.push_back((boost::lexical_cast<double>(data) - xorigin) * scale);
         }
@@ -334,16 +337,19 @@ DxfData::DxfData(CurveDiscretizer discretizer, const std::string& filename, cons
       case 21:
         if (in_blocks_section) {
           yverts.push_back((boost::lexical_cast<double>(data)));
+        } else if (id == 21 && mode == "ELLIPSE") {
+          // End point of the major axis, relative to the center
+          yverts.push_back(boost::lexical_cast<double>(data) * scale);
         } else {
           yverts.push_back((boost::lexical_cast<double>(data) - yorigin) * scale);
         }
         break;
       case 40:
         // CIRCLE, ARC: radius
-        // ELLIPSE: minor to major ratio
+        // ELLIPSE: minor to major ratio, not a length, so it isn't scaled
         // DIMENSION (radial, diameter): Leader length
         radius = boost::lexical_cast<double>(data);
-        if (!in_blocks_section) radius *= scale;
+        if (!in_blocks_section && mode != "ELLIPSE") radius *= scale;
         break;
       case 41:
         // ELLIPSE: start_angle
