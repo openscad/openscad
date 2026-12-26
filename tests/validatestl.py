@@ -86,15 +86,19 @@ def read_stl(filename):
 class Mesh:
     def __init__(self, triangles):
         points = list()
+        point_indices = {}
         p_triangles = list()
         p_normals = list()
         for triangle in triangles:
             p_normals.append(triangle["normal"])
             p_triangle = list()
             for point in triangle["points"]:
-                if point not in points:
+                # ASCII vertices are lists, binary vertices are tuples.
+                key = tuple(point)
+                if key not in point_indices:
+                    point_indices[key] = len(points)
                     points.append(point)
-                p_triangle.append(points.index(point))
+                p_triangle.append(point_indices[key])
             p_triangles.append(p_triangle)
         self.points = points
         self.triangles = p_triangles
