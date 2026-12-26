@@ -9,27 +9,32 @@ Coding style highlights:
 
 ## Beautifying code
 
-Code to be committed can be beautified by installing `clang-format` and running
-`./scripts/beautify.sh`. This will, by default, beautify all files that
-are currently changed.
+Code to be committed can be beautified by running `./scripts/beautify.sh`. This will, by default,
+beautify all files that are currently changed compared to `origin/master`.
 
 Alternatively, it's possible to beautify the entire codebase by running `./scripts/beautify.sh --all`.
 
-All pull requests must pass `./scripts/beautify.sh --check` . In rare cases beautify may need to be run multiple times before all issues are resolved. Different clang versions between local development environment and the workflow can cause issues.
+All pull requests must pass `./scripts/beautify.sh --check`. In rare cases beautify may need to be run multiple times before all issues are resolved.
 
-Clang-format versions:
+### Matching the CI `clang-format` version locally
 
-* 18: current standard used in workflow under Ubuntu 24.04
-* 19: known conflicts with version 18
-* 20: compatible with 18 so far
+The pinned `clang-format` version is defined in `scripts/beautify.sh` (`CLANG_FORMAT_VERSION`, currently `22.1.8`) and used by both GitHub Actions CI and local runs.
 
-To deal with version conflicts the workflow generates a patch that can be used to format the code. This can be pulled from GitHub after a job fails, or generated locally using `act` and `docker`:
+To run the **exact same `clang-format` version as CI** on **macOS, Linux, or Windows/MSYS2**, install [`uv`](https://docs.astral.sh/uv/) (recommended) or `pipx`:
 
-    act -j Beautify -P ubuntu-latest=ghcr.io/catthehacker/ubuntu:act-24.04 --artifact-server-path build/artifacts/
+* **macOS:** `brew install uv`
+* **Linux:** `curl -LsSf https://astral.sh/uv/install.sh | sh` (or via your distro package manager)
+* **Windows / MSYS2:** `pacboy -S uv:p` (in MSYS2) or `winget install astral-sh.uv`
+
+When `uv` (or `pipx`) is in `PATH`, `./scripts/beautify.sh` automatically downloads and caches the exact pinned `clang-format` PyPI wheel and uses it (no manual `clang-format` installation or version juggling needed). If neither `uv` nor `pipx` is installed, `./scripts/beautify.sh` falls back to a local `clang-format-22` / `clang-format` (printing a warning if the version differs). You can also force a specific executable via `CLANG_FORMAT=/path/to/clang-format ./scripts/beautify.sh`.
+
+To deal with any remaining environment differences, the CI workflow also generates a patch on failure. This can be downloaded from GitHub after a job fails, or generated locally using `act` and `docker`:
+
+    act -j Beautify -P ubuntu-24.04=ghcr.io/catthehacker/ubuntu:act-24.04 --artifact-server-path build/artifacts/
     unzip build/artifacts/1/beautify-patch/beautify-patch.zip
     git apply beautify.patch
 
-This can be done automatically using `./scripts/hard_beautify.sh`, which also functions as a git hook. 
+This can be done automatically using `./scripts/hard_beautify.sh`, which also functions as a git hook.
 
 ## pre-commit
 
