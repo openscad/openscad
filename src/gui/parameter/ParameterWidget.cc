@@ -31,6 +31,7 @@
 #include <QMenu>
 #include <QFile>
 #include <QMessageBox>
+#include <QSignalBlocker>
 #include <QString>
 #include <QToolButton>
 #include <QWidget>
@@ -47,6 +48,7 @@
 
 #include "core/customizer/ParameterObject.h"
 #include "gui/Preferences.h"
+#include "gui/QSettingsCached.h"
 #include "gui/parameter/GroupWidget.h"
 #include "gui/parameter/ParameterCheckBox.h"
 #include "gui/parameter/ParameterComboBox.h"
@@ -82,6 +84,14 @@ ParameterWidget::ParameterWidget(QWidget *parent) : QWidget(parent)
 
   connect(GlobalPreferences::inst(), &Preferences::customizerFontChanged, this,
           &ParameterWidget::setFontFamilySize);
+
+  const QSettingsCached settings;
+  bool ok = false;
+  const int detailsIndex = settings.value("customizer/descriptionStyle", 0).toInt(&ok);
+  if (ok && detailsIndex >= 0 && detailsIndex < comboBoxDetails->count()) {
+    const QSignalBlocker blocker(comboBoxDetails);
+    comboBoxDetails->setCurrentIndex(detailsIndex);
+  }
 }
 
 // Can only be called before the initial setParameters().
@@ -227,8 +237,10 @@ void ParameterWidget::on_checkBoxAutoPreview_toggled(bool)
   autoPreview(true);
 }
 
-void ParameterWidget::on_comboBoxDetails_currentIndexChanged(int)
+void ParameterWidget::on_comboBoxDetails_currentIndexChanged(int index)
 {
+  QSettingsCached settings;
+  settings.setValue("customizer/descriptionStyle", index);
   rebuildWidgets();
 }
 
