@@ -11,11 +11,16 @@ Coding style highlights:
 
 Code to be committed can be beautified by installing `clang-format` and running
 `./scripts/beautify.sh`. This will, by default, beautify all files that
-are currently changed.
+are currently changed (use `--staged` for staged files, or `--diffbase=BASE` to
+compare against a different branch/commit).
 
 Alternatively, it's possible to beautify the entire codebase by running `./scripts/beautify.sh --all`.
 
-All pull requests must pass `./scripts/beautify.sh --check` . In rare cases beautify may need to be run multiple times before all issues are resolved. Different clang versions between local development environment and the workflow can cause issues.
+Add `--check` to verify formatting without modifying files (e.g., `./scripts/beautify.sh --check`
+for changed files, `./scripts/beautify.sh --staged --check` for staged index content, or
+`./scripts/beautify.sh --all --check` for the entire codebase).
+
+All pull requests must pass `./scripts/beautify.sh --all --check`. In rare cases beautify may need to be run multiple times before all issues are resolved. Different clang versions between local development environment and the workflow can cause issues.
 
 Clang-format versions:
 
