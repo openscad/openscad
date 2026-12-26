@@ -28,6 +28,10 @@ public:
   std::vector<Color4f> colors;
 
   PolySet(unsigned int dim, boost::tribool convex = unknown);
+  PolySet(const PolySet& other);
+  PolySet(PolySet&&) noexcept = default;
+  PolySet& operator=(const PolySet& other);
+  PolySet& operator=(PolySet&&) noexcept = default;
 
   size_t memsize() const override;
   BoundingBox getBoundingBox() const override;
@@ -41,6 +45,14 @@ public:
   void transform(const Transform3d& mat) override;
   void resize(const Vector3d& newsize, const Eigen::Matrix<bool, 3, 1>& autosize) override;
   void setColor(const Color4f& c) override;
+  void setDefaultColor(const Color4f& c) override;
+  [[nodiscard]] bool hasAllColorsAssigned() const override;
+
+  [[nodiscard]] std::shared_ptr<const PolySet> cachedTessellated() const { return tessellated_cache_; }
+  void setCachedTessellated(std::shared_ptr<const PolySet> tess) const
+  {
+    tessellated_cache_ = std::move(tess);
+  }
 
   bool isConvex() const;
   boost::tribool convexValue() const { return convex_; }
@@ -64,4 +76,5 @@ private:
   // "Manifold" is defined as an ε-valid mesh, see
   // https://github.com/elalish/manifold/wiki/Manifold-Library#definition-of-%CE%B5-valid
   bool is_manifold_ = false;  // false means "unknown"
+  mutable std::shared_ptr<const PolySet> tessellated_cache_;
 };
