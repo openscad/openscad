@@ -93,16 +93,20 @@ updatemo()
 
   if which itstool > /dev/null 2>&1; then
     # ugly workaround for bug https://bugs.freedesktop.org/show_bug.cgi?id=90937
+    local -a catalogs=()
+    local catalog
     for LANGCODE in `cat locale/LINGUAS | grep -v "#"`; do
-      ln -s openscad.mo ./locale/$LANGCODE/LC_MESSAGES/$LANGCODE.mo
+      catalog="./locale/$LANGCODE/LC_MESSAGES/$LANGCODE.mo"
+      ln -s openscad.mo "$catalog"
+      catalogs+=("$catalog")
     done
 
     # generate translated appdata file
-    itstool -j ./openscad.appdata.xml.in2 -o ./openscad.appdata.xml ./locale/*/LC_MESSAGES/[a-z][a-z].mo
+    itstool -j ./openscad.appdata.xml.in2 -o ./openscad.appdata.xml "${catalogs[@]}"
 
     # clean the mess
-    for LANGCODE in `cat locale/LINGUAS | grep -v "#"`; do
-      unlink ./locale/$LANGCODE/LC_MESSAGES/$LANGCODE.mo
+    for catalog in "${catalogs[@]}"; do
+      unlink "$catalog"
     done
   else
     if [ x"$(uname -s)" = x"Linux" ]; then
