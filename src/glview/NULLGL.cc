@@ -52,6 +52,9 @@ void FBO::unbind()
 void GLView::initializeGL()
 {
 }
+void GLView::releaseGLResources()
+{
+}
 void GLView::paintGL()
 {
 }

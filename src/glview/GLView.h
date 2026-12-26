@@ -30,6 +30,8 @@
 #include "core/Selection.h"
 #include "glview/Renderer.h"
 
+class OpenCSGVBOCache;
+
 class GLView
 {
 public:
@@ -43,6 +45,8 @@ public:
   [[nodiscard]] Renderer *getRenderer() const { return this->renderer.get(); }
 
   void initializeGL();
+  //! Releases the GL objects this view built and cached. Call with its GL context current.
+  void releaseGLResources();
   void resizeGL(int w, int h);
   virtual void paintGL();
 
@@ -87,6 +91,8 @@ public:
   void enable_opencsg_shaders();
   virtual void display_opencsg_warning() = 0;
   int opencsg_id;
+  //! OpenCSG vertex buffers built in this view's GL context.
+  std::shared_ptr<OpenCSGVBOCache> opencsg_vbo_cache;
 #endif
   void showObject(const SelectedObject& pt, const Vector3d& eyedir);
 
