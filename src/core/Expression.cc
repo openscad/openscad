@@ -41,7 +41,6 @@
 #include <utility>
 #include <variant>
 
-#include "Feature.h"
 #include "core/AST.h"
 #include "core/Assignment.h"
 #include "core/Context.h"
@@ -385,30 +384,28 @@ Value MemberLookup::evaluate(const std::shared_ptr<const Context>& context) cons
 
   switch (v.type()) {
   case Value::Type::VECTOR:
-    if (Feature::ExperimentalVectorSwizzle.is_enabled()) {
-      if (this->member.length() > 1 && boost::regex_match(this->member, re_swizzle_validation)) {
-        VectorType ret(context->session());
-        ret.reserve(this->member.length());
-        for (const char& ch : this->member) {
-          switch (ch) {
-          case 'r':
-          case 'x': ret.emplace_back(v[0]); break;
-          case 'g':
-          case 'y': ret.emplace_back(v[1]); break;
-          case 'b':
-          case 'z': ret.emplace_back(v[2]); break;
-          case 'a':
-          case 'w': ret.emplace_back(v[3]); break;
-          }
+    if (this->member.length() > 1 && boost::regex_match(this->member, re_swizzle_validation)) {
+      VectorType ret(context->session());
+      ret.reserve(this->member.length());
+      for (const char& ch : this->member) {
+        switch (ch) {
+        case 'r':
+        case 'x': ret.emplace_back(v[0]); break;
+        case 'g':
+        case 'y': ret.emplace_back(v[1]); break;
+        case 'b':
+        case 'z': ret.emplace_back(v[2]); break;
+        case 'a':
+        case 'w': ret.emplace_back(v[3]); break;
         }
-        return {std::move(ret)};
       }
-      if (this->member == "w") return v[3];
-      if (this->member == "r") return v[0];
-      if (this->member == "g") return v[1];
-      if (this->member == "b") return v[2];
-      if (this->member == "a") return v[3];
+      return {std::move(ret)};
     }
+    if (this->member == "w") return v[3];
+    if (this->member == "r") return v[0];
+    if (this->member == "g") return v[1];
+    if (this->member == "b") return v[2];
+    if (this->member == "a") return v[3];
     if (this->member == "x") return v[0];
     if (this->member == "y") return v[1];
     if (this->member == "z") return v[2];

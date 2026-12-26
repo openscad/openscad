@@ -18,8 +18,9 @@ echo(v.bag);
 echo(v.rgba);
 echo(v.rgrg);
 
-// Indices between the xyzw and rgba sets can be mixed 
+// Indices from the xyzw and rgba sets can't be mixed: these return undef
 echo(v.xr);
+echo(v.xg);
 
 // For vectors of length < 4, indices out of range will return undef
 v1 = [1];
