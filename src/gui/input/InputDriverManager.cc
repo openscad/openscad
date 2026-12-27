@@ -178,6 +178,8 @@ void InputDriverManager::postEvent(InputEvent *event)
   QWidget *window = event->activeOnly ? QApplication::activeWindow() : currentWindow;
   if (window) {
     QCoreApplication::postEvent(window, event);
+  } else {
+    delete event;
   }
 }
 

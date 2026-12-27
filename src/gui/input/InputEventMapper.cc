@@ -129,7 +129,7 @@ bool InputEventMapper::generateDeferredEvents()
   double tyVPRel = getAxisValue(translate[4]) * translationVPRelGain;
   double tzVPRel = getAxisValue(translate[5]) * translationVPRelGain;
   if ((fabs(txVPRel) > threshold) || (fabs(tyVPRel) > threshold) || (fabs(tzVPRel) > threshold)) {
-    InputEvent *inputEvent = new InputEventTranslate(txVPRel, tyVPRel, tzVPRel, true, true, false);
+    InputEvent *inputEvent = new InputEventTranslate(txVPRel, tyVPRel, tzVPRel, true, true);
     InputDriverManager::instance()->postEvent(inputEvent);
     any = true;
   }
@@ -216,7 +216,7 @@ void InputEventMapper::onButtonChanged(InputEventButtonChanged *event)
 
     std::string action = actions[event->button].toStdString();
     if (!action.empty()) {
-      InputEvent *inputEvent = new InputEventAction(action, false);
+      InputEvent *inputEvent = new InputEventAction(action, event->activeOnly);
       InputDriverManager::instance()->postEvent(inputEvent);
     }
   }
