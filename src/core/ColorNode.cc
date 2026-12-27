@@ -64,7 +64,7 @@ static std::shared_ptr<AbstractNode> builtin_color(const ModuleInstantiation *in
       Vector4f color;
       for (size_t i = 0; i < 4; ++i) {
         color[i] = i < vec.size() ? (float)vec[i].toDouble() : 1.0f;
-        if (color[i] > 1 || color[i] < 0) {
+        if (OpenSCAD::rangeCheck && (color[i] > 1 || color[i] < 0)) {
           LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
               "color() expects numbers between 0.0 and 1.0. Value of %1$.1f is out of range", color[i]);
         }
@@ -98,7 +98,7 @@ static std::shared_ptr<AbstractNode> builtin_color(const ModuleInstantiation *in
   double alpha;
   if (parameters.validate_number("alpha", alpha)) {
     node->color.setAlpha(alpha);
-    if (alpha < 0.0 || alpha > 1.0) {
+    if (OpenSCAD::rangeCheck && (alpha < 0.0 || alpha > 1.0)) {
       LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
           "color() expects alpha between 0.0 and 1.0. Value of %1$.1f is out of range", alpha);
     }
