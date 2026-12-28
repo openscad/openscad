@@ -9,7 +9,10 @@ name: macos-snapshot
 
 jobs:
   build:
-    runs-on: macos-11
+    # Apple Silicon (arm64) runner; the app is built as a universal
+    # (x86_64 + arm64) binary, so it runs natively on M1 and later Macs
+    # as well as on Intel Macs.
+    runs-on: macos-14
     env:
       OPENSCAD_LIBRARIES: /Users/runner/work/openscad/libraries/install/
       LIBRARIES_CACHE: libraries.tar.gz
@@ -21,7 +24,7 @@ jobs:
     - name: Install Homebrew packages
       run: |
         brew update
-        brew install automake meson
+        brew install automake libtool meson wget python-packaging
     - name: Cache Libraries
       id: cache-libraries
       uses: actions/cache@v3
@@ -39,7 +42,8 @@ jobs:
         echo "DYLD_LIBRARY_PATH: $DYLD_LIBRARY_PATH"
         # Pick up our own Qt
         export PATH=$OPENSCAD_LIBRARIES/bin:$PATH
-        ./scripts/macosx-build-dependencies.sh -d double_conversion eigen gmp mpfr glew gettext libffi freetype ragel harfbuzz libzip libxml2 fontconfig hidapi libuuid lib3mf poppler pixman cairo glib2 boost cgal qt5 opencsg qscintilla sparkle
+        # Build all current packages as universal (x86_64 + arm64) binaries
+        ./scripts/macosx-build-dependencies.sh -d -x -a
     - name: Package Dependencies as an artifact
       run: |
         mkdir -p ${{ runner.temp }}/out

@@ -61,7 +61,9 @@ SHORTVERSION=${VERSION%%-*}
 # Turn off ccache, just for safety
 PATH=${PATH//\/opt\/local\/libexec\/ccache:}
 
-export MACOSX_DEPLOYMENT_TARGET=10.9
+# 12.0 is the deployment target used by scripts/macosx-build-dependencies.sh;
+# also the minimum that works for arm64 (Apple Silicon) builds.
+export MACOSX_DEPLOYMENT_TARGET=12.0
 
 # This is the same location as DEPLOYDIR in macosx-build-dependencies.sh
 export OPENSCAD_LIBRARIES=$PWD/../libraries/install
