@@ -30,6 +30,7 @@
 #include <boost/assign/list_of.hpp>
 #include <boost/assign/std/vector.hpp>
 #include <cctype>
+#include <cmath>
 #include <cstddef>
 #include <memory>
 #include <string>
@@ -52,17 +53,28 @@ static std::shared_ptr<AbstractNode> builtin_color(const ModuleInstantiation *in
   auto node = std::make_shared<ColorNode>(inst);
 
   Parameters parameters = Parameters::parse(std::move(arguments), inst->location(), {"c", "alpha"});
+  parameters.set_caller("color");
   if (parameters["c"].type() == Value::Type::VECTOR) {
     const auto& vec = parameters["c"].toVector();
-    Vector4f color;
-    for (size_t i = 0; i < 4; ++i) {
-      color[i] = i < vec.size() ? (float)vec[i].toDouble() : 1.0f;
-      if (color[i] > 1 || color[i] < 0) {
-        LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
-            "color() expects numbers between 0.0 and 1.0. Value of %1$.1f is out of range", color[i]);
-      }
+    bool valid = vec.size() == 3 || vec.size() == 4;
+    for (const auto& v : vec) {
+      if (v.type() != Value::Type::NUMBER || !std::isfinite(v.toDouble())) valid = false;
     }
-    node->color = color;
+    if (valid) {
+      Vector4f color;
+      for (size_t i = 0; i < 4; ++i) {
+        color[i] = i < vec.size() ? (float)vec[i].toDouble() : 1.0f;
+        if (color[i] > 1 || color[i] < 0) {
+          LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
+              "color() expects numbers between 0.0 and 1.0. Value of %1$.1f is out of range", color[i]);
+        }
+      }
+      node->color = color;
+    } else {
+      LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
+          "color() expects c to be a list of 3 or 4 numbers, got %1$s",
+          parameters["c"].toEchoStringNoThrow());
+    }
   } else if (parameters["c"].type() == Value::Type::STRING) {
     auto colorname = parameters["c"].toString();
     const auto parsed_color = OpenSCAD::parse_color(colorname);
@@ -78,12 +90,17 @@ static std::shared_ptr<AbstractNode> builtin_color(const ModuleInstantiation *in
           "For a list of valid color names, see the <a href=\"open-window://colorlist\"><b>Color "
           "List</b></a> window.");
     }
+  } else if (parameters["c"].isDefined()) {
+    LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
+        "color() expects c to be a color name, a hex color string or a list of 3 or 4 numbers, got %1$s",
+        parameters["c"].toEchoStringNoThrow());
   }
-  if (parameters["alpha"].type() == Value::Type::NUMBER) {
-    node->color.setAlpha(parameters["alpha"].toDouble());
-    if (node->color.a() < 0.0f || node->color.a() > 1.0f) {
+  double alpha;
+  if (parameters.validate_number("alpha", alpha)) {
+    node->color.setAlpha(alpha);
+    if (alpha < 0.0 || alpha > 1.0) {
       LOG(message_group::Warning, inst->location(), parameters.documentRoot(),
-          "color() expects alpha between 0.0 and 1.0. Value of %1$.1f is out of range", node->color.a());
+          "color() expects alpha between 0.0 and 1.0. Value of %1$.1f is out of range", alpha);
     }
   }
 

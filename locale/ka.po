@@ -1333,7 +1333,7 @@ msgid "Ctrl+Shift+Tab"
 msgstr "Ctrl+Shift+Tab"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1085
-msgid "Copy viewport ima&ge"
+msgid "Copy Viewport Ima&ge"
 msgstr "&ვიუპორტის შემცველობის კოპირება"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1087
@@ -1341,7 +1341,7 @@ msgid "Ctrl+Shift+C"
 msgstr "Ctrl+Shift+C"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1089
-msgid "Copy viewport transl&ation"
+msgid "Copy Viewport Transl&ation"
 msgstr "ვიუპორტის გაატანითი მოძრაობის &კოპირება"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1091
@@ -1349,15 +1349,15 @@ msgid "Ctrl+T"
 msgstr "Ctrl+T"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1093
-msgid "Cop&y viewport rotation"
+msgid "Cop&y Viewport Rotation"
 msgstr "ვიუპორტის &მობრუნების კოპირება"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1094
-msgid "Copy vie&wport distance"
+msgid "Copy Vie&wport Distance"
 msgstr "&ვიუპორტის მანძილის კოპირება"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1095
-msgid "Copy vie&wport fov"
+msgid "Copy Vie&wport FOV"
 msgstr "&ვიუპორტის მხედველობის ველის კოპირება"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1096
@@ -1677,7 +1677,7 @@ msgstr "Ctrl+E"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1228
 #, fuzzy
-msgid "J&ump to next error"
+msgid "J&ump to Next Error"
 msgstr "შემდეგ შეცდომაზე გადასვლა"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1230
@@ -1705,7 +1705,7 @@ msgid "Export as &CSG..."
 msgstr "&CSG-ის სახით გატანა..."
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1237
-msgid "&Library info"
+msgid "&Library Info"
 msgstr "&ბიბლიოთეკის ინფორმაცია"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1238
@@ -1768,7 +1768,7 @@ msgstr "Ctrl+F2"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1259
 #, fuzzy
-msgid "Jump to next &bookmark"
+msgid "Jump to Next &Bookmark"
 msgstr "შემდეგ სანიშნზე გადასვლა"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1261
@@ -1777,7 +1777,7 @@ msgstr "F2"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1263
 #, fuzzy
-msgid "Jump to &previous bookmark"
+msgid "Jump to &Previous Bookmark"
 msgstr "წინა სანიშნზე გადასვლა"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1265
@@ -1786,7 +1786,7 @@ msgstr "Shift+F2"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1267
 #, fuzzy
-msgid "&Hide Editor toolbar"
+msgid "&Hide Editor Toolbar"
 msgstr "რედაქტორის პანელის დამალვა"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1268
@@ -1807,7 +1807,7 @@ msgstr "PDF-ად გატანა..."
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1274
 #, fuzzy
-msgid "Hide &3D View toolbar"
+msgid "Hide &3D View Toolbar"
 msgstr "3D ხელსაწყოთა ზოლის დამალვა"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1275

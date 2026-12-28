@@ -1386,7 +1386,7 @@ msgid "Ctrl+Shift+Tab"
 msgstr "Ctrl+Shift+Tab"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1085
-msgid "Copy viewport ima&ge"
+msgid "Copy Viewport Ima&ge"
 msgstr "Kopiera vyfältets &bild"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1087
@@ -1394,7 +1394,7 @@ msgid "Ctrl+Shift+C"
 msgstr "Ctrl+Shift+C"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1089
-msgid "Copy viewport transl&ation"
+msgid "Copy Viewport Transl&ation"
 msgstr "Kopiera vyfältets översättnin&g"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1091
@@ -1402,15 +1402,15 @@ msgid "Ctrl+T"
 msgstr "Ctrl+T"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1093
-msgid "Cop&y viewport rotation"
+msgid "Cop&y Viewport Rotation"
 msgstr "Kopiera vyfältets r&otation"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1094
-msgid "Copy vie&wport distance"
+msgid "Copy Vie&wport Distance"
 msgstr "Kopiera vy&fältets avstånd"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1095
-msgid "Copy vie&wport fov"
+msgid "Copy Vie&wport FOV"
 msgstr "Kopiera vyfältets s&ynfält"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1096
@@ -1715,7 +1715,7 @@ msgid "Ctrl+E"
 msgstr "Ctrl+E"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1228
-msgid "J&ump to next error"
+msgid "J&ump to Next Error"
 msgstr "Hoppa till nästa fel"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1230
@@ -1743,7 +1743,7 @@ msgid "Export as &CSG..."
 msgstr "Exportera som &CSG..."
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1237
-msgid "&Library info"
+msgid "&Library Info"
 msgstr "&Biblioteksinfo"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1238
@@ -1799,7 +1799,7 @@ msgid "Ctrl+F2"
 msgstr "Ctrl+F2"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1259
-msgid "Jump to next &bookmark"
+msgid "Jump to Next &Bookmark"
 msgstr "Hoppa till nästa bokmärke"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1261
@@ -1807,7 +1807,7 @@ msgid "F2"
 msgstr "F2"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1263
-msgid "Jump to &previous bookmark"
+msgid "Jump to &Previous Bookmark"
 msgstr "Hoppa till föregående bokmärke"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1265
@@ -1815,7 +1815,7 @@ msgid "Shift+F2"
 msgstr "Skift+F2"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1267
-msgid "&Hide Editor toolbar"
+msgid "&Hide Editor Toolbar"
 msgstr "Dölj redigeringsverktygsfält"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1268
@@ -1835,7 +1835,7 @@ msgid "Export as PDF..."
 msgstr "Exportera som PDF..."
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1274
-msgid "Hide &3D View toolbar"
+msgid "Hide &3D View Toolbar"
 msgstr "Dölj verktygsfält för 3D-vy"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1275

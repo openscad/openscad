@@ -1314,7 +1314,7 @@ msgid "Ctrl+Shift+Tab"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1085
-msgid "Copy viewport ima&ge"
+msgid "Copy Viewport Ima&ge"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1087
@@ -1322,7 +1322,7 @@ msgid "Ctrl+Shift+C"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1089
-msgid "Copy viewport transl&ation"
+msgid "Copy Viewport Transl&ation"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1091
@@ -1330,15 +1330,15 @@ msgid "Ctrl+T"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1093
-msgid "Cop&y viewport rotation"
+msgid "Cop&y Viewport Rotation"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1094
-msgid "Copy vie&wport distance"
+msgid "Copy Vie&wport Distance"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1095
-msgid "Copy vie&wport fov"
+msgid "Copy Vie&wport FOV"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1096
@@ -1655,7 +1655,7 @@ msgid "Ctrl+E"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1228
-msgid "J&ump to next error"
+msgid "J&ump to Next Error"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1230
@@ -1683,7 +1683,7 @@ msgid "Export as &CSG..."
 msgstr "Exportar como &CSG..."
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1237
-msgid "&Library info"
+msgid "&Library Info"
 msgstr "Información de bib&liotecas"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1238
@@ -1744,7 +1744,7 @@ msgid "Ctrl+F2"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1259
-msgid "Jump to next &bookmark"
+msgid "Jump to Next &Bookmark"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1261
@@ -1752,7 +1752,7 @@ msgid "F2"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1263
-msgid "Jump to &previous bookmark"
+msgid "Jump to &Previous Bookmark"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1265
@@ -1761,7 +1761,7 @@ msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1267
 #, fuzzy
-msgid "&Hide Editor toolbar"
+msgid "&Hide Editor Toolbar"
 msgstr "Ocultar Editor"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1268
@@ -1781,7 +1781,7 @@ msgid "Export as PDF..."
 msgstr "Exportar como PDF..."
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1274
-msgid "Hide &3D View toolbar"
+msgid "Hide &3D View Toolbar"
 msgstr ""
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1275

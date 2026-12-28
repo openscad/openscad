@@ -34,7 +34,6 @@
 #include "geometry/PolySet.h"
 #include "geometry/PolySetUtils.h"
 #include "io/export.h"
-#include "utils/printutils.h"
 
 // https://en.wikipedia.org/wiki/OFF_(file_format)
 //
@@ -65,9 +64,7 @@ void export_off(const std::shared_ptr<const Geometry>& geom, std::ostream& outpu
       if (color_index >= 0) {
         auto color = ps->colors[color_index];
         int r, g, b, a;
-        if (!color.getRgba(r, g, b, a)) {
-          LOG(message_group::Warning, "Invalid color in OFF export");
-        }
+        color.getRgba(r, g, b, a);
         output << " " << r << " " << g << " " << b;
         // Alpha channel is read by apps like MeshLab.
         if (a != 255) output << " " << a;

@@ -1311,7 +1311,7 @@ msgid "Ctrl+Shift+Tab"
 msgstr "Ctrl+Shift+Tab"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1085
-msgid "Copy viewport ima&ge"
+msgid "Copy Viewport Ima&ge"
 msgstr "Copiar a ima&xe da vista"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1087
@@ -1319,7 +1319,7 @@ msgid "Ctrl+Shift+C"
 msgstr "Ctrl+Shift+C"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1089
-msgid "Copy viewport transl&ation"
+msgid "Copy Viewport Transl&ation"
 msgstr "Copiar a transl&ación da vista"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1091
@@ -1327,15 +1327,15 @@ msgid "Ctrl+T"
 msgstr "Ctrl+T"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1093
-msgid "Cop&y viewport rotation"
+msgid "Cop&y Viewport Rotation"
 msgstr "Cop&iar a rotación da vista"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1094
-msgid "Copy vie&wport distance"
+msgid "Copy Vie&wport Distance"
 msgstr "Copiar a distancia da vi&sta"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1095
-msgid "Copy vie&wport fov"
+msgid "Copy Vie&wport FOV"
 msgstr "Copiar o campo de visión (fov) da &vista"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1096
@@ -1640,7 +1640,7 @@ msgid "Ctrl+E"
 msgstr "Ctrl+E"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1228
-msgid "J&ump to next error"
+msgid "J&ump to Next Error"
 msgstr "Ir ao segui&nte erro"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1230
@@ -1668,7 +1668,7 @@ msgid "Export as &CSG..."
 msgstr "Exportar como &CSG..."
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1237
-msgid "&Library info"
+msgid "&Library Info"
 msgstr "Información das &bibliotecas"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1238
@@ -1724,7 +1724,7 @@ msgid "Ctrl+F2"
 msgstr "Ctrl+F2"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1259
-msgid "Jump to next &bookmark"
+msgid "Jump to Next &Bookmark"
 msgstr "Ir ao seguinte &marcador"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1261
@@ -1732,7 +1732,7 @@ msgid "F2"
 msgstr "F2"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1263
-msgid "Jump to &previous bookmark"
+msgid "Jump to &Previous Bookmark"
 msgstr "Ir ao marcador &anterior"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1265
@@ -1740,7 +1740,7 @@ msgid "Shift+F2"
 msgstr "Shift+F2"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1267
-msgid "&Hide Editor toolbar"
+msgid "&Hide Editor Toolbar"
 msgstr "&Ocultar a barra de ferramentas do editor"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1268
@@ -1760,7 +1760,7 @@ msgid "Export as PDF..."
 msgstr "Exportar como PDF..."
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1274
-msgid "Hide &3D View toolbar"
+msgid "Hide &3D View Toolbar"
 msgstr "Ocultar a barra de ferramentas da vista &3D"
 
 #: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1275
@@ -3512,47 +3512,3 @@ msgstr ""
 "tamén é posible ler parámetros de deseño desde ficheiros DXF. Ademais dos "
 "ficheiros DXF, OpenSCAD pode ler e crear modelos 3D nos formatos de ficheiro"
 " STL e OFF."
-
-#: src/gui/MainWindow.ui
-msgid "&Hide Editor Toolbar"
-msgstr "&Ocultar a barra de ferramentas do editor"
-
-#: src/gui/MainWindow.ui
-msgid "&Library Info"
-msgstr "Información das &bibliotecas"
-
-#: src/gui/MainWindow.ui
-msgid "Cop&y Viewport Rotation"
-msgstr "Cop&iar a rotación da vista"
-
-#: src/gui/MainWindow.ui
-msgid "Copy Vie&wport Distance"
-msgstr "Copiar a distancia da vi&sta"
-
-#: src/gui/MainWindow.ui
-msgid "Copy Vie&wport FOV"
-msgstr "Copiar o campo de visión (fov) da &vista"
-
-#: src/gui/MainWindow.ui
-msgid "Copy Viewport Ima&ge"
-msgstr "Copiar a ima&xe da vista"
-
-#: src/gui/MainWindow.ui
-msgid "Copy Viewport Transl&ation"
-msgstr "Copiar a transl&ación da vista"
-
-#: src/gui/MainWindow.ui
-msgid "Hide &3D View Toolbar"
-msgstr "Ocultar a barra de ferramentas da vista &3D"
-
-#: src/gui/MainWindow.ui
-msgid "J&ump to Next Error"
-msgstr "Ir ao segui&nte erro"
-
-#: src/gui/MainWindow.ui
-msgid "Jump to &Previous Bookmark"
-msgstr "Ir ao marcador &anterior"
-
-#: src/gui/MainWindow.ui
-msgid "Jump to Next &Bookmark"
-msgstr "Ir ao seguinte &marcador"
