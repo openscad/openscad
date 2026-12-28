@@ -204,7 +204,7 @@ std::unique_ptr<PolySet> import_stl(const std::string& filename, const Location&
       } catch (...) {
       }
       if (offset < 0) {
-        LOG(message_group::Error, loc, "", "Binary STL '%1$s' error: %3$s", filename, ex.what());
+        LOG(message_group::Error, loc, "", "Binary STL '%1$s' error: %2$s", filename, ex.what());
       } else {
         LOG(message_group::Error, loc, "", "Binary STL '%1$s' error at byte %2$s: %3$s", filename,
             offset, ex.what());
