@@ -28,7 +28,7 @@ jobs:
         path: ../libraries/install
         key: ${{ env.LIBRARIES_CACHE }}-part1-${{ hashFiles('scripts/macosx-build-dependencies.sh') }}-${{ github.run_id }}
         restore-keys: ${{ env.LIBRARIES_CACHE }}-part1-${{ hashFiles('scripts/macosx-build-dependencies.sh') }}-
-    - name: Build dependencies (part 1)
+    - name: "Build dependencies (part 1)"
       env:
         PKG_CONFIG_LIBDIR: ${{ github.workspace }}/../libraries/install/lib/pkgconfig
       run: ./scripts/macosx-build-dependencies.sh -x -a double_conversion eigen gmp mpfr gettext freetype libgraphite2 harfbuzz openssl libzip fontconfig hidapi lib3mf pcre2 glib2 pixman cairo boost cgal
@@ -49,7 +49,7 @@ jobs:
         path: ../libraries/install
         key: ${{ env.LIBRARIES_CACHE }}-part1-${{ hashFiles('scripts/macosx-build-dependencies.sh') }}-${{ github.run_id }}
         restore-keys: ${{ env.LIBRARIES_CACHE }}-part1-${{ hashFiles('scripts/macosx-build-dependencies.sh') }}-
-    - name: Build dependencies (part 2: Qt6 and friends)
+    - name: "Build dependencies (part 2: Qt6 and friends)"
       env:
         PKG_CONFIG_LIBDIR: ${{ github.workspace }}/../libraries/install/lib/pkgconfig
       run: ./scripts/macosx-build-dependencies.sh -x -a -d qt6 opencsg qscintilla onetbb clipper2 manifold sparkle
