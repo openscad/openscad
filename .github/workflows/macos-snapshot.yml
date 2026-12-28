@@ -14,7 +14,7 @@ jobs:
   # Building all dependencies as universal (x86_64 + arm64) binaries can
   # exceed the 6h runner limit in one job, so split into two cached jobs.
   deps-part1:
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 340
     steps:
     - uses: actions/checkout@v5
@@ -35,7 +35,7 @@ jobs:
 
   deps-part2:
     needs: deps-part1
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 340
     steps:
     - uses: actions/checkout@v5
@@ -56,7 +56,7 @@ jobs:
 
   app:
     needs: deps-part2
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 340
     steps:
     - uses: actions/checkout@v5
