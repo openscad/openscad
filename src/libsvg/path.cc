@@ -239,6 +239,11 @@ static std::vector<std::string> split_dots(const std::string& str)
   return result;
 }
 
+static bool is_arc_flag(char c)
+{
+  return c == '0' || c == '1';
+}
+
 void path::set_attrs(attr_map_t& attrs, void *context)
 {
   std::string commands = "-zmlcqahvstZMLCQAHVST";
@@ -275,9 +280,27 @@ void path::set_attrs(attr_map_t& attrs, void *context)
 
   bool negate = false;
   bool path_closed = false;
+  bool decimal_flags = false;
   std::string pre_exp;
   path_list.push_back(path_t());
-  for (const auto& v : path_tokens) {
+  for (auto it = path_tokens.begin(); it != path_tokens.end();) {
+    std::string v = *it;
+    // Each of the two arc flags is a single character and needs no separator after it, so
+    // "a5 5 0 01-5 5" is the same as "a5 5 0 0 1 -5 5". In that case only take the flag from the
+    // token and handle the rest in the next iteration.
+    bool split_flag = false;
+    if ((cmd == 'a' || cmd == 'A') && (point == 3 || point == 4)) {
+      // Flags like "1.0" are not valid SVG, but they are accepted, so don't split those.
+      if (point == 3) decimal_flags = v.length() > 1 && !is_arc_flag(v[1]);
+      split_flag = v.length() > 1 && is_arc_flag(v[0]) && !decimal_flags;
+    }
+    if (split_flag) {
+      v.resize(1);
+      it->erase(0, 1);
+    } else {
+      ++it;
+    }
+
     double p = 0;
     if ((v.length() == 1) && (commands.find(v) != std::string::npos)) {
       if (v[0] == '-') {
