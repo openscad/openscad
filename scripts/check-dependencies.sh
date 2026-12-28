@@ -190,45 +190,57 @@ gmp_sysver()
 
 qt_sysver()
 {
+  qtver=
   if [ -d '/usr/lib/qtchooser' ]; then
     . <(/usr/lib/qtchooser/qtchooser -print-env)
     PATH=$PATH:$QTTOOLDIR
   fi
-  if [ "`command -v qtchooser`" ]; then
+  # Prefer the qmake query: it works for Qt 5 and Qt 6, including
+  # installations that are not configured in qtchooser.
+  for qmake_cmd in qmake6 qmake-qt6 qmake qmake-qt5; do
+    if [ "`command -v $qmake_cmd`" ]; then
+      qtver=`$qmake_cmd -query QT_VERSION 2>/dev/null`
+      if [ "`echo "$qtver" | grep '^[0-9][0-9.]*$'`" ]; then
+        break
+      fi
+      qtver=
+    fi
+  done
+  if [ -z "$qtver" ] && [ "`command -v qtchooser`" ]; then
     qtver=`qtchooser -run-tool=qmake -qt=5 -v 2>&1`
-    if [ $? -eq 0 ] ; then
+    if [ "`echo "$qtver" | grep 'Using Qt version'`" ]; then
       export QT_SELECT=5
-    fi
-    qtver=`echo "$qtver" | grep "Using Qt version" | awk '{print $4}'`
-  else
-    export QT_SELECT=5
-    qtpath=$1/include/qt5/QtCore
-    if [ ! -e $qtpath ]; then
-      qtpath=$1/include/i686-linux-gnu/qt5/QtCore
-    fi
-    if [ ! -e $qtpath ]; then
-      qtpath=$1/include/x86_64-linux-gnu/qt5/QtCore
+      qtver=`echo "$qtver" | grep "Using Qt version" | awk '{print $4}'`
+    else
+      qtver=
     fi
   fi
   if [ -z "$qtver" ]; then
+    export QT_SELECT=5
+    for qtpath in \
+      "$1/include/qt6/QtCore" \
+      "$1/include/x86_64-linux-gnu/qt6/QtCore" \
+      "$1/include/i686-linux-gnu/qt6/QtCore" \
+      "$1/include/aarch64-linux-gnu/qt6/QtCore" \
+      "$1/include/qt5/QtCore" \
+      "$1/include/x86_64-linux-gnu/qt5/QtCore" \
+      "$1/include/i686-linux-gnu/qt5/QtCore"; do
+      if [ -e "$qtpath" ]; then
+        break
+      fi
+    done
     if [ ! -e "$qtpath" ]; then
       unset QT_SELECT
       return
     fi
-    qtver=`grep 'define  *QT_VERSION_STR  *' "$qtpath"/qglobal.h`
-    # fix for Qt 5.7
-    if [ -z "$qtver" ]; then
-      if [ -e "$qtpath/qconfig-32.h" ]; then
-        QCONFIG="qconfig-32.h"
-      elif [ -e "$qtpath/qconfig-64.h" ]; then
-        QCONFIG="qconfig-64.h"
-      else
-        QCONFIG="qconfig.h"
+    for qconfig in qglobal.h qconfig.h qconfig-64.h qconfig-32.h; do
+      if [ -e "$qtpath/$qconfig" ]; then
+        qtver=`grep 'define  *QT_VERSION_STR  *' "$qtpath/$qconfig" | awk '{print $3}' | sed s/'"'//g`
+        if [ -n "$qtver" ]; then
+          break
+        fi
       fi
-      qtver=`grep 'define  *QT_VERSION_STR  *' "$qtpath"/$QCONFIG`
-    fi
-
-    qtver=`echo $qtver | awk '{print $3}' | sed s/'"'//g`
+    done
   fi
   qt_sysver_result=$qtver
 }

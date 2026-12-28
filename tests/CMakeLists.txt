@@ -1604,6 +1604,15 @@ add_test(NAME validatestl_binary_solid
   COMMAND ${Python3_EXECUTABLE} ${CCSD}/validatestl.py ${TEST_SCAD_DIR}/3D/features/import_bin_solid.stl
 )
 
+# check-dependencies.sh should detect both Qt 5 and Qt 6 installations.
+find_program(BASH_EXECUTABLE bash)
+if(BASH_EXECUTABLE)
+  add_test(NAME check_dependencies_qt
+    CONFIGURATIONS Default
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_check_dependencies.py
+  )
+endif()
+
 ####################
 # Extra Debug Info #
 ####################
