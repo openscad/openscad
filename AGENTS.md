@@ -52,11 +52,11 @@ Note: Human maintainer review time is OpenSCAD's scarcest resource—every contr
 
 **Do not create a PR until and unless ALL of the following are true:**
 
-1. **It resolves a team-validated GitHub issue.**
+1. **It resolves a team-validated GitHub issue** *(exception: serious security fixes—see [Security Fixes](#security-fixes)).*
    - The issue must be validated by an OpenSCAD organization member (filed by a member, labeled `Tag: Verified`, or with explicit member agreement on the problem and approach in comments).
    - Self-assigning with `/assign-me` (`📍 Assigned`) is **not** validation.
    - Filing an issue yourself and immediately opening a PR without member triage is **not** validation.
-   - Do not open unsolicited PRs for unused scripts, speculative cleanups, or automated bug-hunt findings without observed user impact.
+   - Do not open unsolicited PRs for unused scripts, speculative cleanups, or aimless automated bug-hunt findings without observed user impact (human-vetted security audits addressing serious security risks are welcome—see [Security Fixes](#security-fixes)).
 2. **Language, CLI, or file-format changes have settled design consensus.**
    - `.scad` backward compatibility is effectively permanent. Do not submit an implementation PR for new syntax, builtins, or behavior changes until maintainers agree on the design in the issue or spec (`doc/specs/`).
    - Gate new experimental language/geometry features behind `Feature::Experimental*` and verify `EXPERIMENTAL=OFF` still builds.
@@ -65,10 +65,21 @@ Note: Human maintainer review time is OpenSCAD's scarcest resource—every contr
 
 ### Required Evidence
 
+In all cases, the PR description must be evidence-focused—demonstrating that the change has been exercised and validated before asking maintainers to review it:
+
 - **Bug fix:** Minimal before/after reproduction (`.scad` snippet or CLI command) and before/after test output.
+- **Feature / enhancement:** Concrete usage example(s) (`.scad`, CLI, or UI) showing the new behavior, edge cases and error paths exercised, and passing test output validating it against the agreed design or spec.
 - **UI / visual fix:** **Before and after screenshots** (include light/dark mode if widgets or styling change).
 - **Performance fix:** **Before and after benchmark or profiling numbers** on a reproducible test case (state build type and hardware).
 - **Workflow / UX improvement:** A brief **CUJ (Critical User Journey) walkthrough** showing the user steps before and after.
+
+### Security Fixes
+
+Serious security issues have different workflow and disclosure rules than ordinary bugs. For serious security issues, e.g. arbitrary code execution or privilege escalation from interacting with OpenSCAD:
+
+- **Follow [`SECURITY.md`](./SECURITY.md) for undisclosed vulnerabilities.** Do not report unpatched vulnerabilities or post a working proof-of-concept for an actively deployed, non-public issue in a public GitHub issue or PR; instead send a human-vetted report and proof-of-concept privately to `security@openscad.org` (fully automated dumps are discarded).
+- **No pre-existing issue required.** Known/public serious security fixes and proactive hardening from security audits are exempt from Hard Gate #1; well-reasoned fixes for serious security issues are welcome even before users report them.
+- **Handle evidence carefully.** When opening a public PR for a security fix (after coordination if undisclosed), describe the fix and include safe regression tests without publishing an active exploit proof-of-concept against released versions.
 
 ### Separate Green Refactoring
 
