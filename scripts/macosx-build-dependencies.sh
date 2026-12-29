@@ -296,7 +296,7 @@ build_gmp()
   rm -rf gmp-$version
   if [ ! -f gmp-$version.tar.bz2 ]; then
     # FIXME: -k is only to ignore libgmp's expired SSL certificate
-    curl -kO https://gmplib.org/download/gmp/gmp-$version.tar.bz2
+    curl -L --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 30 -O https://ftp.gnu.org/gnu/gmp/gmp-$version.tar.bz2
   fi
   tar xjf gmp-$version.tar.bz2
   cd gmp-$version

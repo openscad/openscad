@@ -21,7 +21,9 @@ jobs:
       with:
         submodules: 'recursive'
     - name: Install Homebrew build tools
-      run: brew install automake libtool meson wget python-packaging
+      run: |
+        printf "retry = 5\nretry-delay = 5\nretry-all-errors\nconnect-timeout = 30\n" >> ~/.curlrc
+        brew install automake libtool meson wget python-packaging
     - name: Restore dependency cache
       uses: actions/cache@v4
       with:
@@ -42,7 +44,9 @@ jobs:
       with:
         submodules: 'recursive'
     - name: Install Homebrew build tools
-      run: brew install automake libtool meson wget python-packaging
+      run: |
+        printf "retry = 5\nretry-delay = 5\nretry-all-errors\nconnect-timeout = 30\n" >> ~/.curlrc
+        brew install automake libtool meson wget python-packaging
     - name: Restore dependency cache
       uses: actions/cache@v4
       with:
@@ -63,7 +67,9 @@ jobs:
       with:
         submodules: 'recursive'
     - name: Install Homebrew build tools
-      run: brew install automake libtool meson wget python-packaging
+      run: |
+        printf "retry = 5\nretry-delay = 5\nretry-all-errors\nconnect-timeout = 30\n" >> ~/.curlrc
+        brew install automake libtool meson wget python-packaging
     - name: Restore dependency cache
       uses: actions/cache@v4
       with:
