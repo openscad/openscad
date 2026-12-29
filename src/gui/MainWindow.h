@@ -55,6 +55,7 @@ class AIDock;
 
 #include "RenderStatistic.h"
 #include "core/Tree.h"
+#include "core/customizer/ParameterSet.h"
 #include "geometry/Geometry.h"
 #include "gui/Editor.h"
 #include "gui/Measurement.h"
@@ -134,6 +135,12 @@ private:
 
   volatile bool isClosing = false;
   void saveWindowState();
+  // Saves the window layout shortly after it changes, so it survives an exit
+  // that skips closeEvent() (crash, kill, OS shutdown).
+  QTimer *windowStateSaveTimer = nullptr;
+  bool windowStateRestored = false;
+  void scheduleWindowStateSave();
+  void saveWindowStateIfIdle();
   void consoleOutputRaw(const QString& msg);
   void clearAllSelectionIndicators();
   void setSelectionIndicatorStatus(EditorInterface *editor, int nodeIndex,
@@ -162,6 +169,8 @@ private:
 
 protected:
   void closeEvent(QCloseEvent *event) override;
+  void moveEvent(QMoveEvent *event) override;
+  void resizeEvent(QResizeEvent *event) override;
   void changeEvent(QEvent *event) override;
 
 private slots:
@@ -260,6 +269,21 @@ public slots:
   void updateDockTitles();
   void updateRecentFileActions();
   void handleFileDrop(const QUrl& url);
+  void batchExportConfigurations(const std::vector<int>& presetIndices);
+  void applyImportedDesignDefaults(EditorInterface *editor);
+  void renameParameterInSource(EditorInterface *editor, const QString& oldName,
+                               const QString& newName);
+  void addParameterToSource(EditorInterface *editor);
+  void finishTypedRenames(EditorInterface *editor);
+  // With Preferences > Advanced "Save the viewport with the model": copy the camera
+  // into the model's .json (written when the model is saved), and apply it when
+  // the model is opened. Only for the active editor, whose model the 3D view shows.
+  void storeViewportInModel(EditorInterface *editor);
+  void restoreViewportFromModel(EditorInterface *editor);
+  void editParameterInSource(EditorInterface *editor, const QString& name);
+  void deleteParameterFromSource(EditorInterface *editor, const QString& name);
+  void applyParameterSourceEdit(EditorInterface *editor, const std::string& text,
+                                const std::string& message);
 
 private slots:
   void on_fileActionOpen_triggered();
@@ -444,6 +468,9 @@ public slots:
 
 private:
   bool network_progress_func(const double permille);
+  bool batchExportConfiguration(const std::string& fulltext, const std::string& fname,
+                                const ParameterSet& configuration, const ExportInfo& exportInfo,
+                                const std::string& outputPath);
   static void report_func(const std::shared_ptr<const AbstractNode>&, void *vp, int mark);
   static bool undockMode;
   static bool reorderMode;

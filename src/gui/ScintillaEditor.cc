@@ -774,8 +774,23 @@ void ScintillaEditor::insert(const QString& text)
 
 void ScintillaEditor::setText(const QString& text)
 {
+  // MainWindow makes the editor read-only while its dock isn't visible (QTBUG-82939), and
+  // QScintilla silently ignores edits then. This is a programmatic change, so lift that.
+  const bool wasReadOnly = qsci->isReadOnly();
+  if (wasReadOnly) qsci->setReadOnly(false);
+
+  // Replace as a single undoable edit, keeping the cursor and scroll position.
+  int line = 0, index = 0;
+  qsci->getCursorPosition(&line, &index);
+  const int firstVisibleLine = qsci->firstVisibleLine();
   qsci->selectAll(true);
   qsci->replaceSelectedText(text);
+  const int lastLine = std::max(0, qsci->lines() - 1);
+  line = std::min(line, lastLine);
+  qsci->setCursorPosition(line, std::min(index, qsci->lineLength(line)));
+  qsci->setFirstVisibleLine(std::min(firstVisibleLine, lastLine));
+
+  if (wasReadOnly) qsci->setReadOnly(true);
 }
 
 void ScintillaEditor::undo()

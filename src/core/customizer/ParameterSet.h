@@ -25,4 +25,9 @@ public:
   bool readFile(const std::string& filename);
   void writeFile(const std::string& filename) const;
   static void removeFile(const std::string& filename);
+
+  // Top-level entries of the file other than "fileFormatVersion" and "parameterSets"
+  // (e.g. the GUI's saved "viewport"). Kept as read and written back unchanged, so
+  // saving the sets never drops them; the CLI ignores them.
+  boost::property_tree::ptree extra;
 };
