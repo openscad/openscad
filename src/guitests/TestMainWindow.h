@@ -11,4 +11,5 @@ private slots:
   void checkFileDropLogsToConsole();
   void copyColorName_data();
   void copyColorName();
+  void autoIndentFollowsBlocks();
 };

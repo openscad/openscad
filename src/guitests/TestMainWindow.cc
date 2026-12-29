@@ -8,6 +8,7 @@
 #include <QStringList>
 #include <QTest>
 #include <QUrl>
+#include <Qsci/qsciscintilla.h>
 
 #include "gui/ColorLabel.h"
 #include "gui/ColorList.h"
@@ -91,4 +92,34 @@ void TestMainWindow::copyColorName()
   QCOMPARE(selectedName->text(), name);
   copy->trigger();
   QCOMPARE(QApplication::clipboard()->text(), name);
+}
+
+void TestMainWindow::autoIndentFollowsBlocks()
+{
+  restoreWindowInitialState();
+  window->tabManager->actionNew();
+  auto *qsci = static_cast<ScintillaEditor *>(window->activeEditor)->qsci;
+  qsci->setAutoIndent(true);
+  qsci->setIndentationsUseTabs(false);
+  qsci->setIndentationWidth(4);
+  qsci->setAutoCompletionSource(QsciScintilla::AcsNone);  // no popup to accept with Return
+  qsci->setText("for(a=v) {\n  echo(a);\n    color(c);\n\n}\n");
+  // Auto-indentation looks at the styled text, so style it as typing would.
+  qsci->SendScintilla(QsciScintillaBase::SCI_COLOURISE, 0, -1);
+
+  // Return after a statement in a block indents one level into the block,
+  // not to the (different) indentation of the statement.
+  qsci->setCursorPosition(1, 10);
+  QTest::keyClick(qsci, Qt::Key_Return);
+  QTest::keyClicks(qsci, "a");
+  QCOMPARE(qsci->text(2), QString("    a\n"));
+
+  // Return on an empty line does not indent, even after indented lines above it.
+  qsci->setCursorPosition(4, 0);
+  QTest::keyClick(qsci, Qt::Key_Return);
+  QTest::keyClicks(qsci, "b");
+  QCOMPARE(qsci->text(), QString("for(a=v) {\n  echo(a);\n    a\n    color(c);\n\nb\n}\n"));
+
+  qsci->setModified(false);
+  window->tabManager->closeCurrentTab();
 }
