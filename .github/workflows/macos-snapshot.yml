@@ -34,9 +34,12 @@ jobs:
     - name: "Build dependencies (part 2: Qt6 and friends)"
       env:
         PKG_CONFIG_LIBDIR: ${{ github.workspace }}/../libraries/install/lib/pkgconfig
-      run: ./scripts/macosx-build-dependencies.sh -x -a -d qt6 opencsg qscintilla onetbb clipper2 manifold sparkle
+      run: |
+        export PATH="$OPENSCAD_LIBRARIES/bin:$PATH"
+        ./scripts/macosx-build-dependencies.sh -x -a -d qt6 opencsg qscintilla onetbb clipper2 manifold sparkle
     - name: Build OpenSCAD (universal x86_64 + arm64)
       run: |
+        export PATH="$OPENSCAD_LIBRARIES/bin:$PATH"
         export PKG_CONFIG_LIBDIR="$OPENSCAD_LIBRARIES/lib/pkgconfig"
         export NUMCPU=$(($(sysctl -n hw.ncpu) * 3 / 2))
         time ./scripts/release-common.sh -snapshot
