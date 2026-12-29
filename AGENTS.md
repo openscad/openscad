@@ -101,6 +101,8 @@ Keep the PR body brief and scannable; reviewers can already read the diff.
 - **Skip standard CI boilerplate.** Don't list `beautify.sh`, full unit/CTest suites, or compiler/OS banners that CI already reports; name only the specific test(s) exercising the changed behavior and anything CI cannot verify.
 - **Focus on what the diff can't show:** design trade-offs, deliberate non-goals, subtle risks, and verification evidence.
 
+Suggested PR description template:
+
 ```markdown
 Closes #<validated-issue>
 
