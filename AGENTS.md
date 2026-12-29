@@ -1,4 +1,4 @@
-# AGENTS.md — OpenSCAD
+# AGENTS.md - OpenSCAD
 
 Guidance for AI coding agents and agent-assisted contributors working on OpenSCAD.
 
@@ -22,9 +22,9 @@ See [`README.md`](./README.md) for build dependencies/instructions, [`doc/hackin
 
 ## Coding Style & Conventions
 
-- **Strict C++17:** GCC/Clang builds enforce `CXX_STANDARD 17` with `CXX_EXTENSIONS OFF`—do not use C++20-only features (e.g., `std::span`, `<format>`).
+- **Strict C++17:** GCC/Clang builds enforce `CXX_STANDARD 17` with `CXX_EXTENSIONS OFF`; do not use C++20-only features (e.g., `std::span`, `<format>`).
 - **Formatting & static analysis:** Run `./scripts/beautify.sh --check` on changed files (`./scripts/beautify.sh --all --check` matches CI) and introduce no new `clang-tidy` warnings.
-- **GUI styling:** Do not use Qt stylesheets on widgets—any stylesheet blocks color/font inheritance and breaks dynamic light/dark theme switching.
+- **GUI styling:** Do not use Qt stylesheets on widgets; any stylesheet blocks color/font inheritance and breaks dynamic light/dark theme switching.
 - **Scope discipline:** No drive-by edits, no unrelated reformatting, and no accidental submodule pointer changes.
 
 <!-- Room to expand: preferred OpenSCAD helpers, logging (`LOG`/`message_group`), path/error handling, legacy patterns to avoid. -->
@@ -33,11 +33,11 @@ See [`README.md`](./README.md) for build dependencies/instructions, [`doc/hackin
 
 ## Testing & Verification
 
-Every behavioral change needs a test that **fails without the fix and passes with it** (if automated testing is genuinely impossible—e.g., an OS window-manager race—explain why and provide exact manual reproduction steps).
+Every behavioral change needs a test that **fails without the fix and passes with it** (if automated testing is genuinely impossible, e.g., an OS window-manager race, explain why and provide exact manual reproduction steps).
 
 Pick the right OpenSCAD test layer:
 - **`.scad` CTest regression framework (default choice):** Use for language, evaluator, geometry, importer/exporter, and CLI behavior. Add or extend a `.scad` file under `tests/data/` and register it in the matching section of `tests/CMakeLists.txt`. Prefer **non-graphical tests** (`echo`, `dump`, `astdump`, `export-param`) over PNG render tests unless visual rendering is what changed (caveat: text comparison of lots of decimal values is not great). Reuse existing fixtures when possible and inspect every baseline diff manually.
-- **Catch2 unit tests (`OpenSCADUnitTests`):** Use for pure C++ utilities, parsers, and data-structure/math internals that are awkward to express in `.scad`, but only use for low-level components that are likely to change seldomly.
+- **Catch2 unit tests (`OpenSCADUnitTests`):** Use for pure C++ utilities, parsers, data structures, or math internals that are awkward to express in `.scad`, but only use for low-level components that are likely to change seldomly.
 - **Qt GUI tests (`src/guitests/`):** Use for GUI state and interactions (tabs, editor, main window, dialogs, module cache).
 
 <!-- Room to expand: exact CTest/Catch2/offscreen GUI test commands and platform caveats. -->
@@ -46,17 +46,17 @@ Pick the right OpenSCAD test layer:
 
 ## Pull Request Requirements
 
-Note: Human maintainer review time is OpenSCAD's scarcest resource—every contribution must carry enough real user value and verifiable evidence to justify human review.
+Note: Human maintainer review time is OpenSCAD's scarcest resource; every contribution must carry enough real user value and verifiable evidence to justify human review.
 
 ### Hard Gates
 
 **Do not create a PR until and unless ALL of the following are true:**
 
-1. **It resolves a team-validated GitHub issue** *(exception: serious security fixes—see [Security Fixes](#security-fixes)).*
+1. **It resolves a team-validated GitHub issue** *(exception: serious security fixes; see [Security Fixes](#security-fixes)).*
    - The issue must be validated by an OpenSCAD organization member (filed by a member, labeled `Tag: Verified`, or with explicit member agreement on the problem and approach in comments).
    - Self-assigning with `/assign-me` (`📍 Assigned`) is **not** validation.
    - Filing an issue yourself and immediately opening a PR without member triage is **not** validation.
-   - Do not open unsolicited PRs for unused scripts, speculative cleanups, or aimless automated bug-hunt findings without observed user impact (human-vetted security audits addressing serious security risks are welcome—see [Security Fixes](#security-fixes)).
+   - Do not open unsolicited PRs for unused scripts, speculative cleanups, or aimless automated bug-hunt findings without observed user impact (human-vetted security audits addressing serious security risks are welcome; see [Security Fixes](#security-fixes)).
 2. **Language, CLI, or file-format changes have settled design consensus.**
    - `.scad` backward compatibility is effectively permanent. Do not submit an implementation PR for new syntax, builtins, or behavior changes until maintainers agree on the design in the issue or spec (`doc/specs/`).
    - Gate new experimental language/geometry features behind `Feature::Experimental*` and verify `EXPERIMENTAL=OFF` still builds.
@@ -65,7 +65,7 @@ Note: Human maintainer review time is OpenSCAD's scarcest resource—every contr
 
 ### Required Evidence
 
-In all cases, the PR description must be evidence-focused—demonstrating that the change has been exercised and validated before asking maintainers to review it:
+In all cases, the PR description must be evidence-focused, demonstrating that the change has been exercised and validated before asking maintainers to review it:
 
 - **Bug fix:** Minimal before/after reproduction (`.scad` snippet or CLI command) and before/after test output.
 - **Feature / enhancement:** Concrete usage example(s) (`.scad`, CLI, or UI) showing the new behavior, edge cases and error paths exercised, and passing test output validating it against the agreed design or spec.
@@ -94,18 +94,18 @@ State explicitly in the refactoring PR that behavior is unchanged and what follo
 
 ### PR Description Format
 
-Keep the PR body brief and scannable—reviewers can already read the diff.
+Keep the PR body brief and scannable; reviewers can already read the diff.
 
 - **Explain the *why* and the high-level shape; never narrate the diff.** Do **not** list changes file-by-file, enumerate every touched helper/test, or restate mechanical renames.
-- **Keep it short (~10–20 lines for small/medium PRs).** Use the smallest clear representation (a 2–4 sentence summary, pseudocode, call/component tree, or diagram) and state each fact once.
-- **Skip standard CI boilerplate.** Don't list `beautify.sh`, full unit/CTest suites, or compiler/OS banners that CI already reports—name only the specific test(s) exercising the changed behavior and anything CI cannot verify.
+- **Keep it short (~10-20 lines for small/medium PRs).** Use the smallest clear representation (a 2-4 sentence summary, pseudocode, call/component tree, or diagram) and state each fact once.
+- **Skip standard CI boilerplate.** Don't list `beautify.sh`, full unit/CTest suites, or compiler/OS banners that CI already reports; name only the specific test(s) exercising the changed behavior and anything CI cannot verify.
 - **Focus on what the diff can't show:** design trade-offs, deliberate non-goals, subtle risks, and verification evidence.
 
 ```markdown
 Closes #<validated-issue>
 
 ## Summary
-<!-- 2–4 sentences (or a compact diagram/pseudocode) covering the problem, approach, and non-goals.
+<!-- 2-4 sentences (or a compact diagram/pseudocode) covering the problem, approach, and non-goals.
      Do NOT write a file-by-file changelog. -->
 
 ## Evidence
