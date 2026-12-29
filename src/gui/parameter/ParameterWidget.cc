@@ -35,6 +35,7 @@
 #include <QString>
 #include <QToolButton>
 #include <QWidget>
+#include <array>
 #include <cassert>
 #include <cstddef>
 #include <filesystem>
@@ -57,6 +58,30 @@
 #include "gui/parameter/ParameterText.h"
 #include "gui/parameter/ParameterVector.h"
 #include "gui/parameter/ParameterVirtualWidget.h"
+
+namespace {
+
+constexpr const char *DESCRIPTION_STYLE_KEY = "customizer/descriptionStyle";
+
+// Order matches comboBoxDetails in ParameterWidget.ui and enum class DescriptionStyle.
+constexpr std::array<const char *, 4> DESCRIPTION_STYLE_NAMES = {
+  "ShowDetails",
+  "Inline",
+  "HideDetails",
+  "DescriptionOnly",
+};
+
+int descriptionStyleIndexFromName(const QString& name)
+{
+  for (size_t i = 0; i < DESCRIPTION_STYLE_NAMES.size(); ++i) {
+    if (name == DESCRIPTION_STYLE_NAMES[i]) {
+      return static_cast<int>(i);
+    }
+  }
+  return -1;
+}
+
+}  // namespace
 
 ParameterWidget::ParameterWidget(QWidget *parent) : QWidget(parent)
 {
@@ -86,9 +111,9 @@ ParameterWidget::ParameterWidget(QWidget *parent) : QWidget(parent)
           &ParameterWidget::setFontFamilySize);
 
   const QSettingsCached settings;
-  bool ok = false;
-  const int detailsIndex = settings.value("customizer/descriptionStyle", 0).toInt(&ok);
-  if (ok && detailsIndex >= 0 && detailsIndex < comboBoxDetails->count()) {
+  const int detailsIndex =
+    descriptionStyleIndexFromName(settings.value(DESCRIPTION_STYLE_KEY).toString());
+  if (detailsIndex >= 0 && detailsIndex < comboBoxDetails->count()) {
     const QSignalBlocker blocker(comboBoxDetails);
     comboBoxDetails->setCurrentIndex(detailsIndex);
   }
@@ -239,8 +264,10 @@ void ParameterWidget::on_checkBoxAutoPreview_toggled(bool)
 
 void ParameterWidget::on_comboBoxDetails_currentIndexChanged(int index)
 {
-  QSettingsCached settings;
-  settings.setValue("customizer/descriptionStyle", index);
+  if (index >= 0 && static_cast<size_t>(index) < DESCRIPTION_STYLE_NAMES.size()) {
+    QSettingsCached settings;
+    settings.setValue(DESCRIPTION_STYLE_KEY, QString::fromLatin1(DESCRIPTION_STYLE_NAMES[index]));
+  }
   rebuildWidgets();
 }
 
