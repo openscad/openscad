@@ -813,9 +813,9 @@ void ScintillaEditor::zoomOut()
   qsci->zoomOut();
 }
 
-void ScintillaEditor::initFont(const QString& fontName, uint size)
+void ScintillaEditor::initFont(const QFont& font)
 {
-  this->currentFont = QFont(fontName, size);
+  this->currentFont = font;
   this->currentFont.setFixedPitch(true);
   this->lexer->setFont(this->currentFont);
   qsci->setMarginsFont(this->currentFont);

@@ -122,7 +122,7 @@ public slots:
   void cut() override;
   void copy() override;
   void paste() override;
-  void initFont(const QString&, uint) override;
+  void initFont(const QFont&) override;
   void displayTemplates() override;
   void foldUnfold() override;
   void toggleBookmark() override;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QFont>
 #include <QObject>
 #include <QScrollBar>
 #include <QString>
@@ -97,7 +98,7 @@ public slots:
   virtual void cut() = 0;
   virtual void copy() = 0;
   virtual void paste() = 0;
-  virtual void initFont(const QString&, uint) = 0;
+  virtual void initFont(const QFont&) = 0;
   virtual void displayTemplates() = 0;
   virtual void foldUnfold() = 0;
   virtual void toggleBookmark() = 0;

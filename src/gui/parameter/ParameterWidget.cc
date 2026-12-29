@@ -76,12 +76,8 @@ ParameterWidget::ParameterWidget(QWidget *parent) : QWidget(parent)
   QAction *expandAction = customizer_menu->addAction(_("Expand All"));
   connect(expandAction, &QAction::triggered, this, &ParameterWidget::onExpandAll);
 
-  QString fontfamily = GlobalPreferences::inst()->getValue("advanced/customizerFontFamily").toString();
-  uint fontsize = GlobalPreferences::inst()->getValue("advanced/customizerFontSize").toUInt();
-  setFontFamilySize(fontfamily, fontsize);
-
-  connect(GlobalPreferences::inst(), &Preferences::customizerFontChanged, this,
-          &ParameterWidget::setFontFamilySize);
+  scrollArea->setFont(GlobalPreferences::inst()->customizerFont());
+  connect(GlobalPreferences::inst(), &Preferences::customizerFontChanged, scrollArea, &QWidget::setFont);
 }
 
 // Can only be called before the initial setParameters().
@@ -492,9 +488,4 @@ void ParameterWidget::cleanSets()
       }
     }
   }
-}
-
-void ParameterWidget::setFontFamilySize(const QString& fontFamily, uint fontSize)
-{
-  scrollArea->setFont(QFont(fontFamily, fontSize));
 }

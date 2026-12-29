@@ -227,8 +227,7 @@ void TabManager::createTab(const QString& filename)
   connect(GlobalPreferences::inst(), &Preferences::fontChanged, editor, &EditorInterface::initFont);
   connect(GlobalPreferences::inst(), &Preferences::syntaxHighlightChanged, editor,
           &EditorInterface::setHighlightScheme);
-  editor->initFont(GlobalPreferences::inst()->getValue("editor/fontfamily").toString(),
-                   GlobalPreferences::inst()->getValue("editor/fontsize").toUInt());
+  editor->initFont(GlobalPreferences::inst()->editorFont());
   editor->setHighlightScheme(GlobalPreferences::inst()->getValue("editor/syntaxhighlight").toString());
 
   connect(scintillaEditor, &ScintillaEditor::hyperlinkIndicatorClicked, this,
