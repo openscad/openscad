@@ -11,6 +11,7 @@
 #include <map>
 #include <memory>
 #include <ostream>
+#include <utility>
 #include <vector>
 
 #include "core/CurveDiscretizer.h"
@@ -236,6 +237,9 @@ Faces_2_plus_1 vd_inner_faces(const voronoi_diagram& vd, const std::vector<Segme
   for (const auto& cell : vd.cells()) {
     std::size_t cell_index = cell.source_index();
     if (cell.is_degenerate()) {
+      // No area is closest to a point where the segments leave no angle over 180 degrees, for example
+      // to a point where two corners touch.
+      if (cell.contains_point()) continue;
       RAISE_ROOF_EXCEPTION("Voronoi error");
     }
     const Segment& segment = segments[cell_index];
@@ -347,6 +351,54 @@ Faces_2_plus_1 vd_inner_faces(const voronoi_diagram& vd, const std::vector<Segme
   return ret;
 }
 
+// Boost needs segments which meet only at their endpoints. Clipper does not guarantee this: where a
+// vertex of one outline touches an edge of another one, or of the same one, that edge has no vertex.
+// Split such edges at the vertices which are not further away than the tolerance.
+void split_touched_edges(Clipper2Lib::Paths64& paths, double tolerance)
+{
+  using Clipper2Lib::Point64;
+
+  std::vector<Point64> vertices;
+  for (const auto& path : paths) {
+    vertices.insert(vertices.end(), path.begin(), path.end());
+  }
+  const auto margin = static_cast<int64_t>(std::ceil(tolerance));
+  auto x_less = [](const Point64& lhs, const Point64& rhs) { return lhs.x < rhs.x; };
+  std::sort(vertices.begin(), vertices.end(), x_less);
+
+  for (auto& path : paths) {
+    Clipper2Lib::Path64 result;
+    for (std::size_t i = 0; i < path.size(); i++) {
+      const Point64 p0 = path[i];
+      const Point64 p1 = path[(i + 1) % path.size()];
+      const Vector2d edge(p1.x - p0.x, p1.y - p0.y);
+      const double length = edge.norm();
+
+      std::vector<std::pair<double, Point64>> touching;  // position along the edge, vertex
+      const auto last = std::upper_bound(vertices.begin(), vertices.end(),
+                                         Point64(std::max(p0.x, p1.x) + margin, p0.y), x_less);
+      for (auto it = std::lower_bound(vertices.begin(), last,
+                                      Point64(std::min(p0.x, p1.x) - margin, p0.y), x_less);
+           it != last; ++it) {
+        if (*it == p0 || *it == p1) continue;
+        const Vector2d v(it->x - p0.x, it->y - p0.y);
+        const double position = edge.dot(v) / length;
+        const double distance = std::abs(edge.x() * v.y() - edge.y() * v.x()) / length;
+        if (position > 0 && position < length && distance <= tolerance)
+          touching.emplace_back(position, *it);
+      }
+      std::sort(touching.begin(), touching.end(),
+                [](const auto& lhs, const auto& rhs) { return lhs.first < rhs.first; });
+
+      result.push_back(p0);
+      for (const auto& [position, vertex] : touching) {
+        if (vertex != result.back()) result.push_back(vertex);
+      }
+    }
+    path = std::move(result);
+  }
+}
+
 std::unique_ptr<PolySet> voronoi_diagram_roof(const Polygon2d& poly, const CurveDiscretizer& discretizer)
 {
   PolySetBuilder hatbuilder = PolySetBuilder();
@@ -361,6 +413,12 @@ std::unique_ptr<PolySet> voronoi_diagram_roof(const Polygon2d& poly, const Curve
     Clipper2Lib::Paths64 paths = ClipperUtils::fromPolygon2d(poly, scale_bits);
     // sanitize is important e.g. when after converting to 32 bit integers we have double points
     paths = Clipper2Lib::PolyTreeToPaths64(*ClipperUtils::sanitize(paths));
+    // Points which touch a slanted edge can be up to sqrt(2) units away from it on the integer grid.
+    split_touched_edges(paths, 1.5);
+    // Edges which ran side by side this close are the same now, sanitize removes the strip between them.
+    // It also removes vertices in the middle of straight edges, so split those again.
+    paths = Clipper2Lib::PolyTreeToPaths64(*ClipperUtils::sanitize(paths));
+    split_touched_edges(paths, 1e-7);
     std::vector<Segment> segments;
 
     for (auto path : paths) {
