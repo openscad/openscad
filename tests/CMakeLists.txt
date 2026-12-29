@@ -1592,6 +1592,15 @@ endif()
 # Test harness's own behaviour #
 ###############################
 
+# Standalone invocations must be able to parse arguments outside CTest's environment.
+foreach(wrapper IN ITEMS shouldfail export_import_pngtest)
+  add_test(NAME ${wrapper}_help
+    CONFIGURATIONS Default
+    COMMAND ${CMAKE_COMMAND} -E env --unset=OPENSCAD_BINARY
+            ${Python3_EXECUTABLE} ${CCSD}/${wrapper}.py --help
+  )
+endforeach()
+
 # Needs no OpenSCAD binary: it exercises test_pretty_print.py's log-file selection directly.
 add_test(NAME pretty_print_logfile
   CONFIGURATIONS Default

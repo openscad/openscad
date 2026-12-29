@@ -239,10 +239,6 @@ msgstr "SpaceNav"
 msgid "HIDAPI"
 msgstr "HIDAPI"
 
-#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:895
-msgid "QGamepad"
-msgstr "QGamepad"
-
 #: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:896
 msgid "Joystick"
 msgstr "ຈອຍສະຕິກ (Joystick)"
@@ -3061,10 +3057,6 @@ msgid ""
 "The Joystick driver uses the Linux joystick device (fixed to /dev/input/"
 "js0), Linux only."
 msgstr "ໄດຣເວີ Joystick ໃຊ້ອຸປະກອນຈອຍສະຕິກຂອງ Linux (ກຳນົດຕາຍຕົວທີ່ /dev/input/js0), ສະເພາະ Linux ເທົ່ານັ້ນ."
-
-#: src/gui/input/AxisConfigWidget.h:100
-msgid "The QGAMEPAD driver is for multiplattform Gamepad Support."
-msgstr "ໄດຣເວີ QGAMEPAD ແມ່ນສຳລັບຮອງຮັບ Gamepad ແບບຫຼາຍແພລັດຟອມ."
 
 #: src/gui/input/ButtonConfigWidget.cc:249
 msgid "Toggle Perspective"

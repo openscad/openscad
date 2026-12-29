@@ -139,13 +139,15 @@ bool arg_info = false;
 class Echostream
 {
 public:
-  Echostream(std::ostream& stream) : stream(stream)
+  Echostream(std::ostream& stream)
+    : stream(stream), outputGuard({.output = &Echostream::output, .userdata = this})
   {
-    set_output_handler(&Echostream::output, nullptr, this);
   }
-  Echostream(const std::string& filename) : fstream(std::filesystem::u8path(filename)), stream(fstream)
+  Echostream(const std::string& filename)
+    : fstream(std::filesystem::u8path(filename)),
+      stream(fstream),
+      outputGuard({.output = &Echostream::output, .userdata = this})
   {
-    set_output_handler(&Echostream::output, nullptr, this);
   }
   static void output(const Message& msgObj, void *userdata)
   {
@@ -154,16 +156,12 @@ public:
       self->stream << msgObj.str() << "\n";
     }
   }
-  ~Echostream()
-  {
-    // Unregister the handler: it points to this object, and later exports still print messages.
-    set_output_handler(nullptr, nullptr, nullptr);
-    if (fstream.is_open()) fstream.close();
-  }
 
 private:
   std::ofstream fstream;
   std::ostream& stream;
+  // Declared last so the handler is unregistered before fstream closes.
+  ScopedOutputHandler outputGuard;
 };
 
 struct AnimateArgs {
@@ -924,7 +922,7 @@ int openscad_main(int argc, char **argv)
 #ifdef Q_OS_MACOS
   bool isGuiLaunched = getenv("GUI_LAUNCHED") != nullptr;
   auto nslog = [](const Message& msg, void *userdata) { CocoaUtils::nslog(msg.msg, userdata); };
-  if (isGuiLaunched) set_output_handler(nslog, nullptr, nullptr);
+  if (isGuiLaunched) set_output_handler({.output = nslog});
 #else
   PlatformUtils::ensureStdIO();
 #endif

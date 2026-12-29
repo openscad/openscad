@@ -36,11 +36,12 @@ def createImport(inputfile, scadfile):
 #
 # Parse arguments
 #
+openscad_binary = os.environ.get("OPENSCAD_BINARY")
 parser = argparse.ArgumentParser()
 parser.add_argument(
     "--openscad",
-    required=False,
-    default=os.environ["OPENSCAD_BINARY"],
+    required=not openscad_binary,
+    default=openscad_binary,
     help='Specify OpenSCAD executable, default to env["OPENSCAD_BINARY"] if absent.',
 )
 parser.add_argument("--retval", required=True, help="Expected return value")
