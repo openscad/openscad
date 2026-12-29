@@ -2,9 +2,6 @@ name: macos-snapshot
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - macos-snapshot-build
 
 env:
   OPENSCAD_LIBRARIES: ${{ github.workspace }}/../libraries/install
