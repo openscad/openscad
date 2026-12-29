@@ -82,6 +82,7 @@ void OpenSCADApp::requestOpenFile(const QString& filename)
   for (auto win : this->windowManager.getWindows()) {
     // if we have an empty open window, use that one
     if (win->isEmpty()) {
+      auto guard = win->scopedSetCurrentOutput();
       win->tabManager->createTab(filename);
       return;
     }
