@@ -9,6 +9,7 @@
 #endif
 #include <Qsci/qscicommand.h>
 #include <Qsci/qscicommandset.h>
+#include <glib.h>
 
 #include <QByteArray>
 #include <QClipboard>
@@ -23,12 +24,15 @@
 #include <QShortcut>
 #include <QStringList>
 #include <QTabBar>
+#include <QTextCodec>
 #include <QTextStream>
 #include <QWidget>
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <exception>
 #include <functional>
+#include <memory>
 
 #include "gui/Editor.h"
 #include "gui/ImportUtils.h"
@@ -57,7 +61,7 @@ TabManager::TabManager(MainWindow *o, const QString& filename)
   connect(parent->editActionZoomTextIn, &QAction::triggered, this, &TabManager::zoomIn);
   connect(parent->editActionZoomTextOut, &QAction::triggered, this, &TabManager::zoomOut);
 
-  createTab(filename);
+  if (filename.isEmpty() || !open(filename, OpenMode::NewTab)) createTab();
 
   // Disable the closing button for the first tabbar
   setTabsCloseButtonVisibility(0, false);
@@ -155,29 +159,105 @@ void TabManager::actionNew()
 {
   if (!parent->editorDock->isVisible())
     parent->editorDock->setVisible(true);  // if editor hidden, make it visible
-  createTab("");
+  createTab();
 }
 
-void TabManager::open(const QString& filename)
+static bool isRegularFile(const QFileInfo& info)
 {
-  assert(!filename.isEmpty());
+  if (info.isFile()) return true;
+  LOG(message_group::UI_Error, "Cannot open '%1$s': not a regular file.", info.filePath().toStdString());
+  return false;
+}
 
-  for (auto edt : editorList) {
-    if (filename == edt->filepath) {
-      tabWidget->setCurrentWidget(edt);
-      return;
+static bool decodeEditorText(const QByteArray& bytes, QString& text)
+{
+  // Retain QTextStream's UTF-16/32 BOM detection without replacing malformed input.
+  const auto *codec = QTextCodec::codecForUtfText(bytes, nullptr);
+  if (codec && codec->name() != "UTF-8") {
+    gsize size = 0;
+    std::unique_ptr<char, decltype(&g_free)> utf8(
+      g_convert(bytes.constData(), bytes.size(), "UTF-8", codec->name().constData(), nullptr, &size,
+                nullptr),
+      g_free);
+    if (!utf8 || !g_utf8_validate(utf8.get(), size, nullptr)) return false;
+    text = QString::fromUtf8(utf8.get(), size);
+  } else {
+    if (!g_utf8_validate(bytes.constData(), bytes.size(), nullptr)) return false;
+    text = QString::fromUtf8(bytes);
+  }
+
+  // Binary files can contain only valid UTF-8, including control characters.
+  return std::none_of(text.cbegin(), text.cend(), [](QChar ch) {
+    return ch.category() == QChar::Other_Control && ch != '\t' && ch != '\r' && ch != '\n';
+  });
+}
+
+static bool readEditorFile(const QString& filename, QString& text)
+{
+  QFile file(filename);
+  if (!file.open(QIODevice::ReadOnly)) {
+    LOG("Failed to open file %1$s: %2$s", filename.toStdString(), file.errorString().toStdString());
+    return false;
+  }
+  const auto bytes = file.readAll();
+  if (file.error() != QFile::NoError) {
+    LOG("Failed to read file %1$s: %2$s", filename.toStdString(), file.errorString().toStdString());
+    return false;
+  }
+  if (!decodeEditorText(bytes, text)) {
+    LOG(message_group::UI_Error, "Cannot open '%1$s': not a valid text file.", filename.toStdString());
+    return false;
+  }
+  // Apply QIODevice::Text newline handling only after validating the original bytes.
+  text.remove('\r');
+  LOG("Loaded design '%1$s'.", filename.toStdString());
+  return true;
+}
+
+bool TabManager::open(const QString& filename, OpenMode mode)
+{
+  if (filename.isEmpty()) return false;
+  const QFileInfo info(filename);
+  if (!isRegularFile(info)) return false;
+
+  const auto suffix = info.suffix().toLower();
+  const auto cmd = Importer::knownFileExtensions.value(suffix);
+  if (mode == OpenMode::Drop && !cmd.isEmpty()) {
+    editor->insert(cmd.arg(filename));
+    return true;
+  }
+
+  if (mode != OpenMode::NewTab) {
+    for (auto edt : editorList) {
+      if (filename == edt->filepath) {
+        tabWidget->setCurrentWidget(edt);
+        return true;
+      }
     }
   }
 
-  if (editor->filepath.isEmpty() && !editor->isContentModified() &&
-      !editor->parameterWidget->isModified()) {
-    openTabFile(filename);
+  // Drops have historically accepted text files with unlisted extensions.
+  if (mode != OpenMode::Drop && !Importer::knownFileExtensions.contains(suffix)) return false;
+
+  QString text;
+  QString path;
+  if (cmd.isEmpty()) {
+    path = info.absoluteFilePath();
+    if (!readEditorFile(path, text)) return false;
   } else {
-    createTab(filename);
+    text = cmd.arg(filename);
   }
+
+  if (mode == OpenMode::NewTab || !editor->filepath.isEmpty() || editor->isContentModified() ||
+      editor->parameterWidget->isModified()) {
+    createTab(path, text);
+  } else {
+    setTabContent(path, text);
+  }
+  return true;
 }
 
-void TabManager::createTab(const QString& filename)
+void TabManager::createTab(const QString& filename, const QString& text)
 {
   assert(parent != nullptr);
 
@@ -235,11 +315,7 @@ void TabManager::createTab(const QString& filename)
           &TabManager::onHyperlinkIndicatorClicked);
 
   // Fill the editor with the content of the file
-  if (filename.isEmpty()) {
-    editor->filepath = "";
-  } else {
-    openTabFile(filename);
-  }
+  if (!filename.isEmpty() || !text.isEmpty()) setTabContent(filename, text);
   editorList.insert(editor);
 
   // Get the name of the tab in editor
@@ -517,30 +593,15 @@ void TabManager::onTabModified(EditorInterface *edt)
   setEditorTabName(fname, fpath, edt);
 }
 
-void TabManager::openTabFile(const QString& filename)
+void TabManager::setTabContent(const QString& filename, const QString& text)
 {
-#ifdef ENABLE_PYTHON
-  if (boost::algorithm::ends_with(filename, ".py")) {
-    std::string templ = "from openscad import *\n";
-  } else
-#endif
-    editor->setPlainText("");
-
-  QFileInfo fileinfo(filename);
-  const auto suffix = fileinfo.suffix().toLower();
-  const auto knownFileType = Importer::knownFileExtensions.contains(suffix);
-  if (!knownFileType) return;
-
-  const auto cmd = Importer::knownFileExtensions[suffix];
-  if (cmd.isEmpty()) {
-    editor->filepath = fileinfo.absoluteFilePath();
-    editor->parameterWidget->readFile(fileinfo.absoluteFilePath());
+  editor->filepath = filename;
+  if (!filename.isEmpty()) {
+    editor->parameterWidget->readFile(filename);
     parent->updateRecentFiles(filename);
-  } else {
-    editor->filepath = "";
-    editor->setPlainText(cmd.arg(filename));
   }
-  refreshDocument();
+  editor->setPlainText(text);
+  parent->fileChangedOnDisk();
 
   auto [fname, fpath] = getEditorTabNameWithModifier(editor);
   setEditorTabName(fname, fpath, editor);
@@ -588,30 +649,15 @@ void TabManager::setEditorTabName(const QString& tabName, const QString& tabTool
 
 bool TabManager::refreshDocument()
 {
-  bool file_opened = false;
-  if (!editor->filepath.isEmpty()) {
-    QFile file(editor->filepath);
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-      LOG("Failed to open file %1$s: %2$s", editor->filepath.toStdString(),
-          file.errorString().toStdString());
-    } else {
-      QTextStream reader(&file);
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-      reader.setCodec("UTF-8");
-#endif
-      auto text = reader.readAll();
-      LOG("Loaded design '%1$s'.", editor->filepath.toStdString());
-      if (editor->toPlainText() != text) {
-        editor->setPlainText(text);
-        setContentRenderState();  // since last render
-      }
-      file_opened = true;
-    }
+  if (editor->filepath.isEmpty() || !isRegularFile(QFileInfo(editor->filepath))) return false;
+  QString text;
+  if (!readEditorFile(editor->filepath, text)) return false;
+  if (editor->toPlainText() != text) {
+    editor->setPlainText(text);
+    setContentRenderState();  // since last render
   }
-  if (file_opened) {
-    this->parent->fileChangedOnDisk();
-  }
-  return file_opened;
+  parent->fileChangedOnDisk();
+  return true;
 }
 
 bool TabManager::maybeSave(int x)
