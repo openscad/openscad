@@ -83,21 +83,25 @@ State explicitly in the refactoring PR that behavior is unchanged and what follo
 
 ### PR Description Format
 
-Keep the PR body brief and scannable—reviewers already have the diff. Avoid walls of prose; use the smallest clear representation (short bullets, pseudocode, call/component tree, or diagram).
+Keep the PR body brief and scannable—reviewers can already read the diff.
+
+- **Explain the *why* and the high-level shape; never narrate the diff.** Do **not** list changes file-by-file, enumerate every touched helper/test, or restate mechanical renames.
+- **Keep it short (~10–20 lines for small/medium PRs).** Use the smallest clear representation (a 2–4 sentence summary, pseudocode, call/component tree, or diagram) and state each fact once—don't repeat test results across `After` and `Tests run`.
+- **Focus on what the diff can't show:** design trade-offs, deliberate non-goals, subtle risks, and verification evidence.
 
 ```markdown
 Closes #<validated-issue>
 
 ## Summary
-<!-- Concise shape of the change (bullets, pseudocode, call/component tree, or diagram).
-     Note any deliberate non-goals. -->
+<!-- 2–4 sentences (or a compact diagram/pseudocode) covering the problem, approach, and non-goals.
+     Do NOT write a file-by-file changelog. -->
 
 ## Evidence
-- **Before:** <!-- failing test output, repro, screenshot, benchmark, or CUJ before -->
-- **After:** <!-- passing test output, screenshot, benchmark, or CUJ after -->
-- **Tests run:** <!-- exact commands run + OS, compiler, and Qt version -->
+- **Before:** <!-- failing test/repro, screenshot, or benchmark -->
+- **After:** <!-- passing result, screenshot, or benchmark (don't repeat commands from Tests run) -->
+- **Tests run:** <!-- exact commands + OS, compiler, Qt version; note anything not verified locally -->
 
 ## Merge Danger
 - **Door:** <!-- One-way (language/CLI/file-format contract) or Two-way (internal/UI/refactor) -->
-- **Blast radius:** <!-- e.g., Single importer / GUI dialog / Evaluator / Core geometry + brief risk note -->
+- **Blast radius:** <!-- affected area + any subtle risk or caveat -->
 ```
