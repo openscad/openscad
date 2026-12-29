@@ -11,9 +11,9 @@ env:
   LIBRARIES_CACHE: deps-v1
 
 jobs:
-  # Dependencies are built in one job in two cached steps (part 2 resumes
-  # from part 1's cache within the same job, minimizing macOS queue draws).
-  deps-part1:
+  # Single job to minimize macOS runner queue draws; cached dependency steps
+  # keep total time well under the runner limit.
+  snapshot:
     runs-on: macos-latest
     timeout-minutes: 340
     steps:
@@ -38,25 +38,6 @@ jobs:
       env:
         PKG_CONFIG_LIBDIR: ${{ github.workspace }}/../libraries/install/lib/pkgconfig
       run: ./scripts/macosx-build-dependencies.sh -x -a -d qt6 opencsg qscintilla onetbb clipper2 manifold sparkle
-
-  app:
-    needs: deps-part1
-    runs-on: macos-latest
-    timeout-minutes: 340
-    steps:
-    - uses: actions/checkout@v5
-      with:
-        submodules: 'recursive'
-    - name: Install Homebrew build tools
-      run: |
-        printf "retry = 5\nretry-delay = 5\nretry-all-errors\nconnect-timeout = 30\n" >> ~/.curlrc
-        brew install automake libtool meson wget python-packaging
-    - name: Restore dependency cache
-      uses: actions/cache@v4
-      with:
-        path: ../libraries/install
-        key: ${{ env.LIBRARIES_CACHE }}-part1-${{ hashFiles('scripts/macosx-build-dependencies.sh') }}-${{ github.run_id }}
-        restore-keys: ${{ env.LIBRARIES_CACHE }}-part1-${{ hashFiles('scripts/macosx-build-dependencies.sh') }}-
     - name: Build OpenSCAD (universal x86_64 + arm64)
       run: |
         export PKG_CONFIG_LIBDIR="$OPENSCAD_LIBRARIES/lib/pkgconfig"
