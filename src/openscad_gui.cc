@@ -68,9 +68,6 @@
 #ifdef ENABLE_DBUS
 #include "gui/input/DBusInputDriver.h"
 #endif
-#ifdef ENABLE_QGAMEPAD
-#include "gui/input/QGamepadInputDriver.h"
-#endif
 #include "gui/LaunchingScreen.h"
 #include "gui/MainWindow.h"
 #include "gui/OpenSCADApp.h"
@@ -363,12 +360,6 @@ int gui(std::vector<std::string>& inputFiles, const std::filesystem::path& origi
     auto joyDriver = new JoystickInputDriver();
     joyDriver->setJoystickNr(nr);
     InputDriverManager::instance()->registerDriver(joyDriver);
-  }
-#endif
-#ifdef ENABLE_QGAMEPAD
-  if (Settings::Settings::inputEnableDriverQGAMEPAD.value()) {
-    auto qGamepadDriver = new QGamepadInputDriver();
-    InputDriverManager::instance()->registerDriver(qGamepadDriver);
   }
 #endif
 #ifdef ENABLE_DBUS
