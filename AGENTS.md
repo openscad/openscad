@@ -58,7 +58,7 @@ Note: Human maintainer review time is OpenSCAD's scarcest resource—every contr
    - Filing an issue yourself and immediately opening a PR without member triage is **not** validation.
    - Do not open unsolicited PRs for unused scripts, speculative cleanups, or automated bug-hunt findings without observed user impact.
 2. **Language, CLI, or file-format changes have settled design consensus.**
-   - `.scad` backward compatibility is nearly forever (a **one-way door**). Do not submit an implementation PR for new syntax, builtins, or behavior changes until maintainers agree on the design in the issue or spec (`doc/specs/`).
+   - `.scad` backward compatibility is effectively permanent. Do not submit an implementation PR for new syntax, builtins, or behavior changes until maintainers agree on the design in the issue or spec (`doc/specs/`).
    - Gate new experimental language/geometry features behind `Feature::Experimental*` and verify `EXPERIMENTAL=OFF` still builds.
 3. **Tests and checks pass** (see [Testing & Verification](#testing--verification) and [Coding Style & Conventions](#coding-style--conventions)).
 4. **Required evidence is attached** (see [Required Evidence](#required-evidence) below).
@@ -86,7 +86,8 @@ State explicitly in the refactoring PR that behavior is unchanged and what follo
 Keep the PR body brief and scannable—reviewers can already read the diff.
 
 - **Explain the *why* and the high-level shape; never narrate the diff.** Do **not** list changes file-by-file, enumerate every touched helper/test, or restate mechanical renames.
-- **Keep it short (~10–20 lines for small/medium PRs).** Use the smallest clear representation (a 2–4 sentence summary, pseudocode, call/component tree, or diagram) and state each fact once—don't repeat test results across `After` and `Tests run`.
+- **Keep it short (~10–20 lines for small/medium PRs).** Use the smallest clear representation (a 2–4 sentence summary, pseudocode, call/component tree, or diagram) and state each fact once.
+- **Skip standard CI boilerplate.** Don't list `beautify.sh`, full unit/CTest suites, or compiler/OS banners that CI already reports—name only the specific test(s) exercising the changed behavior and anything CI cannot verify.
 - **Focus on what the diff can't show:** design trade-offs, deliberate non-goals, subtle risks, and verification evidence.
 
 ```markdown
@@ -98,10 +99,10 @@ Closes #<validated-issue>
 
 ## Evidence
 - **Before:** <!-- failing test/repro, screenshot, or benchmark -->
-- **After:** <!-- passing result, screenshot, or benchmark (don't repeat commands from Tests run) -->
-- **Tests run:** <!-- exact commands + OS, compiler, Qt version; note anything not verified locally -->
+- **After:** <!-- passing result, screenshot, or benchmark -->
+- **Tests:** <!-- specific test(s) covering the change; omit full CI suites; note anything unverified -->
 
 ## Merge Danger
-- **Door:** <!-- One-way (language/CLI/file-format contract) or Two-way (internal/UI/refactor) -->
+- **Reversibility:** <!-- Easy to revert (internal/UI/refactor) or Hard to revert (public .scad/CLI/file-format contract) -->
 - **Blast radius:** <!-- affected area + any subtle risk or caveat -->
 ```
