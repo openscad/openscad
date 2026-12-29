@@ -3,6 +3,7 @@
 #include "glview/ShaderUtils.h"
 #include "core/Selection.h"
 #include "glview/system-gl.h"
+#include "glview/preview/OpenCSGRenderer.h"
 #include "glview/ColorMap.h"
 #include "glview/RenderSettings.h"
 #include "utils/printutils.h"
@@ -141,9 +142,27 @@ void GLView::teardownShader()
   }
 }
 
+void GLView::releaseGLResources()
+{
+#ifdef ENABLE_OPENCSG
+  if (auto *opencsg = dynamic_cast<OpenCSGRenderer *>(this->renderer.get())) {
+    opencsg->releaseBuffers();
+    opencsg->setVBOCache(nullptr);
+  }
+  opencsg_vbo_cache.reset();
+#endif
+}
+
 void GLView::setRenderer(std::shared_ptr<Renderer> r)
 {
   this->renderer = r;
+#ifdef ENABLE_OPENCSG
+  // Here rather than before prepare(), so every caller of prepare() finds the cache in place.
+  if (auto *opencsg = dynamic_cast<OpenCSGRenderer *>(r.get())) {
+    if (!opencsg_vbo_cache) opencsg_vbo_cache = OpenCSGRenderer::makeVBOCache();
+    opencsg->setVBOCache(opencsg_vbo_cache.get());
+  }
+#endif
 }
 
 /* update the color schemes of the Renderer attached to this GLView

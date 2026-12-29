@@ -78,6 +78,8 @@ private:
   std::vector<std::unique_ptr<OpenCSG::Primitive>> owned_primitives_;
 };
 
+class OpenCSGVBOCache;
+
 class OpenCSGRenderer : public VBORenderer
 {
 public:
@@ -87,14 +89,34 @@ public:
   ~OpenCSGRenderer() override = default;
   void prepare(const ShaderUtils::ShaderInfo *shaderinfo = nullptr) override;
   void draw(bool showedges, const ShaderUtils::ShaderInfo *shaderinfo = nullptr) const override;
+  void setColorScheme(const ColorScheme& cs) override;
 
   BoundingBox getBoundingBox() const override;
+  //! Takes buffers from, and adds new ones to, `cache`, which must belong to the GL context this
+  //! renderer draws in. Changing caches drops the buffers this renderer last drew with.
+  void setVBOCache(OpenCSGVBOCache *cache);
+  static std::shared_ptr<OpenCSGVBOCache> makeVBOCache();
+  //! Drops the buffers this renderer last drew with. Call with their GL context current.
+  void releaseBuffers() { vertex_state_containers_.clear(); }
+  //! How many products have had vertex buffers built rather than taken from the cache, ever.
+  static size_t vboBuildsForTest() { return vbo_builds_; }
+  [[nodiscard]] const std::shared_ptr<CSGProducts>& rootProductsForTest() const
+  {
+    return root_products_;
+  }
+  //! The buffers this renderer last drew with.
+  [[nodiscard]] std::vector<std::weak_ptr<OpenCSGVBOProduct>> preparedProductsForTest() const
+  {
+    return {vertex_state_containers_.begin(), vertex_state_containers_.end()};
+  }
 
 private:
+  static inline size_t vbo_builds_ = 0;
+  OpenCSGVBOCache *vbo_cache_ = nullptr;
   void createCSGVBOProducts(const CSGProducts& products, bool highlight_mode, bool background_mode,
                             const ShaderUtils::ShaderInfo *shaderinfo);
 
-  std::vector<std::unique_ptr<OpenCSGVBOProduct>> vertex_state_containers_;
+  std::vector<std::shared_ptr<OpenCSGVBOProduct>> vertex_state_containers_;
   std::shared_ptr<CSGProducts> root_products_;
   std::shared_ptr<CSGProducts> highlights_products_;
   std::shared_ptr<CSGProducts> background_products_;
