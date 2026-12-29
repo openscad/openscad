@@ -3447,17 +3447,20 @@ void MainWindow::errorLogOutput(const Message& log_msg)
 
 void MainWindow::setCurrentOutput()
 {
-  set_output_handler(&MainWindow::consoleOutput, &MainWindow::errorLogOutput, this);
+  set_output_handler(
+    {.output = &MainWindow::consoleOutput, .diagnostic = &MainWindow::errorLogOutput, .userdata = this});
 }
 
 void MainWindow::hideCurrentOutput()
 {
-  set_output_handler(&MainWindow::noOutputConsole, &MainWindow::noOutputErrorLog, this);
+  set_output_handler({.output = &MainWindow::noOutputConsole,
+                      .diagnostic = &MainWindow::noOutputErrorLog,
+                      .userdata = this});
 }
 
 void MainWindow::clearCurrentOutput()
 {
-  set_output_handler(nullptr, nullptr, nullptr);
+  set_output_handler({});
 }
 
 void MainWindow::openCSGSettingsChanged()
@@ -4067,9 +4070,10 @@ void MainWindow::restoreWindowState()
 {
   const QSettingsCached settings;
   const auto windowState = settings.value("window/state", QByteArray()).toByteArray();
-  clearCurrentOutput();
-  UIUtils::dumpSaveState(windowState);
-  setCurrentOutput();
+  {
+    const ScopedOutputHandler suppress;
+    UIUtils::dumpSaveState(windowState);
+  }
   restoreGeometry(settings.value("window/geometry", QByteArray()).toByteArray());
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
   // Workaround for a Qt bug (possible QTBUG-46620, but it's still there in Qt-6.5.3)

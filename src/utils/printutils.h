@@ -99,10 +99,12 @@ struct Message {
 };
 
 using OutputHandlerFunc = void(const Message&, void *);
-using OutputHandlerFunc2 = void(const Message&, void *);
 
-extern OutputHandlerFunc *outputhandler;
-extern void *outputhandler_data;
+struct OutputHandler {
+  OutputHandlerFunc *output;
+  OutputHandlerFunc *diagnostic;
+  void *userdata;
+};
 
 namespace OpenSCAD {
 extern std::string debug;
@@ -114,7 +116,22 @@ extern bool parameterCheck;
 extern bool rangeCheck;
 }  // namespace OpenSCAD
 
-void set_output_handler(OutputHandlerFunc *newhandler, OutputHandlerFunc2 *newhandler2, void *userdata);
+OutputHandler set_output_handler(OutputHandler handler);
+
+class [[nodiscard]] ScopedOutputHandler
+{
+public:
+  explicit ScopedOutputHandler(OutputHandler handler = {});
+  ~ScopedOutputHandler();
+
+  ScopedOutputHandler(const ScopedOutputHandler&) = delete;
+  ScopedOutputHandler& operator=(const ScopedOutputHandler&) = delete;
+  ScopedOutputHandler(ScopedOutputHandler&&) = delete;
+  ScopedOutputHandler& operator=(ScopedOutputHandler&&) = delete;
+
+private:
+  OutputHandler prev_;
+};
 void no_exceptions_for_warnings();
 bool would_have_thrown();
 
