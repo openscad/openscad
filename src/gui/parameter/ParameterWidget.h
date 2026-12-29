@@ -43,6 +43,9 @@ class ParameterWidget : public QWidget, public Ui::ParameterWidget
 {
   Q_OBJECT
 private:
+  bool eventFilter(QObject *watched, QEvent *event) override;
+  void updatePresetFont();
+
   ParameterSets sets;
   std::string source;
   ParameterObjects parameters;

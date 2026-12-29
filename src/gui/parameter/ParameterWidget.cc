@@ -26,6 +26,9 @@
 #include "gui/parameter/ParameterWidget.h"
 
 #include <QAction>
+#include <QEvent>
+#include <QFont>
+#include <QLineEdit>
 #include <QInputDialog>
 #include <QLayoutItem>
 #include <QMenu>
@@ -59,6 +62,7 @@
 ParameterWidget::ParameterWidget(QWidget *parent) : QWidget(parent)
 {
   setupUi(this);
+  comboBoxPreset->installEventFilter(this);
   scrollAreaWidgetContents->layout()->setAlignment(Qt::AlignTop);
 
   autoPreviewTimer.setInterval(1000);
@@ -355,6 +359,27 @@ void ParameterWidget::createSet(const QString& name)
   updateSetEditability();
 }
 
+void ParameterWidget::updatePresetFont()
+{
+  // A class-specific QLineEdit font can override the inherited UI font.
+  auto font = comboBoxPreset->font();
+  font.setFamily(font.family());
+  if (font.pixelSize() > 0) {
+    font.setPixelSize(font.pixelSize());
+  } else {
+    font.setPointSizeF(font.pointSizeF());
+  }
+  comboBoxPreset->lineEdit()->setFont(font);
+}
+
+bool ParameterWidget::eventFilter(QObject *watched, QEvent *event)
+{
+  if (watched == comboBoxPreset && event->type() == QEvent::FontChange && comboBoxPreset->lineEdit()) {
+    updatePresetFont();
+  }
+  return QWidget::eventFilter(watched, event);
+}
+
 void ParameterWidget::updateSetEditability()
 {
   if (comboBoxPreset->currentIndex() == 0) {
@@ -363,6 +388,7 @@ void ParameterWidget::updateSetEditability()
   } else {
     if (!comboBoxPreset->isEditable()) {
       comboBoxPreset->setEditable(true);
+      updatePresetFont();
       connect(comboBoxPreset->lineEdit(), &QLineEdit::textEdited, this,
               &ParameterWidget::onSetNameChanged);
     }
