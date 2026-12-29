@@ -29,6 +29,7 @@
 #include <memory>
 #include <QtCore/qpoint.h>
 
+#include "Feature.h"
 #include "core/Selection.h"
 #include "geometry/linalg.h"
 #include "gui/qtgettext.h"
@@ -42,6 +43,7 @@
 
 #include <QImage>
 #include <QOpenGLWidget>
+#include <QScopedValueRollback>
 #include <QSurfaceFormat>
 #include <QWidget>
 #include <iostream>
@@ -229,6 +231,13 @@ void QGLView::resizeGL(int w, int h)
 
 void QGLView::paintGL()
 {
+  const bool specular = !grabbingFrame && Feature::ExperimentalSoftSpecularLighting.is_enabled();
+  if (edge_shader && edge_shader->resource.shader_program && edge_shader->soft_specular != specular) {
+    glUseProgram(edge_shader->resource.shader_program);
+    glUniform1i(edge_shader->uniforms.at("soft_specular"), specular);
+    glUseProgram(0);
+    edge_shader->soft_specular = specular;
+  }
   GLView::paintGL();
 
   if (statusLabel) {
@@ -466,7 +475,10 @@ const QImage& QGLView::grabFrame()
 {
   // Force reading from front buffer. Some configurations will read from the back buffer here.
   glReadBuffer(GL_FRONT);
+  // PNG and animation captures use the original lighting, like OffscreenView.
+  QScopedValueRollback<bool> guard(grabbingFrame, true);
   this->frame = grabFramebuffer();
+  if (Feature::ExperimentalSoftSpecularLighting.is_enabled()) update();
   return this->frame;
 }
 

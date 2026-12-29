@@ -119,10 +119,7 @@ void ThrownTogetherRenderer::prepare(const ShaderUtils::ShaderInfo *shaderinfo)
 
 void ThrownTogetherRenderer::draw(bool showedges, const ShaderUtils::ShaderInfo *shaderinfo) const
 {
-  // Only use shader if select rendering or showedges
-  const bool enable_shader =
-    shaderinfo && ((shaderinfo->type == ShaderUtils::ShaderType::EDGE_RENDERING && showedges) ||
-                   shaderinfo->type == ShaderUtils::ShaderType::SELECT_RENDERING);
+  const bool enable_shader = shaderinfo && shaderinfo->needsShader(showedges);
   if (enable_shader) {
     GL_TRACE("glUseProgram(%d)", shaderinfo->resource.shader_program);
     GL_CHECKD(glUseProgram(shaderinfo->resource.shader_program));
@@ -130,7 +127,7 @@ void ThrownTogetherRenderer::draw(bool showedges, const ShaderUtils::ShaderInfo 
       GL_TRACE("glUniform1i(%d, %d)", shaderinfo->uniforms.at("show_edges") % showedges);
       GL_CHECKD(glUniform1i(shaderinfo->uniforms.at("show_edges"), showedges));
     }
-    VBOUtils::shader_attribs_enable(*shaderinfo);
+    if (showedges) VBOUtils::shader_attribs_enable(*shaderinfo);
   }
 
   GL_TRACE0("glDepthFunc(GL_LEQUAL)");
@@ -159,7 +156,7 @@ void ThrownTogetherRenderer::draw(bool showedges, const ShaderUtils::ShaderInfo 
   }
 
   if (enable_shader) {
-    VBOUtils::shader_attribs_disable(*shaderinfo);
+    if (showedges) VBOUtils::shader_attribs_disable(*shaderinfo);
     glUseProgram(0);
   }
 }

@@ -24,6 +24,13 @@ struct ShaderInfo {
   ShaderType type;
   std::unordered_map<std::string, int> uniforms;
   std::unordered_map<std::string, int> attributes;
+  bool soft_specular = false;
+
+  bool needsShader(bool showedges) const
+  {
+    return type == ShaderType::SELECT_RENDERING ||
+           (type == ShaderType::EDGE_RENDERING && (showedges || soft_specular));
+  }
 };
 
 std::string loadShaderSource(const std::string& name);

@@ -98,6 +98,7 @@ private:
 #else
   QPoint last_mouse;
 #endif
+  bool grabbingFrame = false;
   QImage frame;  // Used by grabFrame() and save()
 
   void wheelEvent(QWheelEvent *event) override;
