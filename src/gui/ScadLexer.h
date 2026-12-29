@@ -144,6 +144,10 @@ public:
   void highlightingMultiple(int start, int length, char *styles) override;
   QString description(int style) const override;
   QStringList autoCompletionWordSeparators() const override;
+  // Braces delimit blocks. Without these, QScintilla falls back to copying the
+  // indentation of the previous non-empty line, even after a blank line.
+  const char *blockStart(int *style = nullptr) const override;
+  const char *blockEnd(int *style = nullptr) const override;
 
   void addKeywords(const std::string& keywords, int id) { my_lexer->defineRules(keywords, id); }
   void finalizeLexer() { my_lexer->finalize_rules(); }

@@ -14,4 +14,5 @@ private slots:
   void checkNestedScopedOutputRestoresHandler();
   void copyColorName_data();
   void copyColorName();
+  void autoIndentFollowsBlocks();
 };
