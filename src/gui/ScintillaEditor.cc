@@ -32,6 +32,7 @@
 #include <string>
 #include <vector>
 
+#include "core/ColorUtil.h"
 #include "core/Settings.h"
 #include "gui/Preferences.h"
 #include "gui/ScadLexer.h"
@@ -44,6 +45,8 @@ const QString ScintillaEditor::cursorPlaceHolder = "^~^";
 
 // In setCursorPosition, how many lines should be visible above and below the cursor
 const int setCursorPositionVisibleLines = 3;
+
+static const QColor defaultBraceBlockColor(128, 160, 192, 64);
 
 class SettingsConverter
 {
@@ -179,6 +182,16 @@ ScintillaEditor::ScintillaEditor(QWidget *parent) : EditorInterface(parent)
 
   qsci->indicatorDefine(QsciScintilla::RoundBoxIndicator, errorIndicatorNumber);
   qsci->indicatorDefine(QsciScintilla::RoundBoxIndicator, findIndicatorNumber);
+#if QSCINTILLA_VERSION >= 0x020b02
+  qsci->indicatorDefine(QsciScintilla::FullBoxIndicator, braceIndicatorNumber);
+  qsci->setIndicatorDrawUnder(true, braceIndicatorNumber);
+  connect(qsci, &QsciScintilla::SCN_UPDATEUI, this, [this](int updated) {
+    if (braceBlockEnabled &&
+        (updated & (QsciScintilla::SC_UPDATE_CONTENT | QsciScintilla::SC_UPDATE_SELECTION))) {
+      updateBraceHighlight();
+    }
+  });
+#endif
   qsci->indicatorDefine(QsciScintilla::RoundBoxIndicator, selectionIndicatorIsActiveNumber);
   qsci->indicatorDefine(QsciScintilla::RoundBoxIndicator, selectionIndicatorIsActiveNumber + 1);
   qsci->indicatorDefine(QsciScintilla::RoundBoxIndicator, selectionIndicatorIsImpactedNumber);
@@ -325,13 +338,51 @@ void ScintillaEditor::applySettings()
   const auto& tabKeyFunction = Settings::Settings::tabKeyFunction.value();
   qsci->setTabIndents(tabKeyFunction == "Indent");
 
-  qsci->setBraceMatching(Settings::Settings::enableBraceMatching.value()
-                           ? QsciScintilla::SloppyBraceMatch
-                           : QsciScintilla::NoBraceMatch);
+  const auto mode = Settings::Settings::braceMatching.value();
+  const auto nativeMode =
+    mode == BraceMatchingMode::off ? QsciScintilla::NoBraceMatch : QsciScintilla::SloppyBraceMatch;
+  if (nativeMode != qsci->braceMatching()) {
+    qsci->setBraceMatching(nativeMode);
+    // QScintilla stores the mode without refreshing the braces at the current caret.
+    if (nativeMode == QsciScintilla::NoBraceMatch) {
+      qsci->SendScintilla(QsciScintilla::SCI_BRACEHIGHLIGHT, -1, -1);
+      qsci->SendScintilla(QsciScintilla::SCI_SETHIGHLIGHTGUIDE, 0UL);
+    } else {
+      emit qsci->SCN_UPDATEUI(0);
+    }
+  }
+  if (braceBlockEnabled != (mode == BraceMatchingMode::block)) {
+    braceBlockEnabled = mode == BraceMatchingMode::block;
+    updateBraceHighlight();
+  }
   qsci->setCaretLineVisible(Settings::Settings::highlightCurrentLine.value());
   onTextChanged();
 
   setupAutoComplete(false);
+}
+
+void ScintillaEditor::updateBraceHighlight()
+{
+#if QSCINTILLA_VERSION >= 0x020b02
+  long brace = -1, other = -1;
+  if (braceBlockEnabled) {
+    qsci->findMatchingBrace(brace, other, qsci->braceMatching());
+  }
+  const auto current = qsci->SendScintilla(QsciScintilla::SCI_GETINDICATORCURRENT);
+  const auto value = qsci->SendScintilla(QsciScintilla::SCI_GETINDICATORVALUE);
+  qsci->SendScintilla(QsciScintilla::SCI_SETINDICATORCURRENT, braceIndicatorNumber);
+  if (brace >= 0 && other >= 0) {
+    if (brace > other) std::swap(brace, other);
+    // Leave the existing interior in place. Changing an indicator triggers another content update.
+    qsci->SendScintilla(QsciScintilla::SCI_INDICATORCLEARRANGE, 0, brace + 1);
+    qsci->SendScintilla(QsciScintilla::SCI_INDICATORFILLRANGE, brace + 1, other - brace - 1);
+    qsci->SendScintilla(QsciScintilla::SCI_INDICATORCLEARRANGE, other, qsci->length() - other);
+  } else {
+    qsci->SendScintilla(QsciScintilla::SCI_INDICATORCLEARRANGE, 0, qsci->length());
+  }
+  qsci->SendScintilla(QsciScintilla::SCI_SETINDICATORCURRENT, current);
+  qsci->SendScintilla(QsciScintilla::SCI_SETINDICATORVALUE, value);
+#endif
 }
 
 void ScintillaEditor::setupAutoComplete(const bool forceOff)
@@ -462,9 +513,9 @@ void ScintillaEditor::setLexer(ScadLexer *newLexer)
 }
 #endif  // if ENABLE_LEXERTL
 
-void ScintillaEditor::setColormap(const EditorColorScheme *colorScheme)
+void ScintillaEditor::setColormap(const EditorColorScheme& colorScheme)
 {
-  const auto& pt = colorScheme->propertyTree();
+  const auto& pt = colorScheme.propertyTree();
 
   try {
     auto font = this->lexer->font(this->lexer->defaultStyle());
@@ -658,6 +709,10 @@ void ScintillaEditor::setColormap(const EditorColorScheme *colorScheme)
     qsci->setFoldMarginColors(marginBackgroundColor, marginBackgroundColor);
     qsci->setMatchedBraceBackgroundColor(readColor(colors, "matched-brace-background", paperColor));
     qsci->setMatchedBraceForegroundColor(readColor(colors, "matched-brace-foreground", textColor));
+    // This tint uses CSS alpha-last notation. Older editor colors use Qt's alpha-first notation.
+    const auto tint = OpenSCAD::parse_color(readString(colors, "brace-block-indicator", ""));
+    setBraceBlockColor(tint ? QColor::fromRgbF(tint->r(), tint->g(), tint->b(), tint->a())
+                            : defaultBraceBlockColor);
     qsci->setUnmatchedBraceBackgroundColor(readColor(colors, "unmatched-brace-background", paperColor));
     qsci->setUnmatchedBraceForegroundColor(readColor(colors, "unmatched-brace-foreground", textColor));
     qsci->setSelectionForegroundColor(readColor(colors, "selection-foreground", paperColor));
@@ -739,6 +794,7 @@ void ScintillaEditor::noColor()
   qsci->setSelectionBackgroundColor(QColor("LightSkyBlue"));
   qsci->setMatchedBraceBackgroundColor(QColor("LightBlue"));
   qsci->setMatchedBraceForegroundColor(Qt::black);
+  setBraceBlockColor(defaultBraceBlockColor);
   qsci->setUnmatchedBraceBackgroundColor(QColor("pink"));
   qsci->setUnmatchedBraceForegroundColor(Qt::black);
   qsci->setMarginsBackgroundColor(QColor("whiteSmoke"));
@@ -761,10 +817,16 @@ void ScintillaEditor::setHighlightScheme(const QString& name)
 {
   auto scheme = EditorColorMap::inst()->getColorScheme(name);
   if (scheme) {
-    setColormap(scheme.get());
+    setColormap(*scheme);
   } else {
     noColor();
   }
+}
+
+void ScintillaEditor::setBraceBlockColor(const QColor& color)
+{
+  qsci->setIndicatorForegroundColor(color, braceIndicatorNumber);
+  qsci->setIndicatorOutlineColor(color, braceIndicatorNumber);
 }
 
 void ScintillaEditor::insert(const QString& text)
@@ -1505,7 +1567,7 @@ void ScintillaEditor::onIndicatorReleased(int line, int col, Qt::KeyboardModifie
   // checking if indicator clicked is hyperlinkIndicator
   if (val >= hyperlinkIndicatorOffset &&
       val <= hyperlinkIndicatorOffset + static_cast<int>(indicatorData.size())) {
-    if (!indicatorsActive) {
+    if (!indicatorsActive && !qsci->hasSelectedText()) {
       QTimer::singleShot(0, this, [this] {
 #ifdef Q_OS_MACOS
         QToolTip::showText(QCursor::pos(), "Use <b>Cmd + Click</b> to open the file", this, rect(),

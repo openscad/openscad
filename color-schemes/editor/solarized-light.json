@@ -36,6 +36,7 @@
         "margin-foreground" : "#657b83",
         "matched-brace-background" : "#c7f6cb",
         "matched-brace-foreground" : "#cb4b16",
+        "brace-block-indicator" : "#c7f6cb70",
         "unmatched-brace-background" : "#ffcdcc",
         "unmatched-brace-foreground" : "#cb4b16",
         "error-marker" : "#ff0000",

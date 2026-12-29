@@ -11,4 +11,7 @@ private slots:
   void checkFileDropLogsToConsole();
   void copyColorName_data();
   void copyColorName();
+  void highlightMatchingBraceContents();
+  void braceBlockTint_data();
+  void braceBlockTint();
 };
