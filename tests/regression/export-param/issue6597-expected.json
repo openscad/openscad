@@ -152,6 +152,22 @@
       "type": "number"
     },
     {
+      "caption": "spinbox with two decimals",
+      "group": "Parameters",
+      "initial": 0.57,
+      "name": "SpinboxDecimals",
+      "step": 1.0,
+      "type": "number"
+    },
+    {
+      "caption": "spinbox with two decimals and step size 0.01",
+      "group": "Parameters",
+      "initial": 0.57,
+      "name": "SpinboxDecimalsWithStep",
+      "step": 0.01,
+      "type": "number"
+    },
+    {
       "caption": "Text box for string",
       "group": "Parameters",
       "initial": "hello",

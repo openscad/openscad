@@ -1,2 +1,3 @@
 # Test input that must keep its CRLF line endings
 tests/data/scad/customizer/crlf-line-endings.scad -text
+tests/data/scad/customizer/string-backslash-crlf.scad -text

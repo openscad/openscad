@@ -227,7 +227,7 @@ std::string collect_mesh_objects(MeshObjectList& object_list, PLib3MFModelObject
       if (has_transform) {
         PRINTDB("%scomponent transform matrix\n%s", boost::io::group(std::setw(2 * level), "") % cm);
       }
-      auto errmsg = collect_mesh_objects(object_list, componentobject, cm * m, loc, level + 1);
+      auto errmsg = collect_mesh_objects(object_list, componentobject, m * cm, loc, level + 1);
       if (!errmsg.empty()) {
         return errmsg;
       }

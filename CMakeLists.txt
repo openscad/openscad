@@ -80,8 +80,6 @@ option(BUILD_SHARED_LIBS "Build shared library" OFF)
 include(CMakeDependentOption)
 cmake_dependent_option(APPLE_UNIX "Build OpenSCAD in Unix mode in MacOS X instead of an Apple Bundle" OFF "APPLE" OFF)
 cmake_dependent_option(ENABLE_QTDBUS "Enable DBus input driver for Qt." ON "NOT HEADLESS" OFF)
-set(ENABLE_GAMEPAD "AUTO" CACHE STRING "Enable Qt5Gamepad input driver")
-set_property(CACHE ENABLE_GAMEPAD PROPERTY STRINGS "AUTO" "ON" "OFF")
 set(WASM_BUILD_TYPE "web" CACHE STRING
   "WebAssembly build type. Support web (builds an OpenSCAD module), node (standalone .js executable) or node-module (ES module for node)")
 
@@ -402,14 +400,16 @@ endif()
 set(OPENSCAD_LIB_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/objects")
 file(MAKE_DIRECTORY ${OPENSCAD_LIB_OUTPUT_DIR})
 
-# Default to Release build
-#if(NOT CMAKE_BUILD_TYPE)
-#  message(STATUS "CMAKE_BUILD_TYPE not specified.  Defaulting to 'Release'")
-#  message(STATUS "Usage: cmake -DCMAKE_BUILD_TYPE=[Debug|Release|RelWithDebInfo|MinSizeRel] .")
-#  set(CMAKE_BUILD_TYPE Release)
-#else()
-#  message(STATUS "CMAKE_BUILD_TYPE: ${CMAKE_BUILD_TYPE}")
-#endif()
+# Report the build type. Multi-config generators (e.g. Visual Studio) choose it at build time.
+get_property(OPENSCAD_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(OPENSCAD_MULTI_CONFIG)
+  message(STATUS "Build type: chosen at build time (${CMAKE_CONFIGURATION_TYPES})")
+elseif(CMAKE_BUILD_TYPE)
+  message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
+else()
+  message(STATUS "Build type: none, so the build is not optimized. "
+                 "Use -DCMAKE_BUILD_TYPE=RelWithDebInfo (or Release, Debug) to choose one.")
+endif()
 
 target_compile_options(OpenSCADLibInternal PUBLIC "$<$<CONFIG:DEBUG>:-DDEBUG>")
 target_compile_options(OpenSCADExe PUBLIC "$<$<CONFIG:DEBUG>:-DDEBUG>")
@@ -675,7 +675,7 @@ if(ENABLE_HIDAPI STREQUAL "AUTO")
     message(STATUS "HidAPI: ${HIDAPI_VERSION_STRING}")
   elseif(ALLOW_BUNDLED_HIDAPI)
     set(HIDAPI_SRC_DIR "src/ext/hidapi")
-    file(STRINGS "${HIDAPI_SRC_DIR}/VERSION" HIDAPI_VERSION_STRING)
+    file(STRINGS "${HIDAPI_SRC_DIR}/VERSION.txt" HIDAPI_VERSION_STRING)
     target_include_directories(OpenSCADLibInternal SYSTEM PUBLIC "${HIDAPI_SRC_DIR}")
     set(INPUT_DRIVER_HIDAPI_SOURCES "${HIDAPI_SRC_DIR}/hid.c" src/gui/input/HidApiInputDriver.cc)
     target_compile_definitions(OpenSCADLibInternal PUBLIC ENABLE_HIDAPI)
@@ -846,11 +846,6 @@ if(NOT HEADLESS)
   endif()
 
   if (USE_QT6)
-  # Validate Qt6 compatibility
-  if(ENABLE_GAMEPAD STREQUAL "ON")
-    message(FATAL_ERROR "Qt5Gamepad is not available when using Qt6. Set ENABLE_GAMEPAD to OFF or AUTO.")
-  endif()
-
   find_package(Qt6 COMPONENTS Core Core5Compat Widgets Multimedia OpenGL OpenGLWidgets Concurrent Network Svg ${QT_TEST_IF_ANY} REQUIRED QUIET)
     message(STATUS "Qt6: ${Qt6_VERSION}")
 
@@ -907,27 +902,6 @@ if(NOT HEADLESS)
       endif()
     else()
       message(STATUS "DBus input driver disabled per user request.")
-    endif()
-
-    if(ENABLE_GAMEPAD STREQUAL "AUTO")
-      # AUTO: try to find, fallback gracefully if not found
-      find_package(Qt5Gamepad QUIET)
-      if (Qt5Gamepad_FOUND)
-        message(STATUS "Qt5Gamepad input driver enabled")
-        set(GUI_SOURCES ${GUI_SOURCES} src/gui/input/QGamepadInputDriver.cc)
-        target_compile_definitions(OpenSCADLibInternal PUBLIC ENABLE_QGAMEPAD)
-      else()
-        message(STATUS "Qt5Gamepad input driver disabled (not found)")
-      endif()
-    elseif(ENABLE_GAMEPAD)
-      # Explicit ON: fail if not found
-      find_package(Qt5Gamepad REQUIRED)
-      message(STATUS "Qt5Gamepad input driver enabled")
-      set(GUI_SOURCES ${GUI_SOURCES} src/gui/input/QGamepadInputDriver.cc)
-      target_compile_definitions(OpenSCADLibInternal PUBLIC ENABLE_QGAMEPAD)
-    else()
-      # OFF: explicitly disabled
-      message(STATUS "Qt5Gamepad input driver disabled per user request")
     endif()
   endif()
 endif()
@@ -1688,7 +1662,7 @@ if (USE_QT6)
   if(NOT HEADLESS)
     target_link_libraries(OpenSCADLibInternal PUBLIC
       Qt6::Core Qt6::Core5Compat Qt6::Widgets Qt6::Multimedia Qt6::OpenGL Qt6::OpenGLWidgets Qt6::Concurrent Qt6::Network Qt6::Svg
-      ${QT6QSCINTILLA_LIBRARY} ${Qt6DBus_LIBRARIES} ${Qt6Gamepad_LIBRARIES}
+      ${QT6QSCINTILLA_LIBRARY} ${Qt6DBus_LIBRARIES}
     )
   endif()
   if(ENABLE_GUI_TESTS)
@@ -1705,7 +1679,7 @@ else()
   if(NOT HEADLESS)
     target_link_libraries(OpenSCADLibInternal PUBLIC
       Qt5::Core Qt5::Widgets Qt5::Multimedia Qt5::OpenGL Qt5::Concurrent Qt5::Network Qt5::Svg
-      ${QT5QSCINTILLA_LIBRARY} ${Qt5DBus_LIBRARIES} ${Qt5Gamepad_LIBRARIES}
+      ${QT5QSCINTILLA_LIBRARY} ${Qt5DBus_LIBRARIES}
     )
   endif()
   if(ENABLE_GUI_TESTS)
