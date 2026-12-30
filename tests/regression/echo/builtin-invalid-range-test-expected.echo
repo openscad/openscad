@@ -84,4 +84,11 @@ ECHO: "cylinder with both r/d and r1/r2/d1/d2 specified"
 WARNING: Cylinder arguments ambiguous: both "r" and "r1" specified in file builtin-invalid-range-test.scad, line 43
 WARNING: Cylinder arguments ambiguous: both "r" and "r2" specified in file builtin-invalid-range-test.scad, line 44
 WARNING: Cylinder arguments ambiguous: both "d" and "d1" specified in file builtin-invalid-range-test.scad, line 45
+ECHO: "color() out of range"
+WARNING: color() expects numbers between 0.0 and 1.0. Value of 1.2 is out of range in file builtin-invalid-range-test.scad, line 49
+WARNING: color() expects numbers between 0.0 and 1.0. Value of 1.3 is out of range in file builtin-invalid-range-test.scad, line 49
+WARNING: color() expects numbers between 0.0 and 1.0. Value of 1.4 is out of range in file builtin-invalid-range-test.scad, line 49
+WARNING: color() expects alpha between 0.0 and 1.0. Value of 1.5 is out of range in file builtin-invalid-range-test.scad, line 49
+WARNING: color() expects numbers between 0.0 and 1.0. Value of -1.0 is out of range in file builtin-invalid-range-test.scad, line 50
+WARNING: color() expects numbers between 0.0 and 1.0. Value of 2.0 is out of range in file builtin-invalid-range-test.scad, line 50
 
