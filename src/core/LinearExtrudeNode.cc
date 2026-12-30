@@ -50,7 +50,7 @@ std::shared_ptr<AbstractNode> builtin_linear_extrude(const ModuleInstantiation *
     {"height", "v", "scale", "center", "twist", "slices", "segments"}, {"convexity", "h"});
   parameters.set_caller("linear_extrude");
 
-  auto node = std::make_shared<LinearExtrudeNode>(inst, CurveDiscretizer(parameters, inst->location()));
+  auto node = std::make_shared<LinearExtrudeNode>(inst, CurveDiscretizer(parameters));
 
   double height = 100.0;
 
