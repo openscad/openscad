@@ -1066,7 +1066,7 @@ Value builtin_fragments(Arguments arguments, const Location& loc)
     r = rValue->toDouble();
   }
 
-  CurveDiscretizer discretizer(parameters, loc);
+  CurveDiscretizer discretizer(parameters);
   return discretizer.getCircularSegmentCount(r).value_or(3);
 }
 

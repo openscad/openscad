@@ -14,3 +14,6 @@ circle(d="x");
 // Out of range or wrong type dpi
 import("../../svg/benign.svg", dpi=0);
 import("../../svg/benign.svg", dpi="foo");
+
+// offset() warns about unusable special variables like the other modules
+offset(r=1, $fn=-1) square(1);

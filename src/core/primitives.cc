@@ -386,7 +386,7 @@ static std::shared_ptr<AbstractNode> builtin_sphere(const ModuleInstantiation *i
     Parameters::parse(std::move(arguments), inst->location(), {"r"}, {"d", "style"});
   parameters.set_caller("sphere");
 
-  auto node = std::make_shared<SphereNode>(inst, CurveDiscretizer(parameters, inst->location()));
+  auto node = std::make_shared<SphereNode>(inst, CurveDiscretizer(parameters));
 
   std::string dr_var;
   const auto r = parameters.lookupRadius(dr_var, "d", "r");
@@ -479,7 +479,7 @@ static std::shared_ptr<AbstractNode> builtin_cylinder(const ModuleInstantiation 
   Parameters parameters = Parameters::parse(std::move(arguments), inst->location(),
                                             {"h", "r1", "r2", "center"}, {"r", "d", "d1", "d2"});
   parameters.set_caller("cylinder");
-  auto node = std::make_shared<CylinderNode>(inst, CurveDiscretizer(parameters, inst->location()));
+  auto node = std::make_shared<CylinderNode>(inst, CurveDiscretizer(parameters));
 
   double h;
   if (parameters.validate_number("h", h)) {
@@ -738,7 +738,7 @@ static std::shared_ptr<AbstractNode> builtin_circle(const ModuleInstantiation *i
 {
   Parameters parameters = Parameters::parse(std::move(arguments), inst->location(), {"r"}, {"d"});
   parameters.set_caller("circle");
-  auto node = std::make_shared<CircleNode>(inst, CurveDiscretizer(parameters, inst->location()));
+  auto node = std::make_shared<CircleNode>(inst, CurveDiscretizer(parameters));
 
   std::string dr_var;
   const auto r = parameters.lookupRadius(dr_var, "d", "r");

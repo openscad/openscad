@@ -87,7 +87,7 @@ static std::shared_ptr<AbstractNode> do_import(const ModuleInstantiation *inst, 
     else if (ext == ".obj") actualtype = ImportType::OBJ;
   }
 
-  auto node = std::make_shared<ImportNode>(inst, actualtype, CurveDiscretizer(parameters, inst->location()));
+  auto node = std::make_shared<ImportNode>(inst, actualtype, CurveDiscretizer(parameters));
 
   node->filename = filename;
   const auto& layerval = parameters["layer"];

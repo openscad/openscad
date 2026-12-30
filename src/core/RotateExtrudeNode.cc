@@ -51,7 +51,7 @@ std::shared_ptr<AbstractNode> builtin_rotate_extrude(const ModuleInstantiation *
     Parameters::parse(std::move(arguments), inst->location(), {"angle", "start"}, {"convexity", "a"});
   parameters.set_caller("rotate_extrude");
 
-  auto node = std::make_shared<RotateExtrudeNode>(inst, CurveDiscretizer(parameters, inst->location()));
+  auto node = std::make_shared<RotateExtrudeNode>(inst, CurveDiscretizer(parameters));
 
   node->convexity = std::max(2, static_cast<int>(parameters["convexity"].toDouble()));
 

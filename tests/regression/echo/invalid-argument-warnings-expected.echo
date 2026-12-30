@@ -14,3 +14,4 @@ WARNING: sphere(..., r="a") Invalid type: expected number, found string in file 
 WARNING: circle(..., d="x") Invalid type: expected number, found string in file invalid-argument-warnings.scad, line 12
 WARNING: import(..., dpi=0) argument is out of range, using 72 in file invalid-argument-warnings.scad, line 15
 WARNING: import(..., dpi="foo") Invalid type: expected number, found string in file invalid-argument-warnings.scad, line 16
+WARNING: $fn negative - setting to 0 in file invalid-argument-warnings.scad, line 19

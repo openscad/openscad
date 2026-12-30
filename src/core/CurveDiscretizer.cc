@@ -44,8 +44,9 @@ double lookupSpecial(const Parameters& parameters, const std::string& name, doub
 
 }  // namespace
 
-CurveDiscretizer::CurveDiscretizer(const Parameters& parameters, const Location& loc)
+CurveDiscretizer::CurveDiscretizer(const Parameters& parameters)
 {
+  const Location& loc = parameters.location();
   const bool warn = !loc.isNone();
   fn = lookupSpecial(parameters, "$fn", DEFAULT_FN, warn);
   fe = Feature::ExperimentalDiscretizationByError.is_enabled()

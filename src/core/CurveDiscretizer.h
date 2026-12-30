@@ -26,9 +26,9 @@ public:
 
   /**
    * Reads $fn, $fs, $fa (and $fe) from the parameters. Unusable values are replaced, with a
-   * warning unless loc is Location::NONE.
+   * warning at the location of the parameters.
    */
-  CurveDiscretizer(const Parameters& parameters, const Location& loc = Location::NONE);
+  explicit CurveDiscretizer(const Parameters& parameters);
 
   CurveDiscretizer(double segmentsPerCircle);
 
