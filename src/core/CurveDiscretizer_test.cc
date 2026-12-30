@@ -127,3 +127,24 @@ TEST_CASE("$fe rounds the number of sides up to a multiple of four",
     }
   }
 }
+
+TEST_CASE("$fs clamps at 0.001 while $fa remains clamped at 0.01",
+          "[CurveDiscretizer][getCircularSegmentCount]")
+{
+  const auto makeDiscretizerWithFsFa = [](double fs, double fa) {
+    return CurveDiscretizer([fs, fa](const char *name) -> std::optional<double> {
+      const std::string key(name);
+      if (key == "fs") return fs;
+      if (key == "fa") return fa;
+      return std::nullopt;
+    });
+  };
+
+  // For r=0.01, fs=0.001 yields ceil(2 * pi * 0.01 / 0.001) = 63 segments.
+  // The old 0.01 floor would have produced ceil(2 * pi) = 7.
+  CHECK(makeDiscretizerWithFsFa(0.001, 0.01).getCircularSegmentCount(0.01, 360.0) == 63);
+  CHECK(makeDiscretizerWithFsFa(0.0005, 0.01).getCircularSegmentCount(0.01, 360.0) == 63);
+
+  // $fa still clamps at 0.01: for r=1000, $fa limits the count to 360 / 0.01 = 36000.
+  CHECK(makeDiscretizerWithFsFa(0.001, 0.001).getCircularSegmentCount(1000.0, 360.0) == 36000);
+}

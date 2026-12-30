@@ -28,9 +28,9 @@ WARNING: color() expects numbers between 0.0 and 1.0. Value of -1.0 is out of ra
 WARNING: color() expects numbers between 0.0 and 1.0. Value of 2.0 is out of range in file errors-warnings.scad, line 42
 WARNING: Unknown color name "notAName" in file errors-warnings.scad, line 43
 WARNING: Ignoring unknown module 'box' in file errors-warnings.scad, line 44
-WARNING: $fs too small - clamping to 0.010000 in file errors-warnings.scad, line 46
+WARNING: $fs too small - clamping to 0.001000 in file errors-warnings.scad, line 46
 WARNING: $fa too small - clamping to 0.010000 in file errors-warnings.scad, line 47
-WARNING: $fs too small - clamping to 0.010000 in file errors-warnings.scad, line 54
+WARNING: $fs too small - clamping to 0.001000 in file errors-warnings.scad, line 54
 WARNING: $fa too small - clamping to 0.010000 in file errors-warnings.scad, line 55
 WARNING: argument "center" supplied more than once in file errors-warnings.scad, line 58
 WARNING: argument "r" supplied more than once in file errors-warnings.scad, line 59
