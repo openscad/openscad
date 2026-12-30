@@ -23,9 +23,11 @@
 
   // Note: Additionally to the NVIDIA driver, the NVIDIA Container Tookit needs to be installed on the host.
   "runArgs": [
-    "--gpus=all"
+    "--gpus=all",
+    "-e", "NVIDIA_DRIVER_CAPABILITIES=all",
+    "-e", "DISPLAY=${localEnv:DISPLAY}"
   ],
   "mounts": [
-    "source=${localEnv:XAUTHORITY},target=/home/vscode/.Xauthority,type=bind,consistency=cached"
+    "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind,consistency=cached"
   ]
 }
