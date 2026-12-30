@@ -89,6 +89,10 @@ WARNING: color() expects numbers between 0.0 and 1.0. Value of 1.2 is out of ran
 WARNING: color() expects numbers between 0.0 and 1.0. Value of 1.3 is out of range in file builtin-invalid-range-test.scad, line 49
 WARNING: color() expects numbers between 0.0 and 1.0. Value of 1.4 is out of range in file builtin-invalid-range-test.scad, line 49
 WARNING: color() expects alpha between 0.0 and 1.0. Value of 1.5 is out of range in file builtin-invalid-range-test.scad, line 49
-WARNING: color() expects numbers between 0.0 and 1.0. Value of -1.0 is out of range in file builtin-invalid-range-test.scad, line 50
-WARNING: color() expects numbers between 0.0 and 1.0. Value of 2.0 is out of range in file builtin-invalid-range-test.scad, line 50
+WARNING: color() expects numbers between 0.0 and 1.0. Value of -1 is out of range in file builtin-invalid-range-test.scad, line 50
+WARNING: color() expects numbers between 0.0 and 1.0. Value of 2 is out of range in file builtin-invalid-range-test.scad, line 50
+WARNING: color() expects numbers between 0.0 and 1.0. Value of 1.00392 is out of range in file builtin-invalid-range-test.scad, line 51
+WARNING: color() expects numbers between 0.0 and 1.0. Value of 1.00784 is out of range in file builtin-invalid-range-test.scad, line 51
+WARNING: color() expects numbers between 0.0 and 1.0. Value of -0.00392157 is out of range in file builtin-invalid-range-test.scad, line 51
+WARNING: color() expects alpha between 0.0 and 1.0. Value of -0.00784314 is out of range in file builtin-invalid-range-test.scad, line 51
 

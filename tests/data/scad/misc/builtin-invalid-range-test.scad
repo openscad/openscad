@@ -48,3 +48,4 @@ cylinder(d=1, d1=1);    // Check that it reports d/d1.
 echo("color() out of range");
 color([1.2, 1.3, 1.4], 1.5);
 color([-1, 0, 1, 2]);
+color([256/255, 257/255, -1/255], -2/255);
