@@ -100,6 +100,9 @@ private:
 #endif
   QImage frame;  // Used by grabFrame() and save()
 
+#ifdef Q_OS_WIN
+  bool event(QEvent *event) override;
+#endif
   void wheelEvent(QWheelEvent *event) override;
   void mousePressEvent(QMouseEvent *event) override;
   void mouseMoveEvent(QMouseEvent *event) override;
