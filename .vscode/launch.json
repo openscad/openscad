@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "launch (Linux)",
+      "name": "launch (Linux, WSL)",
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/build/openscad",
