@@ -95,7 +95,7 @@ void SurfaceNode::convert_image(img_data_t& data, const std::vector<uint8_t>& im
   data.width = width;
   data.height = height;
   data.resize((size_t)width * height);
-  double min_val = 200;
+  double min_val = 1;  // createGeometry() subtracts 1, keeping the base at or below Z = 0.
   for (unsigned int y = 0; y < height; ++y) {
     for (unsigned int x = 0; x < width; ++x) {
       long idx = 8l * (y * width + x);

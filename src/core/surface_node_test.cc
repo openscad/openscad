@@ -28,6 +28,7 @@ TEST_CASE("SurfaceNode 8-bit and 16-bit PNG import", "[core][SurfaceNode]")
     CHECK(data[1] == Catch::Approx(100.0 / 65535.0 * 65535.0).margin(1e-4));
     CHECK(data[2] == Catch::Approx(100.0 / 65535.0 * 0.0).margin(1e-4));
     CHECK(data[3] == Catch::Approx(100.0 / 65535.0 * 21845.0).margin(1e-4));
+    CHECK(data.min_value() == 0);  // A black pixel puts the base at Z = -1.
   }
 
   SECTION("16-bit PNG import preserves 16-bit depth precision")
@@ -47,6 +48,7 @@ TEST_CASE("SurfaceNode 8-bit and 16-bit PNG import", "[core][SurfaceNode]")
     CHECK(data[0] == Catch::Approx(expected_z0).margin(1e-6));
     CHECK(data[1] == Catch::Approx(expected_z1).margin(1e-6));
     CHECK(data[1] > data[0]);
+    CHECK(data.min_value() == 1);  // Both heights exceed 1, so the base stays at Z = 0.
   }
 
   SECTION("invert scales identically for 8-bit and 16-bit inputs")
