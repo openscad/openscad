@@ -116,7 +116,7 @@ get_qt5_deps_debian()
 {
  apt-get -y install \
   libqscintilla2-qt5-dev libqt5multimedia5-plugins libqt5opengl5-dev \
-  libqt5svg5-dev qt5-qmake qtbase5-dev qtmultimedia5-dev libqt5gamepad5-dev
+  libqt5svg5-dev qt5-qmake qtbase5-dev qtmultimedia5-dev
 }
 
 get_qt6_deps_debian()

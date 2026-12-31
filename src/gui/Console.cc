@@ -207,7 +207,7 @@ void Console::on_actionSaveAs_triggered()
                            .arg(QDir::toNativeSeparators(fileName), file.errorString()));
     return;
   }
-  LOG("Console content saved to '%1$s'.", fileName.toStdString());
+  this->addMessage(Message{"Console content saved to '" + fileName.toStdString() + "'."});
 }
 
 void Console::contextMenuEvent(QContextMenuEvent *event)

@@ -68,7 +68,6 @@ class AIDock;
 #include "io/export_enums.h"
 #include "ui_MainWindow.h"
 #include "utils/printutils.h"
-#include "utils/scope_guard.hpp"
 
 class UXTest;
 class MainWindow : public QMainWindow, public Ui::MainWindow, public InputEventHandler
@@ -373,10 +372,11 @@ public:
   void setCurrentOutput();
   void clearCurrentOutput();
   void hideCurrentOutput();
-  auto scopedSetCurrentOutput()
+  ScopedOutputHandler scopedSetCurrentOutput()
   {
-    setCurrentOutput();
-    return sg::make_scope_guard([this] { clearCurrentOutput(); });
+    return ScopedOutputHandler({.output = &MainWindow::consoleOutput,
+                                .diagnostic = &MainWindow::errorLogOutput,
+                                .userdata = this});
   }
   bool isEmpty();
 

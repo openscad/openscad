@@ -10,6 +10,7 @@ Existing designs may produce errors or different results:
 
 * extra commas - e.g. `[1,,2]` or `foo(1,,2)` - were previously ignored and are no longer allowed.
 * surface() now preserves the full precision of 16-bit PNG heightmaps instead of truncating them to 8 bits #6950
+* color() with a list that isn't 3 or 4 numbers (e.g. `[0.5]`) now leaves the color unset with a warning, instead of padding the list with 1.0 #7386
 * The removals listed under Removed below
 
 **New Warnings**
@@ -20,6 +21,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
 * offset() with both r= and delta= specified #6348
 * Passing children to modules that don't accept them #3759
 * rotate_extrude() with an odd $fn and no angle= (see Deprecations) #5553
+* color() with a c that isn't a string or list, or an alpha that isn't a finite number (previously ignored silently) #7386
 * New deprecations as listed below.
 
 **Language Features**
@@ -68,6 +70,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
 * Geometry
   * 2D precision issues #3794 
   * Round up number of fragments in rotate_extrude #4540
+  * rotate_extrude() shares vertices on the axis instead of creating zero-area triangles #7330
 
 * Misc
   * Added WASM build #4128
@@ -88,6 +91,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
   * PDF export options for fill and stroke #5863
   * Security improvements to SVG import #7180
   * 3D mesh exports (STL, OFF, OBJ, VRML, 3MF, POV-Ray) are now sorted for predictable, diffable output #420 #4950 #7229
+  * DXF import: INSERT takes the block's base point into account, so inserted blocks with a non-zero base point are placed differently than before #7369
 
 * GUI
   * Edit call-tips fixes #3744
@@ -125,18 +129,18 @@ These don't change the result, but stop rendering if warnings are made fatal (--
     * Removed support for editing large vectors (usability issue)
     * Negative numbers now behave correctly #3773
     * Sliders work better #3778
+    * A plain /* */ comment no longer ends a group #7355
   * Preferences
     * Console font configurable #3623
     * Make customizer font and size selectable. #4946
     * add auto clear console option to preferences #4228
-    * Add Option to Swap Mouse Buttons on 3DView #4241
-    * Configurable mouse behaviour for 3D navigation #5874
+    * Configurable mouse behaviour for 3D navigation, with presets #4241 #5874
     * Configurable application font #6064
 
 
 * Cmd-line
-  * --enable-all #3874
-  * --summary all|camera|cache|time|geometry|bounding-box #3877
+  * --enable=all #3874
+  * --summary all|camera|cache|time|geometry|bounding-box|area #3877
   * --summary-file filename|-
   * Linux: Can render files to PNG without X11/GLX
   * Rename --render=cgal to --render=force to force-convert to the current backend-specific geometry #4822
@@ -145,6 +149,7 @@ These don't change the result, but stop rendering if warnings are made fatal (--
   * --animate-sharding=<shard>/<num_shards> #5473 #7203
   * Add -O export option parameter #5577
   * --reset-window-settings to reset window placement and fonts #6065
+  * -q no longer hides fatal errors #7327
 
 
 **Removed:**
@@ -156,9 +161,11 @@ No longer supported. Most of these were deprecated in earlier releases:
 * AMF import/export #6988
 * Support for OpenGL < 2.1
 * dxf_linear_extrude(), dxf_rotate_extrude(), import_dxf(), import_stl() and import_off() #5559
+* The filename= and layername= parameters of import(); use file= and layer=
 * The -s and -x cmd-line options #5733
 * The child() and assign() modules #6428
 * The triangles= parameter to polyhedron() #6825
+* The file=, layer= and origin= parameters of linear_extrude() and rotate_extrude(), and scale= of rotate_extrude(); use import() as the child instead #5559
 * The MCAD library is no longer bundled with OpenSCAD; it can be downloaded separately from https://github.com/openscad/MCAD/releases/tag/2026.11 #6982
 
 **Deprecations:**

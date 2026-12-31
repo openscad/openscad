@@ -1,0 +1,3449 @@
+# Japanese translation for OpenSCAD.
+# Copyright (C) 2026 THE OpenSCAD'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the OpenSCAD package.
+# Yuki Kondo <yukilab.m@gmail.com>, 2026.
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: OpenSCAD 2026.09.06\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-09-06 23:38+0200\n"
+"PO-Revision-Date: 2026-12-27 19:30+0900\n"
+"Last-Translator: Yuki Kondo <yukilab.m@gmail.com>\n"
+"Language-Team: Japanese\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AboutDialog.h:102
+#: src/gui/AboutDialog.h:20
+msgid "About OpenSCAD"
+msgstr "OpenSCAD について"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AboutDialog.h:104
+#: build/OpenSCADLibInternal_autogen/include/ui_LaunchingScreen.h:304
+msgid ""
+"<html><head/><body>\n"
+"<p style=\"font-family: 'Open Sans', 'Droid Sans', 'sans-serif'; font-weight: bold; padding-bottom: 0; margin-bottom: 0; font-size: 22pt;\"><span style=\"color: green;\">Open</span>SCAD</p>\n"
+"<p style=\"font-family: 'Open Sans', 'Droid Sans', 'sans-serif'; font-weight: normal; font-size: 14pt; padding-top: 0; margin-top: 0; margin-left: 2em;\">The Programmers Solid 3D CAD Modeller</p>\n"
+"</body></html>\n"
+"\n"
+"\n"
+msgstr ""
+"<html><head/><body>\n"
+"<p style=\"font-family: 'Open Sans', 'Droid Sans', 'sans-serif'; font-weight: bold; padding-bottom: 0; margin-bottom: 0; font-size: 22pt;\"><span style=\"color: green;\">Open</span>SCAD</p>\n"
+"<p style=\"font-family: 'Open Sans', 'Droid Sans', 'sans-serif'; font-weight: normal; font-size: 14pt; padding-top: 0; margin-top: 0; margin-left: 2em;\">プログラマーのためのソリッド 3D CAD モデラー</p>\n"
+"</body></html>\n"
+"\n"
+"\n"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AboutDialog.h:111
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:516
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:634
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportSvgDialog.h:222
+#: build/OpenSCADLibInternal_autogen/include/ui_OctoPrintApiKeyDialog.h:110
+#: build/OpenSCADLibInternal_autogen/include/ui_PrintInitDialog.h:186
+msgid "OK"
+msgstr "OK"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Animate.h:275
+msgid "Animate"
+msgstr "アニメーション"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Animate.h:276
+#: build/OpenSCADLibInternal_autogen/include/ui_Animate.h:278
+msgid "Toggle animation pause/unpause"
+msgstr "アニメーションの一時停止/再開を切り替え"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Animate.h:280
+#: build/OpenSCADLibInternal_autogen/include/ui_Animate.h:282
+msgid "Move to beginning (first frame)"
+msgstr "先頭へ移動 (最初のフレーム)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Animate.h:284
+#: build/OpenSCADLibInternal_autogen/include/ui_Animate.h:286
+msgid "Step one frame back"
+msgstr "1 フレーム戻る"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Animate.h:288
+#: build/OpenSCADLibInternal_autogen/include/ui_Animate.h:290
+msgid "Step one frame forward"
+msgstr "1 フレーム進む"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Animate.h:292
+#: build/OpenSCADLibInternal_autogen/include/ui_Animate.h:294
+msgid "Move to end (last frame)"
+msgstr "末尾へ移動 (最後のフレーム)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Animate.h:296
+msgid "Time:"
+msgstr "時間:"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Animate.h:297
+msgid "FPS:"
+msgstr "FPS:"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Animate.h:298
+msgid "Steps:"
+msgstr "ステップ数:"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Animate.h:299
+msgid "Dump Pictures"
+msgstr "画像を保存"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:852
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:362
+#: build/OpenSCADLibInternal_autogen/include/ui_MouseConfigWidget.h:214
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2464
+msgid "Preferences"
+msgstr "環境設定"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:853
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:854
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:858
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:862
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:864
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:866
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:868
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:870
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:881
+msgid "Trim"
+msgstr "トリム"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:855
+msgid "Reset Trim"
+msgstr "トリムをリセット"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:856
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:859
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:860
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:861
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:863
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:865
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:867
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:869
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:880
+msgid "DeadZone"
+msgstr "デッドゾーン"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:857
+msgid "Auto Trim Axes"
+msgstr "軸を自動トリム"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:871
+msgid "Axis 2"
+msgstr "軸 2"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:872
+msgid "Axis 0"
+msgstr "軸 0"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:873
+msgid "Axis 3"
+msgstr "軸 3"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:874
+msgid "Axis 6"
+msgstr "軸 6"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:875
+msgid "Axis 8"
+msgstr "軸 8"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:876
+msgid "Axis 7"
+msgstr "軸 7"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:877
+msgid "Axis 5"
+msgstr "軸 5"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:878
+msgid "Axis 1"
+msgstr "軸 1"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:879
+msgid "Axis 4"
+msgstr "軸 4"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:882
+#: build/OpenSCADLibInternal_autogen/include/ui_ViewportControl.h:279
+msgid "Rotation"
+msgstr "回転"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:883
+msgid "Zoom"
+msgstr "ズーム"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:884
+msgid "X"
+msgstr "X"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:885
+msgid "Gain"
+msgstr "ゲイン"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:886
+msgid "Y"
+msgstr "Y"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:887
+msgid "Z"
+msgstr "Z"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:888
+#: build/OpenSCADLibInternal_autogen/include/ui_ViewportControl.h:280
+msgid "Translation"
+msgstr "移動"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:889
+msgid "ViewPort rel.<br/>Translation"
+msgstr "ビューポート相対<br/>移動"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:890
+msgid "ViewPort rel.<br />Rotation"
+msgstr "ビューポート相対<br />回転"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:891
+msgid "Axis Setup:"
+msgstr "軸の設定:"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:892
+msgid "<b>Driver selection:</b> <i>(changes requires restarting OpenSCAD)</i>"
+msgstr "<b>ドライバーの選択:</b> <i>(変更には OpenSCAD の再起動が必要です)</i>"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:893
+msgid "SpaceNav"
+msgstr "SpaceNav"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:894
+msgid "HIDAPI"
+msgstr "HIDAPI"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:895
+msgid "QGamepad"
+msgstr "QGamepad"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:896
+msgid "Joystick"
+msgstr "ジョイスティック"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:897
+msgid "DBus"
+msgstr "DBus"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:898
+msgid "Axes Mapping:"
+msgstr "軸の割り当て:"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:899
+msgid "Status:"
+msgstr "状態:"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:900
+msgid "TextLabel"
+msgstr "TextLabel"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_AxisConfigWidget.h:901
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2468
+msgid "Update"
+msgstr "更新"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:363
+msgid "Button 19"
+msgstr "ボタン 19"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:364
+msgid "Button 5"
+msgstr "ボタン 5"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:365
+msgid "Button 14"
+msgstr "ボタン 14"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:366
+msgid "Button 7"
+msgstr "ボタン 7"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:367
+msgid "Button 16"
+msgstr "ボタン 16"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:368
+msgid "Button 20"
+msgstr "ボタン 20"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:369
+msgid "Button 1"
+msgstr "ボタン 1"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:370
+msgid "Button 21"
+msgstr "ボタン 21"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:371
+msgid "Button 18"
+msgstr "ボタン 18"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:372
+msgid "Button 0"
+msgstr "ボタン 0"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:373
+msgid "Button 4"
+msgstr "ボタン 4"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:374
+msgid "Button 10"
+msgstr "ボタン 10"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:375
+msgid "Button 6"
+msgstr "ボタン 6"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:376
+msgid "Button 8"
+msgstr "ボタン 8"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:377
+msgid "Button 15"
+msgstr "ボタン 15"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:378
+msgid "Button 11"
+msgstr "ボタン 11"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:379
+msgid "Button 3"
+msgstr "ボタン 3"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:380
+msgid "Button 23"
+msgstr "ボタン 23"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:381
+msgid "Button 9"
+msgstr "ボタン 9"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:382
+msgid "Button 2"
+msgstr "ボタン 2"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:383
+msgid "Button 13"
+msgstr "ボタン 13"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:384
+msgid "Button 12"
+msgstr "ボタン 12"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:385
+msgid "Button 17"
+msgstr "ボタン 17"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ButtonConfigWidget.h:386
+msgid "Button 22"
+msgstr "ボタン 22"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ChatWidget.h:194
+msgid "AI Chat"
+msgstr "AI チャット"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ChatWidget.h:195
+#: src/gui/ai/ChatWidget.cc:138
+msgid "AI Assistant"
+msgstr "AI アシスタント"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ChatWidget.h:197
+msgid "Chat options"
+msgstr "チャットのオプション"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ChatWidget.h:199
+msgid "☰"
+msgstr "☰"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ChatWidget.h:201
+#: src/gui/ai/ChatWidget.cc:140
+msgid "Clear chat history"
+msgstr "チャット履歴を消去"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ChatWidget.h:203
+#: build/OpenSCADLibInternal_autogen/include/ui_Console.h:42
+#: src/gui/ai/ChatWidget.cc:139
+msgid "Clear"
+msgstr "消去"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ChatWidget.h:204
+#: src/gui/ai/ChatWidget.cc:141 src/gui/ai/ChatWidget.cc:630
+msgid "Send"
+msgstr "送信"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ChatWidget.h:206
+msgid "Grab active 3D viewport frame and camera metadata"
+msgstr "アクティブな 3D ビューポートのフレームとカメラのメタデータを取得"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ChatWidget.h:208
+msgid "Analyze Screen"
+msgstr "画面を解析"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ChatWidget.h:210
+msgid "Attach local image file"
+msgstr "ローカルの画像ファイルを添付"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ChatWidget.h:212
+#: src/gui/ai/ChatWidget.cc:508
+msgid "Attach Image"
+msgstr "画像を添付"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ChatWidget.h:214
+msgid ""
+"Agentic mode: allow the AI to call tools in multiple automatic turns per "
+"request"
+msgstr "エージェントモード: AI がリクエストごとに複数のターンを自動でツール呼び出しできるようにする"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ChatWidget.h:216
+msgid "Agentic"
+msgstr "エージェント"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:399
+msgid "Color List"
+msgstr "色リスト"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:400
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:402
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:404
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:406
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:292
+msgid "Reset Sample Text"
+msgstr "サンプルテキストをリセット"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:408
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:410
+msgid "Copy Color Name"
+msgstr "色名をコピー"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:412
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:414
+msgid "Copy Color RGB"
+msgstr "色の RGB をコピー"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:416
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:305
+msgid "Filter"
+msgstr "フィルター"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:417
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:446
+msgid "Color name"
+msgstr "色名"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:418
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:309
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2522
+#: src/core/Settings.cc:161 src/core/Settings.cc:498
+msgid "Fixed"
+msgstr "固定文字列"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:419
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:310
+#: src/core/Settings.cc:499
+msgid "Wildcard"
+msgstr "ワイルドカード"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:420
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:311
+#: src/core/Settings.cc:500
+msgid "RegExp"
+msgstr "正規表現"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:422
+msgid "Sort order"
+msgstr "並び順"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:423
+msgid "Ascending"
+msgstr "昇順"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:424
+msgid "Descending"
+msgstr "降順"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:425
+msgid "Alphabetically"
+msgstr "アルファベット順"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:426
+#: src/core/Settings.cc:510
+msgid "By color"
+msgstr "色順"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:427
+#: src/core/Settings.cc:511
+msgid "By color warmth"
+msgstr "色の暖かさ順"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:428
+#: src/core/Settings.cc:512
+msgid "By lightness"
+msgstr "明度順"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:430
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:316
+msgid "Selection"
+msgstr "選択"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:433
+msgid "Reset background color"
+msgstr "背景色をリセット"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:435
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:439
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:451
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:455
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:476
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:477
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:513
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:620
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:621
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:627
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:628
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:631
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportSvgDialog.h:209
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportSvgDialog.h:210
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportSvgDialog.h:216
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportSvgDialog.h:217
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportSvgDialog.h:220
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterWidget.h:177
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2597
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2604
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2652
+msgid "..."
+msgstr "..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:437
+msgid "Select background color"
+msgstr "背景色を選択"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:440
+msgid "Color RGB"
+msgstr "色 RGB"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:441
+msgid "As Foreground"
+msgstr "前景色として"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:442
+msgid "As Background"
+msgstr "背景色として"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:443
+msgid "R:"
+msgstr "R:"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:444
+msgid "G:"
+msgstr "G:"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:445
+msgid "B:"
+msgstr "B:"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:449
+msgid "Reset foreground color"
+msgstr "前景色をリセット"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ColorList.h:453
+msgid "Select foreground color"
+msgstr "前景色を選択"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Console.h:44
+msgid "Clear console"
+msgstr "コンソールを消去"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Console.h:46
+msgid "Save As..."
+msgstr "名前を付けて保存..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Console.h:48
+msgid "Save console content to file"
+msgstr "コンソールの内容をファイルに保存"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ErrorLog.h:92
+msgid "Error Log"
+msgstr "エラーログ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ErrorLog.h:93
+#: build/OpenSCADLibInternal_autogen/include/ui_ViewportControl.h:267
+msgid "RowSelected"
+msgstr "行が選択されました"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ErrorLog.h:95
+#: build/OpenSCADLibInternal_autogen/include/ui_ViewportControl.h:269
+msgid "Return"
+msgstr "戻る"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ErrorLog.h:98
+msgid "double click to jump to file and line"
+msgstr "ダブルクリックでファイルと行へジャンプ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ErrorLog.h:100
+msgid "&Show"
+msgstr "表示(&S)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ErrorLog.h:101
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:306
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1307
+msgid "All"
+msgstr "すべて"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ErrorLog.h:102
+msgid "ERROR"
+msgstr "エラー"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ErrorLog.h:103
+msgid "WARNING"
+msgstr "警告"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ErrorLog.h:104
+msgid "UI-WARNING"
+msgstr "UI 警告"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ErrorLog.h:105
+msgid "FONT-WARNING"
+msgstr "フォント警告"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ErrorLog.h:106
+msgid "EXPORT-WARNING"
+msgstr "エクスポート警告"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ErrorLog.h:107
+msgid "EXPORT-ERROR"
+msgstr "エクスポートエラー"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ErrorLog.h:108
+msgid "DEPRECATED"
+msgstr "非推奨"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:457
+msgid "Export 3MF Options"
+msgstr "3MF エクスポートのオプション"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:459
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:552
+msgid ""
+"<html><head/><body><p>Set the PDF page (paper) size.  </p></body></html>"
+msgstr "<html><head/><body><p>PDF のページ (用紙) サイズを設定します。</p></body></html>"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:461
+msgid "Unit"
+msgstr "単位"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:462
+#: src/core/Settings.cc:443
+msgid "Micron"
+msgstr "マイクロメートル"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:463
+msgid "Millimeter (default)"
+msgstr "ミリメートル (デフォルト)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:464
+#: src/core/Settings.cc:445
+msgid "Centimeter"
+msgstr "センチメートル"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:465
+#: src/core/Settings.cc:446
+msgid "Meter"
+msgstr "メートル"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:466
+#: src/core/Settings.cc:447
+msgid "Inch"
+msgstr "インチ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:467
+msgid "Foot"
+msgstr "フィート"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:471
+msgid "Colors"
+msgstr "色"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:472
+msgid "Use colors from model and color scheme"
+msgstr "モデルとカラースキームの色を使用"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:473
+#: src/core/Settings.cc:436
+msgid "No colors"
+msgstr "色なし"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:474
+msgid "Use selected color for all objects"
+msgstr "すべてのオブジェクトに選択した色を使用"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:478
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:563
+msgid "Meta data"
+msgstr "メタデータ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:479
+msgid ""
+"The fields Title, Application and CreationDate are always filled in the "
+"exported file when meta data is enabled."
+msgstr "メタデータが有効な場合、タイトル、アプリケーション、作成日の各フィールドはエクスポートされるファイルに常に書き込まれます。"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:481
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:572
+msgid "A copyright associated with this document"
+msgstr "このドキュメントに関連付けられた著作権"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:483
+msgid "Copyright"
+msgstr "著作権"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:484
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:569
+msgid "Title, leave empty to use the file name"
+msgstr "タイトル。空欄の場合はファイル名を使用"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:485
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterDescriptionWidget.h:100
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterDescriptionWidget.h:101
+msgid "Description"
+msgstr "説明"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:486
+msgid "Designer"
+msgstr "デザイナー"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:487
+msgid "License terms"
+msgstr "ライセンス条項"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:489
+msgid "An industry rating associated with this document"
+msgstr "このドキュメントに関連付けられた業界レーティング"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:494
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:576
+msgid "A name for a designer of this document"
+msgstr "このドキュメントのデザイナーの名前"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:498
+msgid "Rating"
+msgstr "レーティング"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:500
+msgid "License information associated with this document"
+msgstr "このドキュメントに関連付けられたライセンス情報"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:504
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:566
+msgid "A description of the document"
+msgstr "ドキュメントの説明"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:507
+msgid "Format"
+msgstr "形式"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:508
+msgid "Decimal precision"
+msgstr "小数の精度"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:509
+msgid "Export colors as"
+msgstr "色のエクスポート形式"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:511
+msgid "Reset value to the default decimal precision value."
+msgstr "値をデフォルトの小数精度にリセットします。"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:514
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:632
+#: build/OpenSCADLibInternal_autogen/include/ui_PrintInitDialog.h:184
+msgid "Always show dialog"
+msgstr "常にダイアログを表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Export3mfDialog.h:515
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:633
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportSvgDialog.h:221
+#: build/OpenSCADLibInternal_autogen/include/ui_OctoPrintApiKeyDialog.h:109
+#: build/OpenSCADLibInternal_autogen/include/ui_PrintInitDialog.h:185
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:550
+msgid "Export PDF Options"
+msgstr "PDF エクスポートのオプション"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:554
+msgid "Page Size"
+msgstr "ページサイズ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:555
+#: src/core/Settings.cc:388
+msgid "A6 (105 x 148 mm)"
+msgstr "A6 (105 x 148 mm)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:556
+#: src/core/Settings.cc:389
+msgid "A5 (148 x 210 mm)"
+msgstr "A5 (148 x 210 mm)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:557
+#: src/core/Settings.cc:390
+msgid "A4 (210x297 mm)"
+msgstr "A4 (210x297 mm)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:558
+#: src/core/Settings.cc:391
+msgid "A3 (297x420 mm)"
+msgstr "A3 (297x420 mm)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:559
+#: src/core/Settings.cc:392
+msgid "Letter (8.5x11 in)"
+msgstr "レター (8.5x11 in)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:560
+#: src/core/Settings.cc:393
+msgid "Legal (8.5x14 in)"
+msgstr "リーガル (8.5x14 in)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:561
+#: src/core/Settings.cc:394
+msgid "Tabloid (11x17 in)"
+msgstr "タブロイド (11x17 in)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:564
+msgid ""
+"The fields Title, Creator and CreateDate are always filled in the exported "
+"file when meta data is enabled."
+msgstr "メタデータが有効な場合、タイトル、作成者、作成日の各フィールドはエクスポートされるファイルに常に書き込まれます。"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:570
+msgid "Subject"
+msgstr "件名"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:574
+msgid "Keywords"
+msgstr "キーワード"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:579
+msgid "Author"
+msgstr "作成者"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:582
+msgid ""
+"<html><head/><body><p>Set the direction of the largest page "
+"dimension.</p></body></html>"
+msgstr "<html><head/><body><p>ページの最も長い辺の向きを設定します。</p></body></html>"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:584
+msgid "Page Orientation"
+msgstr "ページの向き"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:585
+#: src/core/Settings.cc:398
+msgid "Portrait (Vertical)"
+msgstr "縦 (垂直)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:587
+#: src/core/Settings.cc:399
+msgid "Landscape (Horizontal)"
+msgstr "横 (水平)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:589
+msgid ""
+"<html><head/><body><p>Determine best orientation based on maximum geometry "
+"dimension.</p></body></html>"
+msgstr "<html><head/><body><p>ジオメトリの最大寸法に基づいて最適な向きを決めます。</p></body></html>"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:591
+#: src/core/Settings.cc:400
+msgid "Auto"
+msgstr "自動"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:592
+msgid "Annotations"
+msgstr "注釈"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:594
+msgid ""
+"<html><head/><body><p>Include design filename on page.</p></body></html>"
+msgstr "<html><head/><body><p>ページにデザインのファイル名を含めます。</p></body></html>"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:596
+msgid "Show Design Filename"
+msgstr "デザインのファイル名を表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:598
+msgid ""
+"<html><head/><body><p>Include rulers on page to confirm 1:1 printing "
+"scale.</p></body></html>"
+msgstr ""
+"<html><head/><body><p>1:1 の印刷スケールを確認できるよう、ページに定規を含めます。</p></body></html>"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:600
+msgid "Show Scale"
+msgstr "スケールを表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:602
+msgid ""
+"<html><head/><body><p>Include a grid of the selected size on the "
+"page.</p></body></html>"
+msgstr "<html><head/><body><p>選択したサイズのグリッドをページに含めます。</p></body></html>"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:604
+msgid "Show Grid"
+msgstr "グリッドを表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:605
+msgid "2mm"
+msgstr "2mm"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:606
+msgid "2.5mm"
+msgstr "2.5mm"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:607
+msgid "4mm"
+msgstr "4mm"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:608
+msgid "5mm"
+msgstr "5mm"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:609
+msgid "10mm"
+msgstr "10mm"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:611
+msgid ""
+"<html><head/><body><p>Include text describing usage of "
+"scale.</p></body></html>"
+msgstr "<html><head/><body><p>スケールの使い方を説明するテキストを含めます。</p></body></html>"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:613
+msgid "Show Scale Usage"
+msgstr "スケールの使い方を表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:614
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportSvgDialog.h:203
+msgid "Fill and Stroke"
+msgstr "塗りつぶしと線"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:616
+msgid ""
+"<html><head/><body><p>Enable filling of exported geometry with a "
+"color.</p></body></html>"
+msgstr "<html><head/><body><p>エクスポートするジオメトリを色で塗りつぶせるようにします。</p></body></html>"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:618
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportSvgDialog.h:207
+msgid "Fill Geometry"
+msgstr "ジオメトリを塗りつぶす"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:623
+msgid ""
+"<html><head/><body><p>Enable outline stroke for exported "
+"geometry.</p></body></html>"
+msgstr "<html><head/><body><p>エクスポートするジオメトリに輪郭線を描けるようにします。</p></body></html>"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:625
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportSvgDialog.h:214
+msgid "Stroke Outline"
+msgstr "輪郭線を描く"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:629
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportSvgDialog.h:218
+msgid "Stroke Width:"
+msgstr "線の幅:"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportPdfDialog.h:630
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportSvgDialog.h:219
+msgid " mm"
+msgstr " mm"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportSvgDialog.h:202
+msgid "Export SVG Options"
+msgstr "SVG エクスポートのオプション"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportSvgDialog.h:205
+msgid "Enable filling of exported geometry with a color."
+msgstr "エクスポートするジオメトリを色で塗りつぶせるようにします。"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ExportSvgDialog.h:212
+msgid "Enable outline stroke for exported geometry."
+msgstr "エクスポートするジオメトリに輪郭線を描けるようにします。"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:291
+msgid "Font List"
+msgstr "フォントリスト"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:293
+msgid "Open Font Folder"
+msgstr "フォントフォルダーを開く"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:294
+msgid "Copy Font Folder"
+msgstr "フォントフォルダーをコピー"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:295
+msgid "Copy Full Path to Font"
+msgstr "フォントへのフルパスをコピー"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:296
+msgid "Copy Font Style"
+msgstr "フォントスタイルをコピー"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:297
+msgid "Copy Font Name"
+msgstr "フォント名をコピー"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:298
+msgid "Show Font Name"
+msgstr "フォント名を表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:299
+msgid "Show Styled Font Name"
+msgstr "スタイル付きフォント名を表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:300
+msgid "Show Font Style"
+msgstr "フォントスタイルを表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:301
+msgid "Show Sample Text"
+msgstr "サンプルテキストを表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:302
+msgid "ShowFileName"
+msgstr "ファイル名を表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:303
+msgid "Show File Path"
+msgstr "ファイルパスを表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:304
+msgid "Reset Columns"
+msgstr "列をリセット"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:307
+msgid "Any"
+msgstr "任意"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:313
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:317
+#: src/gui/FontList.cc:402
+msgid "Font name"
+msgstr "フォント名"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:314
+#: src/gui/FontList.cc:406
+msgid "Sample text"
+msgstr "サンプルテキスト"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:315
+msgid "Chars"
+msgstr "文字"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:318
+msgid "Font path"
+msgstr "フォントパス"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_FontList.h:319
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2521
+msgid "Style"
+msgstr "スタイル"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_LaunchingScreen.h:293
+msgid "Welcome to OpenSCAD"
+msgstr "OpenSCAD へようこそ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_LaunchingScreen.h:294
+msgid "New"
+msgstr "新規"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_LaunchingScreen.h:295
+msgid "Open"
+msgstr "開く"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_LaunchingScreen.h:296
+msgid "Help"
+msgstr "ヘルプ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_LaunchingScreen.h:297
+msgid "Recents"
+msgstr "最近使ったファイル"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_LaunchingScreen.h:298
+msgid "Open Recent"
+msgstr "最近使ったファイルを開く"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_LaunchingScreen.h:299
+#: build/OpenSCADLibInternal_autogen/include/ui_LaunchingScreen.h:301
+msgid "Examples"
+msgstr "サンプル"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_LaunchingScreen.h:302
+msgid "Open Example"
+msgstr "サンプルを開く"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_LaunchingScreen.h:311
+msgid "Don't show again"
+msgstr "次回から表示しない"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_LaunchingScreen.h:312
+msgid "Version"
+msgstr "バージョン"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_LibraryInfoDialog.h:75
+msgid "Lib & Build Info"
+msgstr "ライブラリとビルド情報"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_LibraryInfoDialog.h:76
+msgid "OpenSCAD Detailed Library and Build Information"
+msgstr "OpenSCAD のライブラリとビルドの詳細情報"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_LibraryInfoDialog.h:77
+msgid "&OK"
+msgstr "OK(&O)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1006
+msgid "&New File"
+msgstr "新規ファイル(&N)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1008
+msgid "Ctrl+N"
+msgstr "Ctrl+N"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1010
+msgid "New &Window"
+msgstr "新しいウィンドウ(&W)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1011
+msgid "&Open File..."
+msgstr "ファイルを開く(&O)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1013
+msgid "Ctrl+O"
+msgstr "Ctrl+O"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1015
+msgid "Open in New Windo&w"
+msgstr "新しいウィンドウで開く(&w)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1016
+msgid "&Save"
+msgstr "保存(&S)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1018
+msgid "Ctrl+S"
+msgstr "Ctrl+S"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1020
+msgid "Save &As..."
+msgstr "名前を付けて保存(&A)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1022
+msgid "Ctrl+Shift+S"
+msgstr "Ctrl+Shift+S"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1024
+msgid "Save a C&opy..."
+msgstr "コピーを保存(&o)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1025
+msgid "S&ave All"
+msgstr "すべて保存(&a)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1026
+msgid "&Reload"
+msgstr "再読み込み(&R)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1028
+msgid "Ctrl+R"
+msgstr "Ctrl+R"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1030
+msgid "&Quit"
+msgstr "終了(&Q)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1032
+msgid "Ctrl+Q"
+msgstr "Ctrl+Q"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1034
+msgid "&Undo"
+msgstr "元に戻す(&U)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1036
+msgid "Ctrl+Z"
+msgstr "Ctrl+Z"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1038
+msgid "&Redo"
+msgstr "やり直す(&R)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1040
+msgid "Ctrl+Shift+Z"
+msgstr "Ctrl+Shift+Z"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1043
+msgid "Ctrl+Y"
+msgstr "Ctrl+Y"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1045
+msgid "Cu&t"
+msgstr "切り取り(&t)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1047
+msgid "Ctrl+X"
+msgstr "Ctrl+X"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1049
+msgid "&Copy"
+msgstr "コピー(&C)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1051
+msgid "Ctrl+C"
+msgstr "Ctrl+C"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1053
+msgid "&Paste"
+msgstr "貼り付け(&P)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1055
+msgid "Ctrl+V"
+msgstr "Ctrl+V"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1057
+msgid "&Indent"
+msgstr "インデント(&I)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1059
+msgid "Ctrl+I"
+msgstr "Ctrl+I"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1061
+msgid "C&omment"
+msgstr "コメントアウト(&o)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1063
+msgid "Ctrl+D"
+msgstr "Ctrl+D"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1065
+msgid "Unco&mment"
+msgstr "コメント解除(&m)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1067
+msgid "Ctrl+Shift+D"
+msgstr "Ctrl+Shift+D"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1069
+msgid "Mo&ve Line Up"
+msgstr "行を上へ移動(&v)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1071
+msgid "Ctrl+Alt+Up"
+msgstr "Ctrl+Alt+Up"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1073
+msgid "Mo&ve Line Down"
+msgstr "行を下へ移動(&v)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1075
+msgid "Ctrl+Alt+Down"
+msgstr "Ctrl+Alt+Down"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1077
+msgid "Show &Next Tab"
+msgstr "次のタブを表示(&N)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1079
+msgid "Ctrl+Tab"
+msgstr "Ctrl+Tab"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1081
+msgid "Show P&revious Tab"
+msgstr "前のタブを表示(&r)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1083
+msgid "Ctrl+Shift+Tab"
+msgstr "Ctrl+Shift+Tab"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1085
+msgid "Copy Viewport Ima&ge"
+msgstr "ビューポートの画像をコピー(&g)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1087
+msgid "Ctrl+Shift+C"
+msgstr "Ctrl+Shift+C"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1089
+msgid "Copy Viewport Transl&ation"
+msgstr "ビューポートの移動量をコピー(&a)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1091
+msgid "Ctrl+T"
+msgstr "Ctrl+T"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1093
+msgid "Cop&y Viewport Rotation"
+msgstr "ビューポートの回転をコピー(&y)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1094
+msgid "Copy Vie&wport Distance"
+msgstr "ビューポートの距離をコピー(&w)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1095
+msgid "Copy Vie&wport FOV"
+msgstr "ビューポートの視野角をコピー(&w)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1096
+msgid "Increase Font &Size"
+msgstr "フォントサイズを大きく(&S)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1098
+msgid "Ctrl++"
+msgstr "Ctrl++"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1100
+msgid "Decrease Font Si&ze"
+msgstr "フォントサイズを小さく(&z)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1102
+msgid "Ctrl+-"
+msgstr "Ctrl+-"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1104
+msgid "&Reload and Preview"
+msgstr "再読み込みしてプレビュー(&R)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1106
+msgid "F4"
+msgstr "F4"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1108
+msgid "&Preview"
+msgstr "プレビュー(&P)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1110
+msgid "F5"
+msgstr "F5"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1112
+msgid "R&ender"
+msgstr "レンダリング(&e)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1114
+msgid "F6"
+msgstr "F6"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1116
+msgid "&3D Print"
+msgstr "3D プリント(&3)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1118
+msgid "F8"
+msgstr "F8"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1120
+msgid "Measure &Distance"
+msgstr "距離を測定(&D)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1122
+msgid "D"
+msgstr "D"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1124
+msgid "Measure &Angle"
+msgstr "角度を測定(&A)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1126
+msgid "A"
+msgstr "A"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1128
+msgid "&Check Validity"
+msgstr "妥当性をチェック(&C)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1129
+msgid "Display A&ST"
+msgstr "AST を表示(&S)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1130
+msgid "Display CSG &Tree"
+msgstr "CSG ツリーを表示(&T)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1131
+msgid "Display CSG Pr&oducts"
+msgstr "CSG プロダクトを表示(&o)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1132
+msgid "Export as &STL (binary)..."
+msgstr "STL (バイナリ) としてエクスポート(&S)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1133
+msgid "Export as &STL (ascii)..."
+msgstr "STL (ascii) としてエクスポート(&S)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1134
+msgid "Export as &OBJ..."
+msgstr "OBJ としてエクスポート(&O)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1135
+msgid "Export as &POV..."
+msgstr "POV としてエクスポート(&P)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1136
+msgid "Export as &OFF..."
+msgstr "OFF としてエクスポート(&O)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1137
+msgid "Export as &WRL..."
+msgstr "WRL としてエクスポート(&W)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1138
+msgid "P&review"
+msgstr "プレビュー(&r)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1140
+msgid "F9"
+msgstr "F9"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1142
+msgid "T&hrown Together"
+msgstr "重ねて表示(&h)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1144
+msgid "F12"
+msgstr "F12"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1146
+msgid "&Show Edges"
+msgstr "エッジを表示(&S)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1148
+msgid "Ctrl+1"
+msgstr "Ctrl+1"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1150
+msgid "Show A&xes"
+msgstr "軸を表示(&x)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1152
+msgid "Ctrl+2"
+msgstr "Ctrl+2"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1154
+msgid "Show &Crosshairs"
+msgstr "十字線を表示(&C)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1156
+msgid "Ctrl+3"
+msgstr "Ctrl+3"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1158
+msgid "Show Scale &Markers"
+msgstr "スケールマーカーを表示(&M)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1159
+msgid "&Top"
+msgstr "上(&T)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1161
+msgid "Ctrl+4"
+msgstr "Ctrl+4"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1163
+msgid "&Bottom"
+msgstr "下(&B)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1165
+msgid "Ctrl+5"
+msgstr "Ctrl+5"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1167
+msgid "&Left"
+msgstr "左(&L)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1169
+msgid "Ctrl+6"
+msgstr "Ctrl+6"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1171
+msgid "&Right"
+msgstr "右(&R)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1173
+msgid "Ctrl+7"
+msgstr "Ctrl+7"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1175
+msgid "&Front"
+msgstr "前(&F)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1177
+msgid "Ctrl+8"
+msgstr "Ctrl+8"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1179
+msgid "Bac&k"
+msgstr "後ろ(&k)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1181
+msgid "Ctrl+9"
+msgstr "Ctrl+9"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1183
+msgid "&Diagonal"
+msgstr "斜め(&D)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1185
+msgid "Ctrl+0"
+msgstr "Ctrl+0"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1187
+msgid "Ce&nter"
+msgstr "中央(&n)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1189
+msgid "Ctrl+Shift+0"
+msgstr "Ctrl+Shift+0"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1191
+msgid "&Perspective"
+msgstr "透視投影(&P)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1192
+msgid "&Orthogonal"
+msgstr "平行投影(&O)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1193
+msgid "&About"
+msgstr "OpenSCAD について(&A)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1194
+msgid "&Documentation"
+msgstr "ドキュメント(&D)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1195
+msgid "&Offline Documentation"
+msgstr "オフラインドキュメント(&O)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1196
+msgid "&Offline Cheat Sheet"
+msgstr "オフラインのチートシート(&O)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1197
+msgid "Clear Recent"
+msgstr "最近使ったファイルを消去"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1198
+msgid "Export as &DXF..."
+msgstr "DXF としてエクスポート(&D)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1199
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1201
+msgid "Revoke Trusted Python Files"
+msgstr "信頼済み Python ファイルを取り消す"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1203
+msgid "&Close"
+msgstr "閉じる(&C)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1205
+msgid "Ctrl+W"
+msgstr "Ctrl+W"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1207
+msgid "&Preferences"
+msgstr "環境設定(&P)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1208
+msgid "&Find..."
+msgstr "検索(&F)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1210
+msgid "Ctrl+F"
+msgstr "Ctrl+F"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1212
+msgid "Fin&d and Replace..."
+msgstr "検索と置換(&d)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1214
+msgid "Ctrl+Alt+F"
+msgstr "Ctrl+Alt+F"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1216
+msgid "Find Ne&xt"
+msgstr "次を検索(&x)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1218
+msgid "Ctrl+G"
+msgstr "Ctrl+G"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1220
+msgid "Find Pre&vious"
+msgstr "前を検索(&v)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1222
+msgid "Ctrl+Shift+G"
+msgstr "Ctrl+Shift+G"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1224
+msgid "Use Se&lection for Find"
+msgstr "選択範囲を検索に使用(&l)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1226
+msgid "Ctrl+E"
+msgstr "Ctrl+E"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1228
+msgid "J&ump to Next Error"
+msgstr "次のエラーへジャンプ(&u)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1230
+msgid "Ctrl+Alt+E"
+msgstr "Ctrl+Alt+E"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1232
+msgid "&Flush Caches"
+msgstr "キャッシュを消去(&F)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1233
+msgid "&OpenSCAD Homepage"
+msgstr "OpenSCAD ホームページ(&O)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1234
+msgid "&Automatic Reload and Preview"
+msgstr "自動で再読み込みしてプレビュー(&A)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1235
+msgid "Export as &Image..."
+msgstr "画像としてエクスポート(&I)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1236
+msgid "Export as &CSG..."
+msgstr "CSG としてエクスポート(&C)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1237
+msgid "&Library Info"
+msgstr "ライブラリ情報(&L)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1238
+msgid "Show &Library Folder"
+msgstr "ライブラリフォルダーを表示(&L)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1239
+msgid "Reset &View"
+msgstr "ビューをリセット(&V)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1240
+msgid "Export as S&VG..."
+msgstr "SVG としてエクスポート(&V)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1241
+msgid "Export as &3MF..."
+msgstr "3MF としてエクスポート(&3)..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1242
+msgid "Zoom &In"
+msgstr "拡大(&I)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1244
+msgid "Ctrl+]"
+msgstr "Ctrl+]"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1246
+msgid "&Zoom Out"
+msgstr "縮小(&Z)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1248
+msgid "Ctrl+["
+msgstr "Ctrl+["
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1250
+msgid "View &All"
+msgstr "全体を表示(&A)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1252
+msgid "Ctrl+Shift+V"
+msgstr "Ctrl+Shift+V"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1254
+msgid "Conv&ert Tabs to Spaces"
+msgstr "タブをスペースに変換(&e)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1255
+msgid "&Toggle Bookmark"
+msgstr "ブックマークを切り替え(&T)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1257
+msgid "Ctrl+F2"
+msgstr "Ctrl+F2"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1259
+msgid "Jump to Next &Bookmark"
+msgstr "次のブックマークへジャンプ(&B)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1261
+msgid "F2"
+msgstr "F2"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1263
+msgid "Jump to &Previous Bookmark"
+msgstr "前のブックマークへジャンプ(&P)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1265
+msgid "Shift+F2"
+msgstr "Shift+F2"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1267
+msgid "&Hide Editor Toolbar"
+msgstr "エディターツールバーを隠す(&H)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1268
+msgid "U&nindent"
+msgstr "インデント解除(&n)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1270
+msgid "Ctrl+Shift+I"
+msgstr "Ctrl+Shift+I"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1272
+msgid "&Cheat Sheet"
+msgstr "チートシート(&C)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1273
+msgid "Export as PDF..."
+msgstr "PDF としてエクスポート..."
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1274
+msgid "Hide &3D View Toolbar"
+msgstr "3D ビューのツールバーを隠す(&3)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1275
+msgid "&Next Window\tCtrl+K"
+msgstr "次のウィンドウ(&N)\tCtrl+K"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1276
+msgid "&Previous Window\tCtrl+H"
+msgstr "前のウィンドウ(&P)\tCtrl+H"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1277
+msgid "Insert Template"
+msgstr "テンプレートを挿入"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1279
+msgid "Alt+Ins"
+msgstr "Alt+Ins"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1281
+msgid "Fold/Unfold All"
+msgstr "すべて折りたたむ/展開する"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1282
+msgid "&Jump To"
+msgstr "ジャンプ(&J)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1284
+msgid "Ctrl+J"
+msgstr "Ctrl+J"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1286
+#: src/gui/MainWindow.cc:1335 src/gui/MainWindow.cc:1342
+#: src/gui/MainWindow.cc:1355 src/gui/MainWindow.cc:1360
+msgid "Create Virtual Environment"
+msgstr "仮想環境を作成"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1287
+#: src/gui/MainWindow.cc:1377
+msgid "Select Virtual Environment"
+msgstr "仮想環境を選択"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1288
+#: build/OpenSCADLibInternal_autogen/include/ui_OctoPrintApiKeyDialog.h:107
+msgid "Message"
+msgstr "メッセージ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1291
+msgid "&File"
+msgstr "ファイル(&F)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1292
+msgid "Recen&t Files"
+msgstr "最近使ったファイル(&t)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1293
+msgid "&Examples"
+msgstr "サンプル(&E)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1294
+msgid "E&xport"
+msgstr "エクスポート(&x)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1295
+msgid "Python"
+msgstr "Python"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1296
+msgid "&Edit"
+msgstr "編集(&E)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1297
+msgid "&Design"
+msgstr "デザイン(&D)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1298
+msgid "&View"
+msgstr "表示(&V)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1299
+msgid "&Help"
+msgstr "ヘルプ(&H)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1300
+msgid "&Window"
+msgstr "ウィンドウ(&W)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1301
+msgid "Find"
+msgstr "検索"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1302
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1306
+msgid "Replace"
+msgstr "置換"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1304
+msgid "Search string"
+msgstr "検索文字列"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1305
+msgid "Replacement string"
+msgstr "置換文字列"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1308
+msgid "Previous"
+msgstr "前へ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1309
+msgid "Next"
+msgstr "次へ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1310
+msgid "Done"
+msgstr "完了"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MainWindow.h:1311
+msgid "Customizer Widget"
+msgstr "カスタマイザーウィジェット"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MouseConfigWidget.h:215
+msgid "Ctrl + Shift + Middle-click"
+msgstr "Ctrl + Shift + 中クリック"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MouseConfigWidget.h:216
+msgid "Left-click"
+msgstr "左クリック"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MouseConfigWidget.h:217
+msgid "Ctrl + Left-click"
+msgstr "Ctrl + 左クリック"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MouseConfigWidget.h:218
+msgid "Shift + Left-click"
+msgstr "Shift + 左クリック"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MouseConfigWidget.h:219
+msgid "Ctrl + Shift + Right-click"
+msgstr "Ctrl + Shift + 右クリック"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MouseConfigWidget.h:220
+msgid "Preset"
+msgstr "プリセット"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MouseConfigWidget.h:221
+msgid "Right-click"
+msgstr "右クリック"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MouseConfigWidget.h:222
+msgid "Ctrl + Middle-click"
+msgstr "Ctrl + 中クリック"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MouseConfigWidget.h:223
+msgid "Shift + Middle-click"
+msgstr "Shift + 中クリック"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MouseConfigWidget.h:224
+msgid "Ctrl + Right-click"
+msgstr "Ctrl + 右クリック"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MouseConfigWidget.h:225
+msgid "Ctrl + Shift + Left-click"
+msgstr "Ctrl + Shift + 左クリック"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MouseConfigWidget.h:226
+msgid "Shift + Right-click"
+msgstr "Shift + 右クリック"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_MouseConfigWidget.h:227
+msgid "Middle-click"
+msgstr "中クリック"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_OctoPrintApiKeyDialog.h:106
+msgid "OctoPrint API Key Request"
+msgstr "OctoPrint API キーのリクエスト"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_OctoPrintApiKeyDialog.h:108
+msgid "Retry"
+msgstr "再試行"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_OpenCSGWarningDialog.h:76
+msgid "OpenGL Warning"
+msgstr "OpenGL の警告"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_OpenCSGWarningDialog.h:77
+msgid ""
+"<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n"
+"<html><head><meta name=\"qrichtext\" content=\"1\" /><style type=\"text/css\">\n"
+"p, li { white-space: pre-wrap; }\n"
+"</style></head><body style=\" font-family:'Lucida Grande'; font-size:13pt; font-weight:400; font-style:normal;\">\n"
+"<p style=\"-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"></p></body></html>"
+msgstr ""
+"<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n"
+"<html><head><meta name=\"qrichtext\" content=\"1\" /><style type=\"text/css\">\n"
+"p, li { white-space: pre-wrap; }\n"
+"</style></head><body style=\" font-family:'Lucida Grande'; font-size:13pt; font-weight:400; font-style:normal;\">\n"
+"<p style=\"-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"></p></body></html>"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_OpenCSGWarningDialog.h:82
+msgid "Show this message again"
+msgstr "このメッセージを再表示する"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_OpenCSGWarningDialog.h:83
+msgid "Close"
+msgstr "閉じる"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterCheckBox.h:60
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterComboBox.h:56
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterDescriptionWidget.h:98
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterSlider.h:86
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterSpinBox.h:69
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterText.h:55
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterVector.h:108
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterWidget.h:154
+msgid "Form"
+msgstr "フォーム"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterDescriptionWidget.h:99
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2598
+msgid "Parameter"
+msgstr "パラメーター"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterWidget.h:155
+msgid "Automatic Preview"
+msgstr "自動プレビュー"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterWidget.h:156
+msgid "Show Details"
+msgstr "詳細を表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterWidget.h:157
+msgid "Inline Details"
+msgstr "詳細をインライン表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterWidget.h:158
+msgid "Hide Details"
+msgstr "詳細を隠す"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterWidget.h:159
+msgid "Description Only"
+msgstr "説明のみ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterWidget.h:161
+msgid "<design default>"
+msgstr "<デザインのデフォルト>"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterWidget.h:164
+msgid "preset selection"
+msgstr "プリセットの選択"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterWidget.h:167
+msgid "Add new preset"
+msgstr "新しいプリセットを追加"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterWidget.h:169
+msgid "+"
+msgstr "+"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterWidget.h:171
+msgid "Remove current preset"
+msgstr "現在のプリセットを削除"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterWidget.h:173
+msgid "-"
+msgstr "-"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ParameterWidget.h:175
+msgid "More actions"
+msgstr "その他の操作"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2465
+msgid "3D View"
+msgstr "3D ビュー"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2466
+msgctxt "preferences"
+msgid "Advanced"
+msgstr "高度な設定"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2467
+msgid "Editor"
+msgstr "エディター"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2469
+msgid "Experimental"
+msgstr "実験的機能"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2471
+msgid "Enable/Disable experimental features"
+msgstr "実験的機能の有効化/無効化"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2473
+msgid "Axes"
+msgstr "軸"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2475
+msgid "Input driver configuration and Axis mapping"
+msgstr "入力ドライバーの設定と軸の割り当て"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2477
+msgid "Buttons"
+msgstr "ボタン"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2478
+msgid "Mouse"
+msgstr "マウス"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2479
+#: build/OpenSCADLibInternal_autogen/include/ui_PrintInitDialog.h:178
+msgid "3D Print"
+msgstr "3D プリント"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2481
+msgid "3D Printing Services"
+msgstr "3D プリントサービス"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2483
+msgid "Dialogs"
+msgstr "ダイアログ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2484
+msgid "AI"
+msgstr "AI"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2486
+msgid "AI and LLM configurations"
+msgstr "AI と LLM の設定"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2488
+msgid "Directory of the output file"
+msgstr "出力ファイルのディレクトリ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2489
+msgid "Extension of the output file without leading dot"
+msgstr "先頭のドットを除いた出力ファイルの拡張子"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2490
+msgid "Full path to the main source file"
+msgstr "メインソースファイルへのフルパス"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2491
+msgid "Directory of the main source file"
+msgstr "メインソースファイルのディレクトリ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2492
+msgid "Full path to the output file"
+msgstr "出力ファイルへのフルパス"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2493
+msgid "Color scheme:"
+msgstr "カラースキーム:"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2494
+msgid "Show Warnings and Errors in 3D View"
+msgstr "警告とエラーを 3D ビューに表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2495
+msgid "mouse centric zoom"
+msgstr "マウス中心のズーム"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2496
+msgid "Number Scroll"
+msgstr "数値スクロール"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2497
+#: src/core/Settings.cc:198
+msgid "Alt"
+msgstr "Alt"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2498
+#: src/core/Settings.cc:199
+msgid "Left Mouse Button"
+msgstr "マウスの左ボタン"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2499
+#: src/core/Settings.cc:200
+msgid "Either"
+msgstr "どちらでも"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2501
+msgid "Step Size"
+msgstr "ステップサイズ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2502
+msgid "Number Scroll Via Mouse Wheel"
+msgstr "マウスホイールによる数値スクロール"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2503
+msgid "Modifier For Wheel Scroll "
+msgstr "ホイールスクロールの修飾キー "
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2504
+msgid "Autocomplete"
+msgstr "自動補完"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2505
+msgid " Include defined modules"
+msgstr " 定義済みモジュールを含める"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2506
+msgid "Character Threshold"
+msgstr "文字数のしきい値"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2507
+msgid " Include defined functions"
+msgstr " 定義済み関数を含める"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2508
+msgid "Enable Autocompletion"
+msgstr "自動補完を有効にする"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2509
+msgid " Include defined variables"
+msgstr " 定義済み変数を含める"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2510
+msgid "Mode"
+msgstr "モード"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2511
+#: src/core/Settings.cc:519
+msgid "Parsed File Mode"
+msgstr "パース済みファイルモード"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2512
+#: src/core/Settings.cc:520
+msgid "Regex Input Text Mode"
+msgstr "正規表現の入力テキストモード"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2514
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2539
+msgid "Line wrap"
+msgstr "行の折り返し"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2515
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2528
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2534
+#: src/core/Settings.cc:45 src/core/Settings.cc:155 src/core/Settings.cc:166
+#: src/core/Settings.cc:172 src/gui/input/ButtonConfigWidget.cc:248
+msgid "None"
+msgstr "なし"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2516
+#: src/core/Settings.cc:156
+msgid "Wrap at character boundaries"
+msgstr "文字の境界で折り返す"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2517
+#: src/core/Settings.cc:157
+msgid "Wrap at word boundaries"
+msgstr "単語の境界で折り返す"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2519
+msgid "Line wrap indentation"
+msgstr "折り返し行のインデント"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2520
+msgid "Line wrap visualization"
+msgstr "折り返しの表示方法"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2523
+#: src/core/Settings.cc:161
+msgid "Same"
+msgstr "同じ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2524
+#: src/core/Settings.cc:161
+msgid "Indented"
+msgstr "インデントする"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2526
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2557
+#: src/core/Settings.cc:189
+msgid "Indent"
+msgstr "インデント"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2527
+msgid "Start"
+msgstr "開始"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2529
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2535
+#: src/core/Settings.cc:167 src/core/Settings.cc:173
+msgid "Text"
+msgstr "テキスト"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2530
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2536
+#: src/core/Settings.cc:168 src/core/Settings.cc:174
+msgid "Border"
+msgstr "境界線"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2531
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2537
+#: src/core/Settings.cc:169 src/core/Settings.cc:175
+msgid "Margin"
+msgstr "余白"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2533
+msgid "End"
+msgstr "終了"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2540
+msgid "Display"
+msgstr "表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2541
+msgid "Highlight current line"
+msgstr "現在の行を強調表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2542
+msgid "Display Line Numbers"
+msgstr "行番号を表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2543
+msgid "Enable brace matching"
+msgstr "括弧の対応を有効にする"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2544
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2617
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2629
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2631
+msgid "Font"
+msgstr "フォント"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2545
+msgid "Color syntax highlighting"
+msgstr "構文の色付け"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2546
+msgid "Ctrl/Cmd-Mouse-wheel zooms text"
+msgstr "Ctrl/Cmd + マウスホイールでテキストをズーム"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2547
+msgid "Indentation"
+msgstr "インデント"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2548
+msgid "Auto Indent"
+msgstr "自動インデント"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2549
+msgid "Backspace unindents"
+msgstr "バックスペースでインデント解除"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2550
+msgid "Indent using"
+msgstr "インデントに使う文字"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2551
+#: src/core/Settings.cc:187
+msgid "Spaces"
+msgstr "スペース"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2552
+#: src/core/Settings.cc:187
+msgid "Tabs"
+msgstr "タブ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2554
+msgid "Indentation width"
+msgstr "インデント幅"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2555
+msgid "Tab width"
+msgstr "タブ幅"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2556
+msgid "Tab key function"
+msgstr "Tab キーの動作"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2558
+#: src/core/Settings.cc:190
+msgid "Insert Tab"
+msgstr "タブを挿入"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2560
+msgid "Show whitespace"
+msgstr "空白文字を表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2561
+#: src/core/Settings.cc:178
+msgid "Never"
+msgstr "表示しない"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2562
+#: src/core/Settings.cc:179
+msgid "Always"
+msgstr "常に表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2563
+msgid "Only after indentation"
+msgstr "インデントの後だけ表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2565
+msgid "Size"
+msgstr "サイズ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2566
+msgid "Automatically check for updates"
+msgstr "更新を自動で確認する"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2567
+msgid "Include development snapshots"
+msgstr "開発版スナップショットを含める"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2568
+msgid "Check Now"
+msgstr "今すぐ確認"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2569
+msgid "Last checked: "
+msgstr "前回の確認: "
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2570
+msgid "Experimental Features"
+msgstr "実験的機能"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2571
+msgid ""
+"These features are experimental.  They may change or be removed entirely "
+"without notice. You may enable them and use them and comment on them, but "
+"you must assume that they may not be in their final form and may never "
+"appear in an OpenSCAD release in any form."
+msgstr ""
+"これらの機能は実験的なものです。予告なく変更されたり、完全に削除されたりすることがあります。有効にして使ったり意見を述べたりはできますが、最終形ではない可能性があり、OpenSCAD"
+" のリリースに一切含まれない可能性があることを前提にしてください。"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2572
+msgid "General"
+msgstr "全般"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2573
+msgid "Default Print Service"
+msgstr "デフォルトのプリントサービス"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2574
+msgid "Enable remote print services"
+msgstr "リモートプリントサービスを有効にする"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2575
+#: build/OpenSCADLibInternal_autogen/include/ui_PrintInitDialog.h:181
+#: src/gui/Preferences.cc:606
+msgid "OctoPrint"
+msgstr "OctoPrint"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2576
+msgid "URL"
+msgstr "URL"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2577
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2667
+msgid "API Key"
+msgstr "API キー"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2578
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2579
+msgid "Load"
+msgstr "読み込む"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2581
+msgid "Check"
+msgstr "確認"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2582
+msgid "Slicing Profile"
+msgstr "スライス用プロファイル"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2583
+msgid "Slicing Engine"
+msgstr "スライスエンジン"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2584
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2590
+msgid "File Format"
+msgstr "ファイル形式"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2585
+msgid "Action"
+msgstr "アクション"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2586
+msgid "Request"
+msgstr "リクエスト"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2587
+msgid "Show"
+msgstr "表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2588
+msgid "Note: The API key is stored unencrypted in the application settings."
+msgstr "注意: API キーはアプリケーション設定に暗号化されずに保存されます。"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2589
+#: src/gui/Preferences.cc:607
+msgid "Local Application"
+msgstr "ローカルアプリケーション"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2591
+msgid "File"
+msgstr "ファイル"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2596
+msgid "Executable"
+msgstr "実行ファイル"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2600
+msgid ""
+"Directory for storing the exported file, leave empty to use the default "
+"system location."
+msgstr "エクスポートしたファイルを保存するディレクトリ。空欄の場合はシステムのデフォルトの場所を使います。"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2603
+msgid "Temp Dir"
+msgstr "一時ディレクトリ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2605
+msgid "3D Preview (OpenCSG)"
+msgstr "3D プレビュー (OpenCSG)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2606
+msgid "Show capability warning"
+msgstr "機能の警告を表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2607
+msgid "Turn off rendering at "
+msgstr "次の数でレンダリングを停止: "
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2608
+msgid "elements"
+msgstr "要素"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2609
+msgid "Force Goldfeather"
+msgstr "Goldfeather を強制する"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2610
+msgid "3D Rendering"
+msgstr "3D レンダリング"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2611
+msgid "Backend"
+msgstr "バックエンド"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2612
+msgid "CGAL Cache size"
+msgstr "CGAL キャッシュサイズ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2613
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2615
+msgid "MB"
+msgstr "MB"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2614
+msgid "PolySet Cache size"
+msgstr "PolySet キャッシュサイズ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2616
+msgid "User Interface"
+msgstr "ユーザーインターフェース"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2618
+msgid "Enable docking helper widgets in different places"
+msgstr "ドッキング用ヘルパーウィジェットを各所で有効にする"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2619
+msgid "Enable undocking of helper widgets to separate windows"
+msgstr "ヘルパーウィジェットを別ウィンドウに切り離せるようにする"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2620
+msgid "Enable user interface localization (requires restart of OpenSCAD)"
+msgstr "ユーザーインターフェースのローカライズを有効にする (OpenSCAD の再起動が必要です)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2621
+msgid "Bring window to front after automatic reload"
+msgstr "自動再読み込みの後にウィンドウを前面へ出す"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2622
+msgid "Play sound notification on render complete"
+msgstr "レンダリング完了時にサウンドで通知する"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2623
+msgid "Play sound when render completion time is at least"
+msgstr "レンダリング完了時間が次の秒数以上のときにサウンドを鳴らす"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2624
+msgid "sec"
+msgstr "秒"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2625
+msgid "Console"
+msgstr "コンソール"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2626
+msgid "Clear console before Preview/Render"
+msgstr "プレビュー/レンダリングの前にコンソールを消去"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2627
+msgid "Maximum lines for Console to keep:"
+msgstr "コンソールに保持する最大行数:"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2628
+msgid "(0 for unlimited)"
+msgstr "(0 で無制限)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2630
+msgid "Customizer"
+msgstr "カスタマイザー"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2632
+msgid "OpenSCAD Language Features"
+msgstr "OpenSCAD 言語の機能"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2633
+msgid "Warnings"
+msgstr "警告"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2634
+msgid "Stop on the first warning"
+msgstr "最初の警告で停止"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2635
+msgid "Check the parameter range for builtin modules"
+msgstr "組み込みモジュールのパラメーター範囲をチェック"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2636
+msgid "Warn when there is a parameter mismatch in user module calls"
+msgstr "ユーザーモジュール呼び出しのパラメーター不一致を警告"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2637
+msgid "Trace"
+msgstr "トレース"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2638
+msgid "Trace depth:"
+msgstr "トレースの深さ:"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2639
+msgid "(max. number or trace messages)"
+msgstr "(トレースメッセージの最大数)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2640
+msgid "Show parameters of usermodule calls in trace"
+msgstr "トレースにユーザーモジュール呼び出しのパラメーターを表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2641
+msgid "Render Summary"
+msgstr "レンダリング概要"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2642
+msgid "Camera"
+msgstr "カメラ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2643
+msgid "Bounding Box"
+msgstr "バウンディングボックス"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2644
+msgid "Measurements: Area"
+msgstr "測定: 面積"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2645
+msgid "Export Features"
+msgstr "エクスポート機能"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2646
+msgid "Toolbar Export 3D"
+msgstr "ツールバーの 3D エクスポート"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2647
+msgid "Toolbar Export 2D"
+msgstr "ツールバーの 2D エクスポート"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2648
+msgid "Debugging"
+msgstr "デバッグ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2649
+msgid "Enable tracing of HIDAPI events (requires restart of OpenSCAD)"
+msgstr "HIDAPI イベントのトレースを有効にする (OpenSCAD の再起動が必要です)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2650
+msgid "Network"
+msgstr "ネットワーク"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2651
+msgid "Custom CA certificates (PEM)"
+msgstr "カスタム CA 証明書 (PEM)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2653
+msgid "Skip TLS certificate verification (insecure)"
+msgstr "TLS 証明書の検証をスキップ (安全ではありません)"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2654
+msgid "Dialog visibility"
+msgstr "ダイアログの表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2655
+msgid "Always show Welcome screen"
+msgstr "ウェルカム画面を常に表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2656
+msgid "Always show PDF export dialog"
+msgstr "PDF エクスポートダイアログを常に表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2657
+msgid "Always show 3MF export dialog"
+msgstr "3MF エクスポートダイアログを常に表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2658
+msgid "Always show Print Service dialog"
+msgstr "プリントサービスダイアログを常に表示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2659
+msgid "AI Preferences"
+msgstr "AI の設定"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2660
+msgid ""
+"AI assistant integration is active. Configure your connection profiles and "
+"parameters below."
+msgstr "AI アシスタント連携が有効です。接続プロファイルとパラメーターを以下で設定してください。"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2661
+msgid "Profiles"
+msgstr "プロファイル"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2662
+msgid "Active Profile"
+msgstr "アクティブなプロファイル"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2663
+msgid "New Profile"
+msgstr "新しいプロファイル"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2664
+msgid "Delete"
+msgstr "削除"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2665
+msgid "API Configuration"
+msgstr "API の設定"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2666
+msgid "API Endpoint"
+msgstr "API エンドポイント"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2668
+msgid "System Prompt / Instructions"
+msgstr "システムプロンプト / 指示"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2669
+msgid "Default User Prompt"
+msgstr "デフォルトのユーザープロンプト"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2670
+msgid "API Parameters"
+msgstr "API パラメーター"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2671
+msgid "Add Parameter"
+msgstr "パラメーターを追加"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_Preferences.h:2672
+msgid "Remove Parameter"
+msgstr "パラメーターを削除"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_PrintInitDialog.h:180
+msgid "Run local Application"
+msgstr "ローカルアプリケーションを実行"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_PrintInitDialog.h:182
+msgid "File format"
+msgstr "ファイル形式"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_PrintInitDialog.h:183
+msgid "Enable remote services that need network access"
+msgstr "ネットワークアクセスが必要なリモートサービスを有効にする"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ProgressWidget.h:70
+msgid "%v / %m"
+msgstr "%v / %m"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ViewportControl.h:271
+msgid "Aspect Ratio"
+msgstr "アスペクト比"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ViewportControl.h:272
+msgid "Width"
+msgstr "幅"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ViewportControl.h:273
+msgid "Height"
+msgstr "高さ"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ViewportControl.h:275
+msgid "Lock"
+msgstr "ロック"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ViewportControl.h:276
+msgid "Details"
+msgstr "詳細"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ViewportControl.h:277
+msgid "Distance"
+msgstr "距離"
+
+#: build/OpenSCADLibInternal_autogen/include/ui_ViewportControl.h:278
+msgid "FOV"
+msgstr "視野角"
+
+#: src/core/Settings.cc:49
+#, c-format
+msgid "Axis %d"
+msgstr "軸 %d"
+
+#: src/core/Settings.cc:53
+#, c-format
+msgid "Axis %d (inverted)"
+msgstr "軸 %d (反転)"
+
+#: src/core/Settings.cc:181
+msgid "After indentation"
+msgstr "インデントの後"
+
+#: src/core/Settings.cc:215
+msgid "Upload only"
+msgstr "アップロードのみ"
+
+#: src/core/Settings.cc:216
+msgid "Upload & Slice"
+msgstr "アップロードとスライス"
+
+#: src/core/Settings.cc:217
+msgid "Upload, Slice & Select for printing"
+msgstr "アップロード、スライスして印刷用に選択"
+
+#: src/core/Settings.cc:218
+msgid "Upload, Slice & Start printing"
+msgstr "アップロード、スライスして印刷を開始"
+
+#: src/core/Settings.cc:435
+msgid "Use colors from model"
+msgstr "モデルの色を使用"
+
+#: src/core/Settings.cc:437
+msgid "Use selected color only"
+msgstr "選択した色のみを使用"
+
+#: src/core/Settings.cc:444
+msgid "Millimeter"
+msgstr "ミリメートル"
+
+#: src/core/Settings.cc:448
+msgid "Feet"
+msgstr "フィート"
+
+#: src/core/Settings.cc:456
+msgid "Color"
+msgstr "色"
+
+#: src/core/Settings.cc:457
+msgid "Base Material"
+msgstr "ベース素材"
+
+#: src/core/Settings.cc:509
+msgid "Alphabetical"
+msgstr "アルファベット順"
+
+#: src/glview/Camera.cc:208
+#, c-format
+msgid ""
+"Viewport: translate = [ %.2f %.2f %.2f ], rotate = [ %.2f %.2f %.2f ], "
+"distance = %.2f, fov = %.2f"
+msgstr ""
+"ビューポート: 移動 = [ %.2f %.2f %.2f ]、回転 = [ %.2f %.2f %.2f ]、距離 = %.2f、視野角 = %.2f"
+
+#: src/gui/ai/ChatWidget.cc:101 src/gui/ai/ChatWidget.cc:454
+msgid "Thinking..."
+msgstr "考え中..."
+
+#: src/gui/ai/ChatWidget.cc:110
+msgid "Thinking"
+msgstr "考え中"
+
+#: src/gui/ai/ChatWidget.cc:153
+msgid "Export Chat..."
+msgstr "チャットをエクスポート..."
+
+#: src/gui/ai/ChatWidget.cc:154
+msgid "Import Chat..."
+msgstr "チャットをインポート..."
+
+#: src/gui/ai/ChatWidget.cc:156
+msgid "Copy as Markdown"
+msgstr "Markdown としてコピー"
+
+#: src/gui/ai/ChatWidget.cc:200 src/gui/ai/ChatWidget.cc:613
+msgid ""
+"Hello! I am your OpenSCAD AI assistant. Ask me to write some code, e.g. "
+"\"draw a sphere\" or \"create a box with a hole\"."
+msgstr ""
+"こんにちは! OpenSCAD の AI アシスタントです。コードを書くよう頼んでみてください。例: 「球を描いて」「穴の開いた箱を作って」"
+
+#: src/gui/ai/ChatWidget.cc:215
+msgid "AI proposed code changes:"
+msgstr "AI が提案するコード変更:"
+
+#: src/gui/ai/ChatWidget.cc:218
+msgid "Review & Apply"
+msgstr "確認して適用"
+
+#: src/gui/ai/ChatWidget.cc:223
+msgid "Discard"
+msgstr "破棄"
+
+#: src/gui/ai/ChatWidget.cc:291 src/gui/ai/ChatWidget.cc:634
+msgid "Stop"
+msgstr "停止"
+
+#: src/gui/ai/ChatWidget.cc:481 src/gui/ai/ChatWidget.cc:488
+msgid "Viewport Error"
+msgstr "ビューポートエラー"
+
+#: src/gui/ai/ChatWidget.cc:482
+msgid "Could not find active 3D Viewport to grab screen."
+msgstr "画面取得に使えるアクティブな 3D ビューポートが見つかりませんでした。"
+
+#: src/gui/ai/ChatWidget.cc:488
+msgid "Failed to capture 3D viewport frame."
+msgstr "3D ビューポートのフレームの取得に失敗しました。"
+
+#: src/gui/ai/ChatWidget.cc:509
+msgid "Image Files (*.png *.jpg *.jpeg *.webp)"
+msgstr "画像ファイル (*.png *.jpg *.jpeg *.webp)"
+
+#: src/gui/ai/ChatWidget.cc:517
+msgid "File Error"
+msgstr "ファイルエラー"
+
+#: src/gui/ai/ChatWidget.cc:517
+msgid "Could not open the selected image file."
+msgstr "選択した画像ファイルを開けませんでした。"
+
+#: src/gui/ai/ChatWidget.cc:577
+msgid "[Img]"
+msgstr "[画像]"
+
+#: src/gui/ai/ChatWidget.cc:582
+msgid "Remove attachment"
+msgstr "添付を削除"
+
+#: src/gui/ai/ChatWidget.cc:902
+msgid "Export Chat History"
+msgstr "チャット履歴をエクスポート"
+
+#: src/gui/ai/ChatWidget.cc:902 src/gui/ai/ChatWidget.cc:949
+msgid "JSON Files (*.json)"
+msgstr "JSON ファイル (*.json)"
+
+#: src/gui/ai/ChatWidget.cc:938
+msgid "Export Warning"
+msgstr "エクスポートの警告"
+
+#: src/gui/ai/ChatWidget.cc:938
+msgid "Could not write to the chosen file."
+msgstr "選択したファイルへ書き込めませんでした。"
+
+#: src/gui/ai/ChatWidget.cc:943
+msgid "Export Successful"
+msgstr "エクスポート成功"
+
+#: src/gui/ai/ChatWidget.cc:943
+msgid "Chat history exported successfully."
+msgstr "チャット履歴をエクスポートしました。"
+
+#: src/gui/ai/ChatWidget.cc:949
+msgid "Import Chat History"
+msgstr "チャット履歴をインポート"
+
+#: src/gui/ai/ChatWidget.cc:957 src/gui/ai/ChatWidget.cc:965
+#: src/gui/ai/ChatWidget.cc:970 src/gui/ai/ChatWidget.cc:1013
+msgid "Import Warning"
+msgstr "インポートの警告"
+
+#: src/gui/ai/ChatWidget.cc:957
+msgid "Could not open the selected file."
+msgstr "選択したファイルを開けませんでした。"
+
+#: src/gui/ai/ChatWidget.cc:971
+msgid "Selected file does not contain a valid chat history array."
+msgstr "選択したファイルには有効なチャット履歴の配列が含まれていません。"
+
+#: src/gui/ai/ChatWidget.cc:1016
+msgid "Import Successful"
+msgstr "インポート成功"
+
+#: src/gui/ai/ChatWidget.cc:1016
+msgid "Chat history imported successfully."
+msgstr "チャット履歴をインポートしました。"
+
+#: src/gui/ai/ChatWidget.cc:1051
+msgid "Chat Copied"
+msgstr "チャットをコピーしました"
+
+#: src/gui/ai/ChatWidget.cc:1052
+msgid "Chat conversation copied to clipboard as Markdown."
+msgstr "チャットの会話を Markdown としてクリップボードにコピーしました。"
+
+#: src/gui/Animate.cc:207
+msgid "press to pause animation"
+msgstr "押すとアニメーションを一時停止"
+
+#: src/gui/Animate.cc:211
+msgid "press to start animation"
+msgstr "押すとアニメーションを開始"
+
+#: src/gui/Animate.cc:214
+msgid "incorrect values"
+msgstr "値が正しくありません"
+
+#: src/gui/ColorList.cc:207
+msgid "Filter (%1 colors found)"
+msgstr "フィルター (%1 色が見つかりました)"
+
+#: src/gui/Console.cc:188
+msgid "Save console content"
+msgstr "コンソールの内容を保存"
+
+#: src/gui/Export3mfDialog.cc:78
+msgid ""
+"This OpenSCAD build uses lib3mf version 1. Setting the decimal precision for"
+" export needs version 2 or later."
+msgstr ""
+"この OpenSCAD ビルドは lib3mf バージョン 1 を使用しています。エクスポートの小数精度を設定するにはバージョン 2 以降が必要です。"
+
+#: src/gui/ExternalToolInterface.cc:188
+msgid "Exported design exceeds the service upload limit of (%1 MB)."
+msgstr "エクスポートしたデザインがサービスのアップロード上限 (%1 MB) を超えています。"
+
+#: src/gui/FontList.cc:403
+msgid "Styled font name"
+msgstr "スタイル付きフォント名"
+
+#: src/gui/FontList.cc:404
+msgid "Font style"
+msgstr "フォントスタイル"
+
+#: src/gui/FontList.cc:407
+msgid "File name"
+msgstr "ファイル名"
+
+#: src/gui/FontList.cc:408
+msgid "File path"
+msgstr "ファイルパス"
+
+#: src/gui/FontList.cc:409
+msgid "Hash"
+msgstr "ハッシュ"
+
+#: src/gui/input/AxisConfigWidget.h:89
+msgid ""
+"This driver was not enabled during build time and is thus not available."
+msgstr "このドライバーはビルド時に有効化されていないため使用できません。"
+
+#: src/gui/input/AxisConfigWidget.h:92
+msgid ""
+"The DBUS driver is not for actual devices but for remote control, Linux "
+"only."
+msgstr "DBUS ドライバーは実際のデバイス用ではなく、リモート制御用です (Linux のみ)。"
+
+#: src/gui/input/AxisConfigWidget.h:94
+msgid ""
+"The HIDAPI driver communicates directly with the 3D mice, Windows and macOS."
+msgstr "HIDAPI ドライバーは 3D マウスと直接通信します (Windows と macOS)。"
+
+#: src/gui/input/AxisConfigWidget.h:96
+msgid ""
+"The SpaceNav driver enables 3D-input-devices using the spacenavd daemon, "
+"Linux only."
+msgstr "SpaceNav ドライバーは spacenavd デーモンを使って 3D 入力デバイスを有効にします (Linux のみ)。"
+
+#: src/gui/input/AxisConfigWidget.h:98
+msgid ""
+"The Joystick driver uses the Linux joystick device (fixed to "
+"/dev/input/js0), Linux only."
+msgstr ""
+"Joystick ドライバーは Linux のジョイスティックデバイス (/dev/input/js0 に固定) を使用します (Linux のみ)。"
+
+#: src/gui/input/AxisConfigWidget.h:100
+msgid "The QGAMEPAD driver is for multiplattform Gamepad Support."
+msgstr "QGAMEPAD ドライバーはマルチプラットフォームのゲームパッドをサポートします。"
+
+#: src/gui/input/ButtonConfigWidget.cc:249
+msgid "Toggle Perspective"
+msgstr "透視投影を切り替え"
+
+#: src/gui/MainWindow.cc:861
+msgid "Compile error."
+msgstr "コンパイルエラー。"
+
+#: src/gui/MainWindow.cc:864
+msgid "Error while compiling '%1'."
+msgstr "'%1' のコンパイル中にエラーが発生しました。"
+
+#: src/gui/MainWindow.cc:869
+msgid "Compilation generated %1 warning."
+msgid_plural "Compilation generated %1 warnings."
+msgstr[0] "コンパイルで %1 件の警告が生成されました。"
+
+#: src/gui/MainWindow.cc:882
+msgid ""
+" For details see the <a href=\"#errorlog\">error log</a> and <a "
+"href=\"#console\">console window</a>."
+msgstr ""
+" 詳細は<a href=\"#errorlog\">エラーログ</a>と<a "
+"href=\"#console\">コンソールウィンドウ</a>を見てください。"
+
+#: src/gui/MainWindow.cc:1320
+msgid "Trusted Files"
+msgstr "信頼済みファイル"
+
+#: src/gui/MainWindow.cc:1704
+msgid ""
+"Python files can potentially contain harmful stuff.\n"
+"Do you trust this file ?\n"
+msgstr ""
+"Python ファイルには有害な内容が含まれている可能性があります。\n"
+"このファイルを信頼しますか?\n"
+
+#: src/gui/MainWindow.cc:1810
+msgid "Application"
+msgstr "アプリケーション"
+
+#: src/gui/MainWindow.cc:1811
+msgid ""
+"The document has been modified.\n"
+"Do you really want to reload the file?"
+msgstr ""
+"ドキュメントが変更されています。\n"
+"本当にファイルを再読み込みしますか?"
+
+#: src/gui/MainWindow.cc:2564
+msgid "Export %1 File"
+msgstr "%1 ファイルをエクスポート"
+
+#: src/gui/MainWindow.cc:2565
+msgid "%1 Files (*%2)"
+msgstr "%1 ファイル (*%2)"
+
+#: src/gui/MainWindow.cc:2613
+msgid "Export CSG File"
+msgstr "CSG ファイルをエクスポート"
+
+#: src/gui/MainWindow.cc:2614
+msgid "CSG Files (*.csg)"
+msgstr "CSG ファイル (*.csg)"
+
+#: src/gui/MainWindow.cc:2637
+msgid "Export Image"
+msgstr "画像をエクスポート"
+
+#: src/gui/MainWindow.cc:2637
+msgid "PNG Files (*.png)"
+msgstr "PNG ファイル (*.png)"
+
+#: src/gui/MainWindow.cc:3027 src/gui/MainWindow.cc:3787
+msgid "&AI Chat"
+msgstr "AI チャット(&A)"
+
+#: src/gui/MainWindow.cc:3129 src/gui/TabManager.cc:735
+#: src/gui/TabManager.cc:786
+msgid "Untitled.scad"
+msgstr "Untitled.scad"
+
+#: src/gui/MainWindow.cc:3779
+msgid "&Editor"
+msgstr "エディター(&E)"
+
+#: src/gui/MainWindow.cc:3780
+msgid "&Console"
+msgstr "コンソール(&C)"
+
+#: src/gui/MainWindow.cc:3781
+msgid "C&ustomizer"
+msgstr "カスタマイザー(&u)"
+
+#: src/gui/MainWindow.cc:3782
+msgid "Error &Log"
+msgstr "エラーログ(&L)"
+
+#: src/gui/MainWindow.cc:3783
+msgid "&Animate"
+msgstr "アニメーション(&A)"
+
+#: src/gui/MainWindow.cc:3784
+msgid "&Font List"
+msgstr "フォントリスト(&F)"
+
+#: src/gui/MainWindow.cc:3785
+msgid "C&olor List"
+msgstr "色リスト(&o)"
+
+#: src/gui/MainWindow.cc:3786
+msgid "&Viewport Control"
+msgstr "ビューポートコントロール(&V)"
+
+#: src/gui/Network.h:168
+msgid "Timeout error"
+msgstr "タイムアウトエラー"
+
+#: src/gui/OctoPrintApiKeyDialog.cc:58
+msgid "API key created, waiting for approval in OctoPrint..."
+msgstr "API キーを作成しました。OctoPrint での承認を待っています..."
+
+#: src/gui/OctoPrintApiKeyDialog.cc:89
+msgid "API key approved."
+msgstr "API キーが承認されました。"
+
+#: src/gui/OctoPrintApiKeyDialog.cc:99
+msgid "API key approval failed."
+msgstr "API キーの承認に失敗しました。"
+
+#: src/gui/OpenSCADApp.cc:66
+msgid "Unknown error"
+msgstr "不明なエラー"
+
+#: src/gui/OpenSCADApp.cc:70
+msgid "Critical Error"
+msgstr "重大なエラー"
+
+#: src/gui/OpenSCADApp.cc:71
+msgid ""
+"A critical error was caught. The application may have become unstable:\n"
+"%1"
+msgstr ""
+"重大なエラーが発生しました。アプリケーションが不安定になっている可能性があります:\n"
+"%1"
+
+#: src/gui/OpenSCADApp.cc:97
+msgid ""
+"Fontconfig needs to update its font cache.\n"
+"This can take up to a couple of minutes."
+msgstr ""
+"Fontconfig のフォントキャッシュを更新する必要があります。\n"
+"これには数分かかることがあります。"
+
+#: src/gui/parameter/ParameterWidget.cc:72
+msgid "Collapse All"
+msgstr "すべて折りたたむ"
+
+#: src/gui/parameter/ParameterWidget.cc:75
+msgid "Expand All"
+msgstr "すべて展開する"
+
+#: src/gui/parameter/ParameterWidget.cc:116
+msgid "Saving presets"
+msgstr "プリセットを保存中"
+
+#: src/gui/parameter/ParameterWidget.cc:117
+msgid "%1 was found, but was unreadable. Do you want to overwrite %1?"
+msgstr "%1 が見つかりましたが、読み取れませんでした。%1 を上書きしますか?"
+
+#: src/gui/parameter/ParameterWidget.cc:228
+msgid "Create new set of parameter"
+msgstr "新しいパラメーターセットを作成"
+
+#: src/gui/parameter/ParameterWidget.cc:228
+msgid "Enter name of the parameter set"
+msgstr "パラメーターセットの名前を入力"
+
+#: src/gui/parameter/ParameterWidget.cc:284
+msgid "New set "
+msgstr "新しいセット "
+
+#: src/gui/Preferences.cc:273
+msgid "Parameter Key"
+msgstr "パラメーターキー"
+
+#: src/gui/Preferences.cc:273
+msgid "Parameter Value"
+msgstr "パラメーター値"
+
+#: src/gui/Preferences.cc:289 src/gui/Preferences.cc:294
+msgid "Ollama Local"
+msgstr "Ollama ローカル"
+
+#: src/gui/Preferences.cc:446 src/gui/Preferences.cc:451
+#: src/gui/Preferences.cc:1384 src/gui/Preferences.cc:1423
+msgid "<Default>"
+msgstr "<デフォルト>"
+
+#: src/gui/Preferences.cc:605
+msgid "NONE"
+msgstr "なし"
+
+#: src/gui/Preferences.cc:1113
+msgid "Select CA certificate"
+msgstr "CA 証明書を選択"
+
+#: src/gui/Preferences.cc:1114
+msgid "Certificate files (*.pem *.crt *.cer);;All files (*)"
+msgstr "証明書ファイル (*.pem *.crt *.cer);;すべてのファイル (*)"
+
+#: src/gui/Preferences.cc:1367
+msgid "Success: Server Version = %2, API Version = %1"
+msgstr "成功: サーバーバージョン = %2、API バージョン = %1"
+
+#: src/gui/Preferences.cc:1369 src/gui/Preferences.cc:1394
+#: src/gui/Preferences.cc:1433
+msgid "Error"
+msgstr "エラー"
+
+#: src/gui/Preferences.cc:1484
+msgid "New AI Profile"
+msgstr "新しい AI プロファイル"
+
+#: src/gui/Preferences.cc:1484
+msgid "Profile name:"
+msgstr "プロファイル名:"
+
+#: src/gui/Preferences.cc:1489
+msgid "Duplicate Profile"
+msgstr "プロファイルの複製"
+
+#: src/gui/Preferences.cc:1489
+msgid "A profile with that name already exists."
+msgstr "その名前のプロファイルは既に存在します。"
+
+#: src/gui/Preferences.cc:1551
+msgid "Delete AI Profile"
+msgstr "AI プロファイルを削除"
+
+#: src/gui/Preferences.cc:1552
+msgid "Delete profile \"%1\"?"
+msgstr "プロファイル \"%1\" を削除しますか?"
+
+#: src/gui/QGLView.cc:188
+msgid ""
+"Warning: Missing OpenGL capabilities for OpenCSG - OpenCSG has been disabled.\n"
+"\n"
+msgstr ""
+"警告: OpenCSG に必要な OpenGL 機能が不足しています。OpenCSG は無効になりました。\n"
+"\n"
+
+#: src/gui/QGLView.cc:190
+msgid ""
+"It is highly recommended to use OpenSCAD on a system with OpenGL 2.0 or later.\n"
+"Your renderer information is as follows:\n"
+msgstr ""
+"OpenSCAD は OpenGL 2.0 以降のシステムで使用することを強くおすすめします。\n"
+"レンダラーの情報は次のとおりです:\n"
+
+#: src/gui/QGLView.cc:194
+msgid ""
+"GLEW version %1\n"
+"%2 (%3)\n"
+"OpenGL version %4\n"
+msgstr ""
+"GLEW バージョン %1\n"
+"%2 (%3)\n"
+"OpenGL バージョン %4\n"
+
+#: src/gui/QGLView.cc:200
+msgid ""
+"GLAD version %1\n"
+"%2 (%3)\n"
+"OpenGL version %4\n"
+msgstr ""
+"GLAD バージョン %1\n"
+"%2 (%3)\n"
+"OpenGL バージョン %4\n"
+
+#: src/gui/TabManager.cc:436
+msgid "Copy file name"
+msgstr "ファイル名をコピー"
+
+#: src/gui/TabManager.cc:442
+msgid "Copy full path"
+msgstr "フルパスをコピー"
+
+#: src/gui/TabManager.cc:448
+msgid "Open Folder"
+msgstr "フォルダーを開く"
+
+#: src/gui/TabManager.cc:453
+msgid "Close Tab"
+msgstr "タブを閉じる"
+
+#: src/gui/TabManager.cc:458
+msgid "Close All But This Tab"
+msgstr "このタブ以外をすべて閉じる"
+
+#: src/gui/TabManager.cc:607
+msgid "The document has been modified."
+msgstr "ドキュメントが変更されています。"
+
+#: src/gui/TabManager.cc:608
+msgid "Do you want to save your changes?"
+msgstr "変更を保存しますか?"
+
+#: src/gui/TabManager.cc:639
+msgid "Some tabs have unsaved changes."
+msgstr "未保存の変更があるタブがあります。"
+
+#: src/gui/TabManager.cc:640
+msgid "Do you want to save all your changes?"
+msgstr "すべての変更を保存しますか?"
+
+#: src/gui/TabManager.cc:702 src/gui/TabManager.cc:815
+msgid "Failed to open file for writing"
+msgstr "書き込み用にファイルを開けませんでした"
+
+#: src/gui/TabManager.cc:726 src/gui/TabManager.cc:829
+msgid "Error saving design"
+msgstr "デザインの保存エラー"
+
+#: src/gui/TabManager.cc:737
+msgid "Save File"
+msgstr "ファイルを保存"
+
+#: src/gui/TabManager.cc:737
+msgid "OpenSCAD Designs (*.scad)"
+msgstr "OpenSCAD デザイン (*.scad)"
+
+#: src/gui/TabManager.cc:752
+msgid ""
+"%1 already exists.\n"
+"Do you want to replace it?"
+msgstr ""
+"%1 は既に存在します。\n"
+"置き換えますか?"
+
+#: src/gui/ViewportControl.cc:204 src/gui/ViewportControl.cc:207
+#: src/gui/ViewportControl.cc:220
+msgid "extreme values might may lead to strange behavior"
+msgstr "極端な値は予期しない動作を引き起こすことがあります"
+
+#: src/gui/ViewportControl.cc:217
+msgid "negative distances are not supported"
+msgstr "負の距離はサポートされていません"
+
+#: src/io/export.cc:249
+#, c-format
+msgid "Can't open file \"%1$s\" for export"
+msgstr "エクスポート用にファイル \"%1$s\" を開けません"
+
+#: src/io/export.cc:265
+#, c-format
+msgid "\"%1$s\" write error. (Disk full?)"
+msgstr "\"%1$s\" への書き込みエラー。(ディスクがいっぱい?)"
+
+#: examples
+msgid "Parametric"
+msgstr "パラメトリック"
+
+#: examples
+msgid "Functions"
+msgstr "関数"
+
+#: examples
+msgid "Old"
+msgstr "旧"
+
+#: examples
+msgid "Advanced"
+msgstr "高度"
+
+#: examples
+msgid "Basics"
+msgstr "基本"
+
+#. (itstool) path: component/summary
+#: openscad.appdata.xml.in2:6
+msgid "The Programmers Solid 3D CAD Modeller"
+msgstr "プログラマーのためのソリッド 3D CAD モデラー"
+
+#. (itstool) path: description/p
+#: openscad.appdata.xml.in2:27
+msgid ""
+"OpenSCAD is a software for creating solid 3D CAD models. Unlike most free "
+"software for creating 3D models (such as Blender) it does not focus on the "
+"artistic aspects of 3D modelling but instead on the CAD aspects. Thus it "
+"might be the application you are looking for when you are planning to create"
+" 3D models of machine parts but pretty sure is not what you are looking for "
+"when you are more interested in creating computer-animated movies."
+msgstr ""
+"OpenSCAD はソリッド 3D CAD モデルを作成するソフトウェアです。3D モデルを作るフリーソフトウェアの多く (Blender など) "
+"と違い、芸術的な側面ではなく CAD の側面に焦点を当てています。機械部品の 3D "
+"モデルを作ろうとしている人には向いているアプリケーションですが、コンピューターアニメーションの映画を作りたい人には向いていないでしょう。"
+
+#. (itstool) path: description/p
+#: openscad.appdata.xml.in2:28
+msgid ""
+"OpenSCAD is not an interactive modeller. Instead it is something like a "
+"3D-compiler that reads in a script file that describes the object and "
+"renders the 3D model from this script file. This gives you (the designer) "
+"full control over the modelling process and enables you to easily change any"
+" step in the modelling process or make designs that are defined by "
+"configurable parameters."
+msgstr ""
+"OpenSCAD はインタラクティブなモデラーではありません。オブジェクトを記述するスクリプトファイルを読み込み、そのスクリプトから 3D "
+"モデルをレンダリングする、いわば 3D コンパイラーのようなものです。これにより (デザイナーである) "
+"あなたはモデリングのプロセス全体を完全に制御でき、どのステップも簡単に変更したり、設定可能なパラメーターで定義されたデザインを作ったりできます。"
+
+#. (itstool) path: description/p
+#: openscad.appdata.xml.in2:29
+msgid ""
+"OpenSCAD provides two main modelling techniques: First there is constructive"
+" solid geometry (aka CSG) and second there is extrusion of 2D outlines. As "
+"data exchange format for this 2D outlines Autocad DXF files are used. In "
+"addition to 2D paths for extrusion it is also possible to read design "
+"parameters from DXF files. Besides DXF files OpenSCAD can read and create 3D"
+" models in the STL and OFF file formats."
+msgstr ""
+"OpenSCAD の主なモデリング手法は 2 つあります。1 つ目は Constructive Solid Geometry (CSG)、2 つ目は "
+"2D 輪郭の押し出しです。この 2D 輪郭のデータ交換形式には Autocad DXF ファイルが使われます。押し出し用の 2D パスに加えて、DXF "
+"ファイルからデザインパラメーターを読み取ることもできます。DXF ファイルのほか、OpenSCAD は STL 形式と OFF 形式で 3D "
+"モデルを読み書きできます。"

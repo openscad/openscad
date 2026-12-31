@@ -372,6 +372,7 @@ list(APPEND ECHO_FILES ${FUNCTION_FILES} ${MISC_FILES} ${REDEFINITION_FILES}
   ${TEST_SCAD_DIR}/misc/expression-precedence.scad
   ${TEST_SCAD_DIR}/misc/builtins-calling-vec3vec2.scad
   ${TEST_SCAD_DIR}/misc/leaf-module-warnings.scad
+  ${TEST_SCAD_DIR}/misc/color-argument-warnings.scad
   ${TEST_SCAD_DIR}/issues/issue1472.scad
   ${TEST_SCAD_DIR}/misc/empty-stl.scad
   ${TEST_SCAD_DIR}/issues/issue1516.scad
@@ -407,7 +408,9 @@ list(APPEND ASTDUMP_FILES ${MISC_FILES}
   ${TEST_SCAD_DIR}/svg/id-layer-selection-test.scad
 )
 
-list(APPEND DUMP_FILES ${FEATURES_2D_FILES} ${FEATURES_3D_FILES} ${DEPRECATED_3D_FILES} ${MISC_FILES})
+list(APPEND DUMP_FILES ${FEATURES_2D_FILES} ${FEATURES_3D_FILES} ${DEPRECATED_3D_FILES} ${MISC_FILES}
+  ${TEST_SCAD_DIR}/misc/text-csg.scad
+)
 
 list(APPEND RENDER_2D_FILES ${FEATURES_2D_FILES} ${SCAD_DXF_FILES} ${ISSUES_2D_FILES} ${EXAMPLE_2D_FILES})
 list(APPEND RENDER_3D_FILES ${FEATURES_3D_FILES} ${DEPRECATED_3D_FILES} ${ISSUES_3D_FILES} ${EXAMPLE_3D_FILES} ${SCAD_NEF3_FILES})
@@ -440,6 +443,7 @@ list(APPEND STL_IMPORT_FILES
 
 list(APPEND OBJ_IMPORT_FILES ${TEST_SCAD_DIR}/obj/obj-import-centered.scad)
 list(APPEND 3MF_IMPORT_FILES ${TEST_SCAD_DIR}/3mf/3mf-import-centered.scad)
+list(APPEND 3MF_IMPORT_EXPORT_FILES ${TEST_SCAD_DIR}/3mf/3mf-import-component-transforms.scad)
 list(APPEND OFF_IMPORT_FILES ${TEST_SCAD_DIR}/off/off-import-centered.scad)
 
 list(GET RENDER_2D_FILES 0 1 2 RENDERSTDIOTEST_FILES)
@@ -682,13 +686,30 @@ list(REMOVE_ITEM ALL_THROWNTOGETHER_FILES
 	${TEST_SCAD_DIR}/3D/issues/issue2841b.scad
 )
 
+list(APPEND CGALHARDWARNING_FILES
+  ${TEST_SCAD_DIR}/3D/issues/issue5862.scad
+  ${TEST_SCAD_DIR}/3D/issues/issue6582.scad
+  ${TEST_SCAD_DIR}/3D/misc/minkowski-rotate-extrude-convex.scad
+)
+
 list(APPEND MANIFOLDHARDWARNING_FILES
   ${TEST_SCAD_DIR}/3D/features/polyhedron-soup.scad
+  ${TEST_SCAD_DIR}/3D/features/rotate_extrude-touch-edge.scad
+  ${TEST_SCAD_DIR}/3D/features/rotate_extrude-touch-vertex.scad
+  ${TEST_SCAD_DIR}/3D/issues/issue5862.scad
   ${TEST_SCAD_DIR}/3D/issues/issue5741.scad
   ${TEST_SCAD_DIR}/3D/issues/issue5555.scad
   ${TEST_SCAD_DIR}/3D/issues/issue5555b.scad
   ${TEST_SCAD_DIR}/3D/issues/issue5135.scad
   ${TEST_SCAD_DIR}/3D/issues/issue5135-good.scad
+  # An inside-out polyhedron must be subtracted like a normal one (#7201).
+  ${TEST_SCAD_DIR}/3D/misc/polyhedron-inside-out.scad
+  # color(undef) must leave colors alone, like in preview (#5853).
+  ${TEST_SCAD_DIR}/3D/misc/color-undef.scad
+  # color(alpha=...) without RGB must preserve alpha and use default front color.
+  ${TEST_SCAD_DIR}/3D/misc/color-partial.scad
+  ${TEST_SCAD_DIR}/3D/misc/minkowski-unused-points.scad
+  ${TEST_SCAD_DIR}/3D/misc/minkowski-rotate-extrude-convex.scad
 )
 
 # Manifoldness corner cases
@@ -840,6 +861,11 @@ add_cmdline_test(echo-unicode-set-name-nfd OPENSCAD SUFFIX echo FILES ${TEST_CUS
 # Following -P argument: NFD: U+0048, U+006F, U+0308, U+0068, U+0065; UTF-8: 48 6F CC 88 68 65
 # JSON set name: NFC: U+0048, U+00F6, U+0068, U+0065; UTF-8: 48 C3 B6 68 65
 add_cmdline_test(echo-unicode-set-name-nfc OPENSCAD SUFFIX echo FILES ${TEST_CUSTOMIZER_DIR}/unicode-identifiers-parameters.scad EXPECTEDDIR echo ARGS -p ${TEST_CUSTOMIZER_DIR}/unicode-identifiers-parameters.json -P "Höhe")
+# ASCII STL import warns about data after the first solid, but not about trailing white space.
+add_test(NAME stl-import-multiple-solids-warning CONFIGURATIONS Default COMMAND ${OPENSCAD_BINPATH} -o stl-import-multiple-solids.stl ${TEST_SCAD_DIR}/stl/stl-import-multiple-solids.scad)
+set_tests_properties(stl-import-multiple-solids-warning PROPERTIES PASS_REGULAR_EXPRESSION "WARNING: Ignoring data after the first solid, from line 31")
+add_test(NAME stl-import-trailing-whitespace CONFIGURATIONS Default COMMAND ${OPENSCAD_BINPATH} -o stl-import-trailing-whitespace.stl ${TEST_SCAD_DIR}/stl/stl-import-trailing-whitespace.scad)
+set_tests_properties(stl-import-trailing-whitespace PROPERTIES FAIL_REGULAR_EXPRESSION "WARNING|ERROR")
 add_failing_test(parsererrors SUFFIX csg FILES ${TEST_SCAD_DIR}/misc/unicode-identifiers-fail.scad ARGS --retval=1)
 # -q must still show fatal errors.
 add_test(NAME quiet-shows-errors CONFIGURATIONS Default COMMAND ${OPENSCAD_BINPATH} -q -o quiet-shows-errors.stl ${TEST_SCAD_DIR}/misc/does-not-exist.scad)
@@ -857,7 +883,7 @@ add_cmdline_test(echo         OPENSCAD SUFFIX echo FILES ${TEST_SCAD_DIR}/misc/b
 # This test is quiet to speed up the test and to have a stable and reproducable output
 add_cmdline_test(echo         OPENSCAD SUFFIX echo FILES ${TEST_SCAD_DIR}/issues/issue4172-echo-vector-stack-exhaust.scad ARGS --quiet --trace-usermodule-parameters=false)
 
-add_cmdline_test(dump           OPENSCAD FILES ${FEATURES_2D_FILES} ${FEATURES_3D_FILES} ${DEPRECATED_3D_FILES} ${MISC_FILES} SUFFIX csg ARGS)
+add_cmdline_test(dump           OPENSCAD FILES ${DUMP_FILES} SUFFIX csg ARGS)
 if(EXAMPLES_DIR)
   add_cmdline_test(dump-examples  OPENSCAD FILES ${EXAMPLE_FILES} SUFFIX csg ARGS)
 endif(EXAMPLES_DIR)
@@ -866,20 +892,14 @@ add_cmdline_test(export-csg-nonascii  OPENSCAD FILES ${TEST_SCAD_DIR}/misc/sfær
 
 add_cmdline_test(render-cgal      OPENSCAD FILES ${RENDER_COMMON_FILES} EXPECTEDDIR render SUFFIX png ARGS --render --backend=cgal)
 add_cmdline_test(render-cgal      OPENSCAD FILES ${RENDER_DIFFERENT_EXPECTATIONS} SUFFIX png ARGS --render --backend=cgal)
-add_cmdline_test(render-cgal-rotate-extrude-convex OPENSCAD SUFFIX png FILES ${TEST_SCAD_DIR}/3D/misc/minkowski-rotate-extrude-convex.scad EXPECTEDDIR render ARGS --render --backend=cgal)
+# This tests that no warnings are issued when using CGAL for converting or processing geometry
+add_cmdline_test(render-cgal-hardwarnings OPENSCAD SUFFIX png FILES ${CGALHARDWARNING_FILES} EXPECTEDDIR render ARGS --render --backend=cgal --hardwarnings)
 add_cmdline_test(render-force-cgal OPENSCAD SUFFIX png FILES ${RENDERFORCETEST_FILES} ${FILES_CGAL_CORNER_CASES} ARGS --render=force --backend=cgal)
 add_cmdline_test(render-stdio-cgal OPENSCAD SUFFIX png FILES ${RENDERSTDIOTEST_FILES} STDIO EXPECTEDDIR render ARGS --export-format png --render --backend=cgal)
 if (ENABLE_MANIFOLD_TESTS)
 add_cmdline_test(render-manifold OPENSCAD FILES ${RENDER_COMMON_FILES} EXPECTEDDIR render SUFFIX png ARGS --render --backend=manifold)
 add_cmdline_test(render-manifold OPENSCAD FILES ${RENDER_DIFFERENT_EXPECTATIONS} SUFFIX png ARGS --render --backend=manifold)
 add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${RENDERFORCETEST_FILES} ${FILES_MANIFOLD_CORNER_CASES} EXPECTEDDIR render ARGS --render=force --backend=manifold)
-# An inside-out polyhedron must be subtracted like a normal one (#7201).
-add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${TEST_SCAD_DIR}/3D/misc/polyhedron-inside-out.scad EXPECTEDDIR render ARGS --render=force --backend=manifold)
-# color(undef) must leave colors alone, like in preview (#5853).
-add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${TEST_SCAD_DIR}/3D/misc/color-undef.scad EXPECTEDDIR render ARGS --render=force --backend=manifold)
-# color(alpha=...) without RGB must preserve alpha and use default front color.
-add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${TEST_SCAD_DIR}/3D/misc/color-partial.scad EXPECTEDDIR render ARGS --render=force --backend=manifold)
-add_cmdline_test(render-force-manifold      OPENSCAD SUFFIX png FILES ${TEST_SCAD_DIR}/3D/misc/minkowski-unused-points.scad EXPECTEDDIR render ARGS --render=force --backend=manifold)
 # This tests that no warnings are issued when using Manifold for converting or processing geometry
 add_cmdline_test(render-force-manifold-hardwarnings OPENSCAD SUFFIX png FILES ${MANIFOLDHARDWARNING_FILES} EXPECTEDDIR render ARGS --render=force --backend=manifold --hardwarnings)
 add_failing_test(hardwarnings-manifold SUFFIX stl FILES ${TEST_SCAD_DIR}/3D/misc/minkowski-cubes-touch-edge.scad ARGS --retval=1 --backend=manifold --hardwarnings)
@@ -928,6 +948,7 @@ list(APPEND EXPORT_OBJ_TEST_FILES ${TEST_SCAD_DIR}/obj/obj-import-export_cube.sc
 list(APPEND EXPORT_OBJ_TEST_FILES ${TEST_SCAD_DIR}/3D/features/polyhedron-cube.scad)
 list(APPEND EXPORT_OBJ_TEST_FILES ${TEST_SCAD_DIR}/rotate_extrude/rotate_extrude-axis-octahedron.scad)
 list(APPEND EXPORT_OBJ_TEST_FILES ${TEST_SCAD_DIR}/misc/fe-without-feature.scad)
+list(APPEND EXPORT_OBJ_TEST_FILES ${TEST_SCAD_DIR}/stl/stl-import-multiple-solids.scad)
 
 list(APPEND EXPORT_3MF_TEST_FILES ${TEST_SCAD_DIR}/3mf/3mf-export.scad)
 list(APPEND EXPORT_3MF_LAZY_UNION_TEST_FILES ${TEST_SCAD_DIR}/experimental/lazyunion-color-cubes.scad)
@@ -940,6 +961,8 @@ list(APPEND EXPORT_PARAM_TEST_FILES
   ${TEST_SCAD_DIR}/issues/issue7291.scad
   ${TEST_CUSTOMIZER_DIR}/crlf-line-endings.scad
   ${TEST_CUSTOMIZER_DIR}/string-maxlength.scad
+  ${TEST_CUSTOMIZER_DIR}/string-backslash.scad
+  ${TEST_CUSTOMIZER_DIR}/string-backslash-crlf.scad
 )
 
 list(APPEND EXPORT_IMPORT_3D_FILES
@@ -1006,7 +1029,8 @@ add_cmdline_test(export-binstl-stdout    OPENSCAD SUFFIX stl FILES ${EXPORT_STL_
 
 add_cmdline_test(export-obj              OPENSCAD SUFFIX obj FILES ${EXPORT_OBJ_TEST_FILES})
 
-add_cmdline_test(export-off              OPENSCAD SUFFIX off FILES ${TEST_SCAD_DIR}/obj/obj-export-translated.scad)
+add_cmdline_test(export-off              OPENSCAD SUFFIX off FILES ${TEST_SCAD_DIR}/obj/obj-export-translated.scad
+                                                           ${TEST_SCAD_DIR}/misc/resize-flat-object.scad)
 add_cmdline_test(export-wrl              OPENSCAD SUFFIX wrl FILES ${TEST_SCAD_DIR}/obj/obj-export-translated.scad)
 
 # linear_extrude(segments=...): the exported vertices show how each outline is subdivided.
@@ -1023,6 +1047,7 @@ if (ENABLE_LIB3MF_TESTS)
 add_cmdline_test(export-3mf              OPENSCAD SUFFIX 3mf FILES ${EXPORT_3MF_TEST_FILES})
 add_cmdline_test(export-3mf              EXPERIMENTAL OPENSCAD SUFFIX 3mf FILES ${EXPORT_3MF_LAZY_UNION_TEST_FILES} ARGS --enable=lazy-union)
 add_cmdline_test(export-3mf-stdio        OPENSCAD SUFFIX 3mf FILES ${EXPORT_3MF_TEST_FILES} STDIO ARGS --export-format 3mf)
+add_cmdline_test(import-3mf              OPENSCAD SUFFIX obj FILES ${3MF_IMPORT_EXPORT_FILES})
 endif()
 add_cmdline_test(export-pov-as-is        OPENSCAD SUFFIX pov FILES ${EXPORT_POV_TEST_FILES} ARGS --backend=manifold)
 add_cmdline_test(export-pov-translate-1  OPENSCAD SUFFIX pov FILES ${EXPORT_POV_TEST_FILES} ARGS --backend=manifold --camera=0,0,0,0,0,0,140)
@@ -1128,6 +1153,13 @@ add_cmdline_test(export-pdf-fill SCRIPT ${EXPORT_PNGTEST_PY} SUFFIX png FILES ${
 add_failing_test(stlfailedtest         SUFFIX stl  FILES ${TEST_SCAD_DIR}/misc/empty-union.scad ARGS --retval=1)
 add_failing_test(offfailedtest         SUFFIX off  FILES ${TEST_SCAD_DIR}/misc/empty-union.scad ARGS --retval=1)
 add_failing_test(parsererrors          SUFFIX stl  FILES ${FAILING_FILES} ARGS --retval=1)
+# Invalid option values
+add_failing_test(invalid-camera        SUFFIX echo FILES ${TEST_SCAD_DIR}/3D/features/cube-tests.scad ARGS --retval=1 --camera=0,0,0,a,b,c,10)
+add_failing_test(invalid-imgsize       SUFFIX echo FILES ${TEST_SCAD_DIR}/3D/features/cube-tests.scad ARGS --retval=1 --imgsize=a,b)
+add_failing_test(invalid-flag          SUFFIX echo FILES ${TEST_SCAD_DIR}/3D/features/cube-tests.scad ARGS --retval=1 --check-parameters=maybe)
+# Image wider than any driver's maximum renderbuffer size: no complete framebuffer to render into
+add_failing_test(png-too-large         SUFFIX png  FILES ${TEST_SCAD_DIR}/misc/cube10.scad ARGS --retval=1 --imgsize=100000,1)
+add_failing_test(png-render-too-large  SUFFIX png  FILES ${TEST_SCAD_DIR}/misc/cube10.scad ARGS --retval=1 --imgsize=100000,1 --render)
 # Hardwarning Test
 add_failing_test(hardwarnings          SUFFIX echo FILES ${TEST_SCAD_DIR}/misc/errors-warnings.scad ARGS --retval=1 --hardwarnings)
 add_failing_test(hardwarnings-cgal     SUFFIX stl  FILES ${TEST_SCAD_DIR}/3D/misc/minkowski-quantize-warning.scad ARGS --retval=1 --backend=cgal --hardwarnings)
@@ -1312,6 +1344,9 @@ if (ENABLE_MANIFOLD_TESTS)
 endif()
 add_cmdline_test(dump-discretization-by-error EXPERIMENTAL OPENSCAD FILES ${EXPERIMENTAL_DISCRETIZATION_FILES} EXPECTEDDIR dump-discretization-by-error SUFFIX csg ARGS --enable=discretization-by-error)
 
+
+# --render and --preview have an optional value; they must not take the input file as it.
+add_test(NAME render-option-before-input-file CONFIGURATIONS Default COMMAND ${OPENSCAD_BINPATH} -o render-option-before-input-file.stl --render ${TEST_SCAD_DIR}/3D/features/cube-tests.scad)
 
 ##################################
 # Multiple output files per call #
@@ -1557,10 +1592,25 @@ endif()
 # Test harness's own behaviour #
 ###############################
 
+# Standalone invocations must be able to parse arguments outside CTest's environment.
+foreach(wrapper IN ITEMS shouldfail export_import_pngtest)
+  add_test(NAME ${wrapper}_help
+    CONFIGURATIONS Default
+    COMMAND ${CMAKE_COMMAND} -E env --unset=OPENSCAD_BINARY
+            ${Python3_EXECUTABLE} ${CCSD}/${wrapper}.py --help
+  )
+endforeach()
+
 # Needs no OpenSCAD binary: it exercises test_pretty_print.py's log-file selection directly.
 add_test(NAME pretty_print_logfile
   CONFIGURATIONS Default
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_pretty_print_logfile.py
+)
+
+# A binary STL can begin with the ASCII signature "solid".
+add_test(NAME validatestl_binary_solid
+  CONFIGURATIONS Default
+  COMMAND ${Python3_EXECUTABLE} ${CCSD}/validatestl.py ${TEST_SCAD_DIR}/3D/features/import_bin_solid.stl
 )
 
 ####################

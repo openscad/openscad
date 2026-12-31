@@ -1384,6 +1384,7 @@ void MainWindow::on_fileActionPythonCreateVenv_triggered()
   }
 
   const auto& path = venvDir.absolutePath().toStdString();
+  auto guard = scopedSetCurrentOutput();
   LOG("Creating Python virtual environment in '%1$s'...", path);
   int result = pythonCreateVenv(path);
 
@@ -1822,7 +1823,11 @@ void MainWindow::parseTopLevelDocument()
 
   activeEditor->resetHighlighting();
   this->rootFile = parseDocument(activeEditor);
-  this->parsedFile = this->rootFile;
+  // After a parse error, keep the last successful parse of the same file, so that a change to one of
+  // its include files (e.g. fixing the error) still triggers an automatic reload.
+  const bool keepLastParse = !this->rootFile && this->parsedFile &&
+                             this->parsedFile->getFullpath() == activeEditor->filepath.toStdString();
+  if (!keepLastParse) this->parsedFile = this->rootFile;
 }
 
 void MainWindow::checkAutoReload()
@@ -1986,11 +1991,12 @@ void MainWindow::on_designAction3DPrint_triggered()
   const unsigned int dim = 3;
   if (!canExport(dim)) return;
 
+  auto guard = scopedSetCurrentOutput();
   PrintInitDialog printInitDialog;
   const auto status = printInitDialog.exec();
 
   if (status == QDialog::Accepted) {
-    auto guard = scopedSetCurrentOutput();
+    auto guard2 = scopedSetCurrentOutput();
     const print_service_t serviceType = printInitDialog.getServiceType();
     const QString serviceName = printInitDialog.getServiceName();
     const FileFormat fileFormat = printInitDialog.getFileFormat();
@@ -2659,10 +2665,10 @@ void MainWindow::actionExportFileFormat(int fmt)
     auto img_filename =
       QFileDialog::getSaveFileName(this, _("Export Image"), exportPath(suffix), _("PNG Files (*.png)"));
     if (!img_filename.isEmpty()) {
+      auto guard = scopedSetCurrentOutput();
       const bool saveResult = qglview->save(img_filename.toStdString().c_str());
       if (saveResult) {
         this->exportPaths[suffix] = img_filename;
-        auto guard = scopedSetCurrentOutput();
         fileExportedMessage("PNG", img_filename);
       } else {
         LOG("Can't open file \"%1$s\" for export image", img_filename.toStdString());
@@ -3443,17 +3449,20 @@ void MainWindow::errorLogOutput(const Message& log_msg)
 
 void MainWindow::setCurrentOutput()
 {
-  set_output_handler(&MainWindow::consoleOutput, &MainWindow::errorLogOutput, this);
+  set_output_handler(
+    {.output = &MainWindow::consoleOutput, .diagnostic = &MainWindow::errorLogOutput, .userdata = this});
 }
 
 void MainWindow::hideCurrentOutput()
 {
-  set_output_handler(&MainWindow::noOutputConsole, &MainWindow::noOutputErrorLog, this);
+  set_output_handler({.output = &MainWindow::noOutputConsole,
+                      .diagnostic = &MainWindow::noOutputErrorLog,
+                      .userdata = this});
 }
 
 void MainWindow::clearCurrentOutput()
 {
-  set_output_handler(nullptr, nullptr, nullptr);
+  set_output_handler({});
 }
 
 void MainWindow::openCSGSettingsChanged()
@@ -4063,9 +4072,10 @@ void MainWindow::restoreWindowState()
 {
   const QSettingsCached settings;
   const auto windowState = settings.value("window/state", QByteArray()).toByteArray();
-  clearCurrentOutput();
-  UIUtils::dumpSaveState(windowState);
-  setCurrentOutput();
+  {
+    const ScopedOutputHandler suppress;
+    UIUtils::dumpSaveState(windowState);
+  }
   restoreGeometry(settings.value("window/geometry", QByteArray()).toByteArray());
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
   // Workaround for a Qt bug (possible QTBUG-46620, but it's still there in Qt-6.5.3)

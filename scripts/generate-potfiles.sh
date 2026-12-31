@@ -6,7 +6,7 @@
 
 set -euo pipefail
 
-for ui in {$1,ming64,mingw32}/OpenSCAD*_autogen/include/ui_*.h
+for ui in {"$1",ming64,mingw32}/OpenSCAD*_autogen/include/ui_*.h
 do
     if [ -f "$ui" ]
     then

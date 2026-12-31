@@ -11,6 +11,7 @@
 
 #include <QChar>
 #include <QMenu>
+#include <QMetaEnum>
 #include <QObject>
 #include <QPoint>
 #include <QRegularExpression>
@@ -1024,6 +1025,11 @@ QString ScintillaEditor::selectedText()
   return qsci->selectedText();
 }
 
+static std::string modifierNames(Qt::KeyboardModifiers modifiers)
+{
+  return QMetaEnum::fromType<Qt::KeyboardModifiers>().valueToKeys(modifiers).toStdString();
+}
+
 bool ScintillaEditor::eventFilter(QObject *obj, QEvent *e)
 {
   if (e->type() == QEvent::KeyPress) {
@@ -1048,9 +1054,12 @@ bool ScintillaEditor::eventFilter(QObject *obj, QEvent *e)
   if (obj == qsci->viewport()) {
     if (e->type() == QEvent::Wheel) {
       auto *wheelEvent = static_cast<QWheelEvent *>(e);
-      PRINTDB("%s - modifier: %s",
-              (e->type() == QEvent::Wheel ? "Wheel Event" : "") %
-                (wheelEvent->modifiers() & Qt::AltModifier ? "Alt" : "Other Button"));
+      if (!OpenSCAD::debug.empty()) {
+        const auto delta = wheelEvent->angleDelta();
+        PRINTDB("Wheel Event - modifiers: %s - angleDelta: (%d, %d) inverted: %s",
+                modifierNames(wheelEvent->modifiers()) % delta.x() % delta.y() %
+                  (wheelEvent->inverted() ? "true" : "false"));
+      }
       bool enableNumberScrollWheel = Settings::Settings::enableNumberScrollWheel.value();
       if (enableNumberScrollWheel && handleWheelEventNavigateNumber(wheelEvent)) {
         qsci->SendScintilla(QsciScintilla::SCI_SETCARETWIDTH, 1);
@@ -1066,14 +1075,21 @@ bool ScintillaEditor::eventFilter(QObject *obj, QEvent *e)
     if (e->type() == QEvent::KeyPress || e->type() == QEvent::KeyRelease) {
       auto *keyEvent = static_cast<QKeyEvent *>(e);
 
-      PRINTDB("%10s - modifiers: %s %s %s %s %s %s",
-              (e->type() == QEvent::KeyPress ? "KeyPress" : "KeyRelease") %
-                (keyEvent->modifiers() & Qt::ShiftModifier ? "SHIFT" : "shift") %
-                (keyEvent->modifiers() & Qt::ControlModifier ? "CTRL" : "ctrl") %
-                (keyEvent->modifiers() & Qt::AltModifier ? "ALT" : "alt") %
-                (keyEvent->modifiers() & Qt::MetaModifier ? "META" : "meta") %
-                (keyEvent->modifiers() & Qt::KeypadModifier ? "KEYPAD" : "keypad") %
-                (keyEvent->modifiers() & Qt::GroupSwitchModifier ? "GROUP" : "group"));
+      if (!OpenSCAD::debug.empty()) {
+        const int key = keyEvent->key();
+        std::string keyName = "unknown";
+        if (const char *name = QMetaEnum::fromType<Qt::Key>().valueToKey(key)) {
+          keyName = name;
+        } else if (key > 0 && key <= QChar::LastValidCodePoint && QChar::isPrint(key) &&
+                   !QChar::isSpace(key)) {
+          keyName = QString::fromStdU32String({static_cast<char32_t>(key)}).toStdString();
+        }
+
+        PRINTDB("%10s - modifiers: %s - key: %d (%s) nativeScanCode: %u nativeVirtualKey: %u",
+                (e->type() == QEvent::KeyPress ? "KeyPress" : "KeyRelease") %
+                  modifierNames(keyEvent->modifiers()) % key % keyName % keyEvent->nativeScanCode() %
+                  keyEvent->nativeVirtualKey());
+      }
 
       if (handleKeyEventNavigateNumber(keyEvent)) {
         return true;

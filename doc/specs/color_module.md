@@ -51,7 +51,7 @@
   * For any of R, G, B, or alpha above 1.0, the calculated color or alpha may continue using that value or may clamp the value to 1.0.
 * The keyword argument `alpha` to `color` shall be the sole source of alpha if not equal to `undef`.
 * `color` shall take two arguments: `c` and `alpha`
-* If `c` is not one of the following, `color` shall give a warning when parameter range warnings are not suppressed.
+* If `c` is not one of the following, `color` shall give a warning.
   * A list of four floating-point values `[r, g, b, a]`
   * A list of three floating-point values `[r, g, b]`
   * A string `"#hexvalue"` in either RGB or RGBA format, and the values must all be given as one or two hexadecimal digits: `#rgb`, `#rgba`, `#rrggbb`, or `#rrggbbaa`.

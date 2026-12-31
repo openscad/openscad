@@ -44,3 +44,8 @@ cylinder(r=1, r1=1);    // Check that it recognizes r+r1 as invalid, and reports
 cylinder(r=1, r2=1);    // Check that it recognizes r+r2 as invalid, and reports r2.
 cylinder(d=1, d1=1);    // Check that it reports d/d1.
 // It seems safe to assume that that covers all eight cases {r,d}, {r1,r2,d1,d2}.
+
+echo("color() out of range");
+color([1.2, 1.3, 1.4], 1.5);
+color([-1, 0, 1, 2]);
+color([256/255, 257/255, -1/255], -2/255);

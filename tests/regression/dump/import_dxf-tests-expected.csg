@@ -13,9 +13,6 @@ import(file = "../../../dxf/multiple-layers.dxf", origin = [0, 0], scale = 1, ce
 multmatrix([[1, 0, 0, -200], [0, 1, 0, 200], [0, 0, 1, 0], [0, 0, 0, 1]]) {
 	import(file = "../../../dxf/multiple-layers.dxf", layer = "0", origin = [0, 0], scale = 1, center = false, convexity = 1, $fn = 0, $fa = 12, $fs = 2, timestamp = -4727561290);
 }
-multmatrix([[1, 0, 0, 0], [0, 1, 0, 200], [0, 0, 1, 0], [0, 0, 0, 1]]) {
-	import(file = "../../../dxf/multiple-layers.dxf", layer = "0", origin = [0, 0], scale = 1, center = false, convexity = 1, $fn = 0, $fa = 12, $fs = 2, timestamp = -4727561290);
-}
 multmatrix([[1, 0, 0, 200], [0, 1, 0, 200], [0, 0, 1, 0], [0, 0, 0, 1]]) {
 	import(file = "../../../dxf/multiple-layers.dxf", layer = "noname", origin = [0, 0], scale = 1, center = false, convexity = 1, $fn = 0, $fa = 12, $fs = 2, timestamp = -4727561290);
 }

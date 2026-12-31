@@ -11,6 +11,7 @@
 #include <list>
 #include <set>
 #include <string>
+#include <utility>
 
 #include "utils/exceptions.h"
 
@@ -18,8 +19,6 @@ namespace fs = std::filesystem;
 
 std::set<std::string> printedDeprecations;
 std::list<std::string> print_messages_stack;
-OutputHandlerFunc *outputhandler = nullptr;
-void *outputhandler_data = nullptr;
 std::string OpenSCAD::debug("");
 bool OpenSCAD::quiet = false;
 bool OpenSCAD::hardwarnings = false;
@@ -31,7 +30,7 @@ bool OpenSCAD::rangeCheck = false;
 namespace {
 
 std::list<struct Message> log_messages_stack;
-OutputHandlerFunc2 *outputhandler2 = nullptr;
+OutputHandler current_output_handler;
 boost::circular_buffer<std::string> lastmessages(5);
 boost::circular_buffer<struct Message> lastlogmessages(5);
 
@@ -40,11 +39,18 @@ bool deferred;
 
 }  // namespace
 
-void set_output_handler(OutputHandlerFunc *newhandler, OutputHandlerFunc2 *newhandler2, void *userdata)
+OutputHandler set_output_handler(OutputHandler handler)
 {
-  outputhandler = newhandler;
-  outputhandler2 = newhandler2;
-  outputhandler_data = userdata;
+  return std::exchange(current_output_handler, handler);
+}
+
+ScopedOutputHandler::ScopedOutputHandler(OutputHandler handler) : prev_(set_output_handler(handler))
+{
+}
+
+ScopedOutputHandler::~ScopedOutputHandler()
+{
+  set_output_handler(prev_);
 }
 
 void no_exceptions_for_warnings()
@@ -92,10 +98,10 @@ void PRINT(const Message& msgObj)
   PRINT_NOCACHE(msgObj);
 
   // to error log
-  if (outputhandler2 &&
+  if (current_output_handler.diagnostic &&
       !(msgObj.group == message_group::NONE || msgObj.group == message_group::Echo ||
         msgObj.group == message_group::Trace || msgObj.group == message_group::HtmlLink)) {
-    outputhandler2(msgObj, outputhandler_data);
+    current_output_handler.diagnostic(msgObj, current_output_handler.userdata);
   }
 }
 
@@ -116,12 +122,12 @@ void PRINT_NOCACHE(const Message& msgObj)
   }
   if (!deferred)
     if (!OpenSCAD::quiet || msgObj.group == message_group::Error) {
-      if (!outputhandler) {
+      if (!current_output_handler.output) {
         if (msgObj.group != message_group::HtmlLink) {
           std::cerr << msg << "\n";
         }
       } else {
-        outputhandler(msgObj, outputhandler_data);
+        current_output_handler.output(msgObj, current_output_handler.userdata);
       }
     }
   if (std::uncaught_exceptions() == 0) {
@@ -205,13 +211,14 @@ std::string getGroupColor(const enum message_group& group)
   case message_group::Warning:
   case message_group::Deprecated:
   case message_group::UI_Warning:
-  case message_group::Font_Warning: return "#ffffb0";
+  case message_group::Export_Warning:
+  case message_group::Font_Warning:   return "#ffffb0";
   case message_group::Error:
   case message_group::UI_Error:
   case message_group::Export_Error:
-  case message_group::Parser_Error: return "#ffb0b0";
-  case message_group::Trace:        return "#d0d0ff";
-  default:                          return "transparent";
+  case message_group::Parser_Error:   return "#ffb0b0";
+  case message_group::Trace:          return "#d0d0ff";
+  default:                            return "transparent";
   }
 }
 
