@@ -19,7 +19,7 @@
       "args": [
         "--build", "${workspaceFolder}/build",
         "--target", "OpenSCADExe",
-        "--parallel", "${input:parallelJobs}"
+        "--parallel", "1"
       ],
       "dependsOn": "configure for debugging",
       "dependsOrder": "sequence",
@@ -28,14 +28,6 @@
         "kind": "build",
         "isDefault": true
       }
-    }
-  ],
-  "inputs": [
-    {
-      "id": "parallelJobs",
-      "type": "promptString",
-      "description": "Number of parallel build jobs",
-      "default": "1"
     }
   ]
 }
