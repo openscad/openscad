@@ -15,8 +15,7 @@
   "customizations": {
     "vscode": {
       "extensions": [
-        // C++ extension pack (includes CMake extension).
-        "ms-vscode.cpptools-extension-pack"
+        "ms-vscode.cpptools"
       ]
     }
   },

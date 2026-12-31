@@ -1,0 +1,41 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "configure for debugging",
+      "type": "process",
+      "command": "cmake",
+      "args": [
+        "-S", "${workspaceFolder}",
+        "-B", "${workspaceFolder}/build",
+        "-DCMAKE_BUILD_TYPE=Debug"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "build for debugging",
+      "type": "process",
+      "command": "cmake",
+      "args": [
+        "--build", "${workspaceFolder}/build",
+        "--target", "OpenSCADExe",
+        "--parallel", "${input:parallelJobs}"
+      ],
+      "dependsOn": "configure for debugging",
+      "dependsOrder": "sequence",
+      "problemMatcher": "$gcc",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "parallelJobs",
+      "type": "promptString",
+      "description": "Number of parallel build jobs",
+      "default": "1"
+    }
+  ]
+}
