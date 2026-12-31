@@ -26,12 +26,16 @@
 #include "gui/parameter/ParameterWidget.h"
 
 #include <QAction>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QInputDialog>
 #include <QLayoutItem>
 #include <QMenu>
 #include <QFile>
 #include <QMessageBox>
 #include <QString>
+#include <QStringList>
 #include <QToolButton>
 #include <QWidget>
 #include <cassert>
@@ -39,6 +43,7 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -55,6 +60,33 @@
 #include "gui/parameter/ParameterText.h"
 #include "gui/parameter/ParameterVector.h"
 #include "gui/parameter/ParameterVirtualWidget.h"
+
+namespace {
+
+QString sanitizePresetFileName(const QString& name)
+{
+  QString sanitized = name;
+  sanitized.replace('/', '_');
+  sanitized.replace('\\', '_');
+  sanitized = sanitized.trimmed();
+  return sanitized.isEmpty() ? QStringLiteral("preset") : sanitized;
+}
+
+QString formatConflictSummary(const std::vector<std::string>& conflicts)
+{
+  constexpr size_t MAX_LISTED = 5;
+  QStringList names;
+  for (size_t i = 0; i < conflicts.size() && i < MAX_LISTED; ++i) {
+    names.push_back(QString::fromStdString(conflicts[i]));
+  }
+  QString summary = names.join(", ");
+  if (conflicts.size() > MAX_LISTED) {
+    summary += QString(_(" and %1 more")).arg(conflicts.size() - MAX_LISTED);
+  }
+  return summary;
+}
+
+}  // namespace
 
 ParameterWidget::ParameterWidget(QWidget *parent) : QWidget(parent)
 {
@@ -76,6 +108,15 @@ ParameterWidget::ParameterWidget(QWidget *parent) : QWidget(parent)
   QAction *expandAction = customizer_menu->addAction(_("Expand All"));
   connect(expandAction, &QAction::triggered, this, &ParameterWidget::onExpandAll);
 
+  customizer_menu->addSeparator();
+
+  exportPresetAction = customizer_menu->addAction(_("Export Preset..."));
+  exportPresetAction->setEnabled(false);
+  connect(exportPresetAction, &QAction::triggered, this, &ParameterWidget::onExportPreset);
+
+  QAction *importPresetsAction = customizer_menu->addAction(_("Import Presets..."));
+  connect(importPresetsAction, &QAction::triggered, this, &ParameterWidget::onImportPresets);
+
   QString fontfamily = GlobalPreferences::inst()->getValue("advanced/customizerFontFamily").toString();
   uint fontsize = GlobalPreferences::inst()->getValue("advanced/customizerFontSize").toUInt();
   setFontFamilySize(fontfamily, fontsize);
@@ -92,6 +133,7 @@ void ParameterWidget::readFile(const QString& scadFile)
   assert(widgets.empty());
 
   QString jsonFile = getJsonFile(scadFile);
+  currentScadDir = QFileInfo(scadFile).absolutePath();
   if (!std::filesystem::exists(jsonFile.toStdString()) || this->sets.readFile(jsonFile.toStdString())) {
     this->invalidJsonFile = QString();
   } else {
@@ -112,6 +154,7 @@ void ParameterWidget::readFile(const QString& scadFile)
 void ParameterWidget::saveFile(const QString& scadFile)
 {
   QString jsonFile = getJsonFile(scadFile);
+  currentScadDir = QFileInfo(scadFile).absolutePath();
   if (jsonFile == this->invalidJsonFile) {
     if (sets.empty()) {
       QMessageBox deleteBox;
@@ -292,6 +335,105 @@ void ParameterWidget::onExpandAll()
   }
 }
 
+void ParameterWidget::onExportPreset()
+{
+  const int index = comboBoxPreset->currentIndex();
+  if (index <= 0 || static_cast<size_t>(index) > sets.size()) {
+    return;
+  }
+
+  const ParameterSet& selected = sets[static_cast<size_t>(index - 1)];
+  const QString defaultDir = currentScadDir.isEmpty() ? QDir::currentPath() : currentScadDir;
+  const QString defaultPath =
+    QDir(defaultDir).filePath(sanitizePresetFileName(QString::fromStdString(selected.name())) + ".json");
+
+  QString filename =
+    QFileDialog::getSaveFileName(this, _("Export Preset"), defaultPath, _("JSON Files (*.json)"));
+  if (filename.isEmpty()) {
+    return;
+  }
+  if (QFileInfo(filename).suffix().isEmpty()) {
+    filename += ".json";
+  }
+
+  ParameterSets single;
+  single.push_back(selected);
+  if (!single.writeFile(filename.toStdString())) {
+    QMessageBox::warning(this, _("Export Preset"),
+                         QString(_("Could not write preset file '%1'.")).arg(filename));
+  }
+}
+
+void ParameterWidget::onImportPresets()
+{
+  const QString defaultDir = currentScadDir.isEmpty() ? QDir::currentPath() : currentScadDir;
+  const QString filename =
+    QFileDialog::getOpenFileName(this, _("Import Presets"), defaultDir, _("JSON Files (*.json)"));
+  if (filename.isEmpty()) {
+    return;
+  }
+
+  ParameterSets imported;
+  if (!imported.readFile(filename.toStdString())) {
+    QMessageBox::warning(this, _("Import Presets"),
+                         QString(_("Could not import presets from '%1'.")).arg(filename));
+    return;
+  }
+  if (imported.empty()) {
+    QMessageBox::information(this, _("Import Presets"),
+                             QString(_("No presets were found in '%1'.")).arg(filename));
+    return;
+  }
+
+  ParameterSetConflictPolicy policy = ParameterSetConflictPolicy::KeepBoth;
+  const auto conflicts = sets.findConflictingNames(imported);
+  if (!conflicts.empty()) {
+    QMessageBox msgBox(this);
+    msgBox.setIcon(QMessageBox::Question);
+    msgBox.setWindowTitle(_("Import Presets"));
+    msgBox.setText(
+      QString(_("These preset names already exist: %1.\nHow would you like to import them?"))
+        .arg(formatConflictSummary(conflicts)));
+    QAbstractButton *replaceBtn = msgBox.addButton(_("Replace All"), QMessageBox::AcceptRole);
+    QAbstractButton *keepBothBtn = msgBox.addButton(_("Keep Both"), QMessageBox::ActionRole);
+    QAbstractButton *skipBtn = msgBox.addButton(_("Skip All"), QMessageBox::NoRole);
+    QAbstractButton *cancelBtn = msgBox.addButton(QMessageBox::Cancel);
+    msgBox.setEscapeButton(cancelBtn);
+    msgBox.exec();
+
+    QAbstractButton *clicked = msgBox.clickedButton();
+    if (clicked == replaceBtn) {
+      policy = ParameterSetConflictPolicy::Replace;
+    } else if (clicked == keepBothBtn) {
+      policy = ParameterSetConflictPolicy::KeepBoth;
+    } else if (clicked == skipBtn) {
+      policy = ParameterSetConflictPolicy::Skip;
+    } else {
+      return;
+    }
+  }
+
+  const int prevIndex = comboBoxPreset->currentIndex();
+  const std::optional<size_t> selectedIndex =
+    (prevIndex > 0) ? std::optional<size_t>(static_cast<size_t>(prevIndex - 1)) : std::nullopt;
+  const auto result = sets.merge(imported, policy, selectedIndex);
+
+  while (static_cast<size_t>(comboBoxPreset->count()) < sets.size() + 1) {
+    comboBoxPreset->addItem(QString::fromStdString(sets[comboBoxPreset->count() - 1].name()));
+  }
+  assert(static_cast<size_t>(comboBoxPreset->count()) == sets.size() + 1);
+
+  if (result.added == 0 && result.replaced == 0) {
+    return;
+  }
+
+  setModified();
+  if (result.selectedReplaced) {
+    loadSet(static_cast<size_t>(prevIndex));
+    autoPreview(true);
+  }
+}
+
 void ParameterWidget::parameterModified(bool immediate)
 {
   auto *widget = (ParameterVirtualWidget *)sender();
@@ -360,6 +502,9 @@ void ParameterWidget::updateSetEditability()
   if (comboBoxPreset->currentIndex() == 0) {
     comboBoxPreset->setEditable(false);
     deleteButton->setEnabled(false);
+    if (exportPresetAction) {
+      exportPresetAction->setEnabled(false);
+    }
   } else {
     if (!comboBoxPreset->isEditable()) {
       comboBoxPreset->setEditable(true);
@@ -367,6 +512,9 @@ void ParameterWidget::updateSetEditability()
               &ParameterWidget::onSetNameChanged);
     }
     deleteButton->setEnabled(true);
+    if (exportPresetAction) {
+      exportPresetAction->setEnabled(true);
+    }
   }
 }
 

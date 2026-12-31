@@ -39,6 +39,8 @@
 #include "gui/qtgettext.h"  // IWYU pragma: keep
 #include "ui_ParameterWidget.h"
 
+class QAction;
+
 class ParameterWidget : public QWidget, public Ui::ParameterWidget
 {
   Q_OBJECT
@@ -49,6 +51,8 @@ private:
   std::map<ParameterObject *, std::vector<ParameterVirtualWidget *>> widgets;
 
   QString invalidJsonFile;  // set if a json file was read that could not be parsed
+  QString currentScadDir;
+  QAction *exportPresetAction = nullptr;
   QTimer autoPreviewTimer;
   bool modified = false;
 
@@ -76,6 +80,8 @@ protected slots:
   void on_deleteButton_clicked();
   void onCollapseAll();
   void onExpandAll();
+  void onExportPreset();
+  void onImportPresets();
   void parameterModified(bool immediate);
   void loadSet(size_t index);
   void createSet(const QString& name);
