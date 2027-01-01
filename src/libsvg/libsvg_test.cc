@@ -102,6 +102,7 @@ size_t path_point_count(const libsvg::shapes_list_t& shapes)
 libsvg::shapes_list_t *read(const std::string& svg)
 {
   fnContext ctx(nullptr);
+  ctx.legacy_segments = true;  // use fixed segment counts for curves, there is no callback for them
   return libsvg::libsvg_read_file(svg.c_str(), &ctx);
 }
 
@@ -200,6 +201,24 @@ TEST_CASE("SVG import handles <polyline> elements without points", "[libsvg]")
     if (!shape_ptr->get_path_list().empty()) with_paths++;
   }
   CHECK(with_paths == 1);
+  libsvg::libsvg_free(shapes);
+}
+
+TEST_CASE("SVG import reads arc flags without separators", "[libsvg]")
+{
+  auto shapes = read(svg_path("arc-flags.svg"));
+
+  size_t groups = 0;
+  for (const auto& shape_ptr : *shapes) {
+    if (shape_ptr->get_name() != "g") continue;
+    groups++;
+    const auto& paths = shape_ptr->get_children();
+    REQUIRE(paths.size() == 2);
+    CAPTURE(groups);
+    CHECK_FALSE(paths[0]->get_path_list().empty());
+    CHECK(paths[0]->get_path_list() == paths[1]->get_path_list());
+  }
+  CHECK(groups == 7);
   libsvg::libsvg_free(shapes);
 }
 
