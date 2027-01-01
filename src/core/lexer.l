@@ -477,7 +477,7 @@ void includefile(const Location& loc)
 
   handle_dep(fullname);
 
-  yyin = PlatformUtils::fopen(fullpath, "r");
+  yyin = fopen(fullname.c_str(), "r");
   if (!yyin) {
     LOG(message_group::Warning,LOCATION(parserlloc),"","Can't open include file '%1$s'.",localpath.generic_string());
     filename_stack.pop_back();
