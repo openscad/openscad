@@ -69,3 +69,60 @@ jobs:
           path: |
             build/Testing/Temporary/*_report.html
             build/Testing/Temporary/LastTest.log
+
+  build-arm64:
+    runs-on: windows-11-arm
+    name: windows-11-arm
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+      - name: Setup (detached) tmate session if enabled
+        uses: mxschmitt/action-tmate@v3
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.debug_enabled }}
+        with:
+          detached: true
+      - name: Calculate PACBOY_PACKAGES
+        shell: bash
+        run: |
+          pwd
+          ./scripts/msys2-install-dependencies.sh
+      - name: Setup MSYS2 Environment
+        uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: CLANGARM64
+          update: true
+          install: libxml2 mingw-w64-clang-aarch64-mesa
+          pacboy: ${{ env.PACBOY_PACKAGES }}
+      - name: Build OpenSCAD
+        run: |
+          mkdir build && cd build
+          # Clipper2 lacks #include <iterator>, which clang/libc++ does not provide transitively.
+          cmake .. -G"Ninja" -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release -DEXPERIMENTAL=ON -DSNAPSHOT=ON -DCMAKE_CXX_FLAGS="-include iterator"
+          cmake --build . -j4
+          cmake --install . --prefix=.
+      - name: Run Test Suite
+        env:
+          LIBGL_ALWAYS_SOFTWARE: 1
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          # Use Mesa software OpenGL (not the system opengl32.dll) for the offscreen image tests.
+          cp /clangarm64/bin/opengl32.dll /clangarm64/bin/libgallium_wgl.dll build/
+          cd build
+          ctest -j4
+      - name: Setup (detached) tmate session if enabled
+        uses: mxschmitt/action-tmate@v3
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.debug_enabled }}
+      - name: Upload Test Result Report
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: Test Result Report (Windows arm64)
+          path: |
+            build/Testing/Temporary/*_report.html
+            build/Testing/Temporary/LastTest.log
