@@ -18,6 +18,10 @@ public:
   void updateButtonState(int, bool) const;
   void AxesChanged(int nr, double val) const;
   void init();
+  /** Enable the HIDAPI driver and, if the axis mapping still has its defaults,
+      map zoom to the forward/back axis for a 3D mouse.
+      Returns true if the mapping was changed. */
+  bool applySpaceMouseDefaults();
 
 public slots:
   // Input Driver

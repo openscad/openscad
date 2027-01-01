@@ -144,6 +144,26 @@ static const device_id *match_device(const struct hid_device_info *info)
   return nullptr;
 }
 
+HidApiInputDriver::DetectedDevice HidApiInputDriver::findSupportedDevice()
+{
+  DetectedDevice found;
+  if (hid_init() < 0) {
+    return found;
+  }
+  struct hid_device_info *devices = hid_enumerate(0, 0);
+  for (const struct hid_device_info *info = devices; info != nullptr; info = info->next) {
+    if (const device_id *dev = match_device(info)) {
+      found.name = dev->name;
+      found.vendor_id = dev->vendor_id;
+      found.product_id = dev->product_id;
+      found.path = info->path ? info->path : "";
+      break;
+    }
+  }
+  hid_free_enumeration(devices);
+  return found;
+}
+
 HidApiInputDriver::HidApiInputDriver()
 {
   name = "HidApiInputDriver";

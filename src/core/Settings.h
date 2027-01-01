@@ -467,6 +467,7 @@ public:
   static SettingsEntryBool inputEnableDriverSPNAV;
   static SettingsEntryBool inputEnableDriverJOYSTICK;
   static SettingsEntryBool inputEnableDriverDBUS;
+  static SettingsEntryBool inputSpaceMouseSetupOffered;
 
   static SettingsEntryEnum<std::string> inputTranslationX;
   static SettingsEntryEnum<std::string> inputTranslationY;
