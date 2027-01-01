@@ -114,6 +114,20 @@ void QGLView::resetView()
   cam.resetView();
 }
 
+void QGLView::withCurrentContext(const std::function<void()>& fn)
+{
+  // See the discussion at QGLView::mouseDoubleClickEvent() for why the
+  // previous context is saved and restored rather than simply dropped.
+  QOpenGLContext *oldContext = getGLContext();
+  this->makeCurrent();
+  auto guard = sg::make_scope_guard([this, oldContext] {
+    this->doneCurrent();
+    setGLContext(oldContext);
+  });
+
+  fn();
+}
+
 void QGLView::viewAll()
 {
   if (auto renderer = this->getRenderer()) {
@@ -226,8 +240,33 @@ void QGLView::paintGL()
   }
 }
 
+#ifdef Q_OS_WIN
+bool QGLView::event(QEvent *event)
+{
+  if ((event->type() == QEvent::WindowDeactivate || event->type() == QEvent::Hide) &&
+      mouse_drag_active) {
+    // An interrupted drag may miss its release or receive it late. Suppress any late click.
+    mouse_drag_active = false;
+    mouse_drag_moved = true;
+    if (QWidget::mouseGrabber() == this) {
+      releaseMouse();
+    }
+  }
+  return QOpenGLWidget::event(event);
+}
+#endif
+
 void QGLView::mousePressEvent(QMouseEvent *event)
 {
+#ifdef Q_OS_WIN
+  // Normally, when you press a mouse button, Qt automatically grabs the mouse and
+  // the widget receives all mouse events until all buttons are released.
+  // On Windows, this doesn't always work for QOpenGLWidget. A right drag ending
+  // over another pane can open that pane's context menu (#7431).
+  // Grab the mouse explicitly and defer releaseMouse() until Qt finishes
+  // processing the final button release.
+  grabMouse();
+#endif
   if (!mouse_drag_active) {
     mouse_drag_moved = false;
   }
@@ -238,6 +277,7 @@ void QGLView::mousePressEvent(QMouseEvent *event)
 #else
   last_mouse = event->globalPos();
 #endif
+  event->accept();
 }
 
 /*
@@ -432,9 +472,6 @@ void QGLView::mouseMoveEvent(QMouseEvent *event)
 
 void QGLView::mouseReleaseEvent(QMouseEvent *event)
 {
-  mouse_drag_active = false;
-  releaseMouse();
-
   if (!mouse_drag_moved) {
     if (event->button() == Qt::RightButton) {
       QPoint point = event->pos();
@@ -445,7 +482,15 @@ void QGLView::mouseReleaseEvent(QMouseEvent *event)
       emit doLeftClick(point);
     }
   }
-  mouse_drag_moved = false;
+  event->accept();
+
+  if (event->buttons() == Qt::NoButton) {
+    mouse_drag_active = false;
+    mouse_drag_moved = false;
+#ifdef Q_OS_WIN
+    QTimer::singleShot(0, this, &QWidget::releaseMouse);
+#endif
+  }
 }
 
 const QImage& QGLView::grabFrame()

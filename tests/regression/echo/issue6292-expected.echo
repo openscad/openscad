@@ -1,0 +1,3 @@
+WARNING: Unknown color name "notAColor" in file issue6292.scad, line 2
+WARNING: Invalid hex color "#gggg" (use #rgb, #rgba, #rrggbb or #rrggbbaa) in file issue6292.scad, line 3
+WARNING: Invalid hex color "#12345" (use #rgb, #rgba, #rrggbb or #rrggbbaa) in file issue6292.scad, line 4

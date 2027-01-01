@@ -100,9 +100,22 @@ void TabManager::tabSwitched(int x)
   emit currentEditorChanged(editor);
 }
 
+bool TabManager::canCloseTabs() const
+{
+  // While a preview or render is running, the rendered tab's node tree is still in use (a render
+  // evaluates it in a worker thread), and closing that tab would free it.
+  if (GuiLocker::isLocked()) {
+    auto guard = parent->scopedSetCurrentOutput();
+    LOG(message_group::UI_Warning, _("Can't close a tab during a preview or render."));
+    return false;
+  }
+  return true;
+}
+
 void TabManager::closeTabRequested(int x)
 {
   assert(tabWidget != nullptr);
+  if (!canCloseTabs()) return;
   if (!maybeSave(x)) return;
 
   auto *closingEditor = qobject_cast<EditorInterface *>(tabWidget->widget(x));
@@ -149,6 +162,7 @@ void TabManager::actionNew()
 void TabManager::open(const QString& filename)
 {
   assert(!filename.isEmpty());
+  auto guard = parent->scopedSetCurrentOutput();
 
   for (auto edt : editorList) {
     if (filename == edt->filepath) {
@@ -168,6 +182,7 @@ void TabManager::open(const QString& filename)
 void TabManager::createTab(const QString& filename)
 {
   assert(parent != nullptr);
+  auto guard = parent->scopedSetCurrentOutput();
 
   auto scintillaEditor = new ScintillaEditor(tabWidget);
   editor = scintillaEditor;
@@ -398,6 +413,7 @@ void TabManager::closeTab()
 
 void TabManager::closeAllButThisTab()
 {
+  if (!canCloseTabs()) return;
   applyAction(QObject::sender(), [this](int idx, EditorInterface *) {
     int total = count();
     for (int i = total - 1; i >= 0; i--) {
@@ -532,6 +548,7 @@ void TabManager::openTabFile(const QString& filename)
   auto [fname, fpath] = getEditorTabNameWithModifier(editor);
   setEditorTabName(fname, fpath, editor);
   parent->setWindowTitle(fname);
+  parent->updateDockTitles();
   editor->clearTemporaryFile();
 
   emit editorContentReloaded(editor);
@@ -574,6 +591,7 @@ void TabManager::setEditorTabName(const QString& tabName, const QString& tabTool
 
 bool TabManager::refreshDocument()
 {
+  auto guard = parent->scopedSetCurrentOutput();
   bool file_opened = false;
   if (!editor->filepath.isEmpty()) {
     QFile file(editor->filepath);
@@ -690,6 +708,7 @@ bool TabManager::save(EditorInterface *edt)
 
 bool TabManager::save(EditorInterface *edt, const QString& path)
 {
+  auto guard = parent->scopedSetCurrentOutput();
   // If available (>= Qt 5.1), use QSaveFile to ensure the file is not
   // destroyed if the device is full. Unfortunately this is not working
   // as advertised (at least in Qt 5.3) as it does not detect the device
@@ -768,6 +787,7 @@ bool TabManager::saveAs(EditorInterface *edt, const QString& filepath)
     auto [fname, fpath] = getEditorTabNameWithModifier(edt);
     setEditorTabName(fname, fpath, edt);
     parent->setWindowTitle(fname);
+    parent->updateDockTitles();
     edt->clearTemporaryFile();
   }
   return saveOk;
@@ -814,7 +834,7 @@ bool TabManager::saveACopy(EditorInterface *edt)
 
   QSaveFile file(savefile);
   if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
-    saveError(file, _("Failed to open file for writing"), path);
+    saveError(file, _("Failed to open file for writing"), savefile);
     return false;
   }
   QTextStream writer(&file);

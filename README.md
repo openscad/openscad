@@ -142,7 +142,7 @@ Install git (https://git-scm.com/) onto your system. Then run a clone:
 
 This will download the latest sources into a directory named `openscad`.
 
-To pull the various submodules (incl. the [MCAD library](https://github.com/openscad/MCAD)), do the following:
+To pull the various submodules, do the following:
 
     cd openscad
     git submodule update --init --recursive
@@ -328,7 +328,8 @@ instance.callMain([
 
 ### Compilation
 
-First, run `cmake -B build -DEXPERIMENTAL=1` to generate a Makefile in the `build` folder.
+First, run `cmake -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DEXPERIMENTAL=1` to generate a Makefile in the `build` folder.
+Without `CMAKE_BUILD_TYPE`, CMake adds no optimization flags and the build is much slower; use `Debug` instead of `RelWithDebInfo` for a debug build.
 
 Then run `cmake --build build`. Finally, on Linux you might run `cmake --install build` as root.
 

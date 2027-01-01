@@ -23,8 +23,12 @@ def read_stl(filename):
     triangles = list()
 
     with open(filename, "rb") as fd:
-        start = fd.read(5)
-        if start == b"solid":
+        header = fd.read(84)
+        start = header[:5]
+        # Like import_stl.cc, prefer a matching binary facet count over "solid".
+        binary = (len(header) == 84 and
+                  os.fstat(fd.fileno()).st_size == 84 + 50 * int.from_bytes(header[80:84], "little"))
+        if not binary and start == b"solid":
             stl_type = "ascii"
         else:
             stl_type = "binary"

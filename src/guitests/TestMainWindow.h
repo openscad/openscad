@@ -8,4 +8,11 @@ class TestMainWindow : public UXTest
 private slots:
   void checkOpenTabPropagateToWindow();
   void checkSaveToShouldUpdateWindowTitle();
+  void checkFileDropLogsToConsole();
+  void checkRequestOpenFileLogsToConsole();
+  void checkTabManagerLogsToConsole();
+  void checkNestedScopedOutputRestoresHandler();
+  void copyColorName_data();
+  void copyColorName();
+  void autoIndentFollowsBlocks();
 };

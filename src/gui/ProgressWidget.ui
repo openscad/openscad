@@ -31,24 +31,27 @@
     </widget>
    </item>
    <item>
-    <widget class="QPushButton" name="stopButton">
+    <widget class="QToolButton" name="stopButton">
      <property name="sizePolicy">
       <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
        <horstretch>0</horstretch>
        <verstretch>0</verstretch>
       </sizepolicy>
      </property>
-     <property name="maximumSize">
+     <property name="minimumSize">
       <size>
-       <width>12</width>
-       <height>12</height>
+       <width>16</width>
+       <height>16</height>
       </size>
      </property>
-     <property name="baseSize">
+     <property name="maximumSize">
       <size>
-       <width>12</width>
-       <height>12</height>
+       <width>16</width>
+       <height>16</height>
       </size>
+     </property>
+     <property name="text">
+      <string/>
      </property>
      <property name="icon">
       <iconset resource="../../resources/common.qrc">
@@ -56,11 +59,14 @@
      </property>
      <property name="iconSize">
       <size>
-       <width>12</width>
-       <height>12</height>
+       <width>16</width>
+       <height>16</height>
       </size>
      </property>
-     <property name="flat">
+     <property name="toolButtonStyle">
+      <enum>Qt::ToolButtonStyle::ToolButtonIconOnly</enum>
+     </property>
+     <property name="autoRaise">
       <bool>true</bool>
      </property>
     </widget>

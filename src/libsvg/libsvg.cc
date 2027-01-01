@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (c) 2016-2018, Torsten Paul <torsten.paul@gmx.de>,
+ * Copyright (c) 2016-2026, Torsten Paul <torsten.paul@gmx.de>,
  *                          Marius Kintel <marius@kintel.net>
  *
  * Permission is hereby granted, free of charge, to any person obtaining a
@@ -30,6 +30,7 @@
 #include <Eigen/Geometry>
 #include <boost/format.hpp>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <memory>
 #include <string>
@@ -46,6 +47,11 @@ namespace libsvg {
 static bool in_defs = false;
 static shapes_list_t stack;
 static shapes_list_t *shape_list;
+
+// Limit expansion of use elements by default, see MAX_USE_CLONED_SHAPES.
+static size_t use_cloned_shape_count = 0;
+// Set to lift the the use element limitation.
+bool unlimited_use_cloned_shapes = false;
 
 using shapes_defs_list_t = std::map<std::string, std::shared_ptr<shape>>;
 
@@ -69,9 +75,9 @@ attr_map_t read_attributes(xmlTextReaderPtr reader)
   int attr_count = xmlTextReaderAttributeCount(reader);
   for (int idx = 0; idx < attr_count; ++idx) {
     xmlTextReaderMoveToAttributeNo(reader, idx);
-    const char *name = reinterpret_cast<const char *>(xmlTextReaderName(reader));
-    const char *value = reinterpret_cast<const char *>(xmlTextReaderValue(reader));
-    attrs[name] = value;
+    const auto *name = reinterpret_cast<const char *>(xmlTextReaderConstName(reader));
+    const auto *value = reinterpret_cast<const char *>(xmlTextReaderConstValue(reader));
+    if (name) attrs[name] = value ? value : "";
   }
   return attrs;
 }
@@ -79,11 +85,11 @@ attr_map_t read_attributes(xmlTextReaderPtr reader)
 void processNode(xmlTextReaderPtr reader, shapes_defs_list_t *defs_lookup_list,
                  shapes_list_t *temp_defs_storage, void *context)
 {
-  const char *name = reinterpret_cast<const char *>(xmlTextReaderName(reader));
-  if (name == nullptr) name = reinterpret_cast<const char *>(xmlStrdup(BAD_CAST "--"));
+  const char *name = reinterpret_cast<const char *>(xmlTextReaderConstName(reader));
+  if (name == nullptr) name = "--";
 
   bool isEmpty;
-  xmlChar *value = xmlTextReaderValue(reader);
+  const xmlChar *value = xmlTextReaderConstValue(reader);
   int node_type = xmlTextReaderNodeType(reader);
   switch (node_type) {
   case XML_READER_TYPE_ELEMENT: isEmpty = xmlTextReaderIsEmptyElement(reader); {
@@ -114,7 +120,21 @@ void processNode(xmlTextReaderPtr reader, shapes_defs_list_t *defs_lookup_list,
           if (!id.empty() && defs_lookup_list->find(id) != defs_lookup_list->end()) {
             auto to_clone_child = (*defs_lookup_list)[id];
             auto cloned_children = currentuse->set_clone_child(to_clone_child.get());
-            shape_list->insert(shape_list->end(), cloned_children.begin(), cloned_children.end());
+            const size_t would_be_total = use_cloned_shape_count + cloned_children.size();
+            const size_t limit =
+              unlimited_use_cloned_shapes ? std::numeric_limits<size_t>::max() : MAX_USE_CLONED_SHAPES;
+            if (would_be_total > limit) {
+              throw SvgException(
+                (boost::format("<use> elements generated too many shapes (%1%, limit %2%); "
+                               "aborting the SVG import.") %
+                 would_be_total % limit)
+                  .str());
+            }
+            use_cloned_shape_count = would_be_total;
+            // The clones have the <use> element as their ancestor, so they need to be
+            // stored in the same list to not outlive it.
+            auto *target_list = in_defs ? temp_defs_storage : shape_list;
+            target_list->insert(target_list->end(), cloned_children.begin(), cloned_children.end());
           }
         }
 
@@ -148,7 +168,7 @@ void processNode(xmlTextReaderPtr reader, shapes_defs_list_t *defs_lookup_list,
   } break;
   case XML_READER_TYPE_TEXT: {
     attr_map_t attrs;
-    attrs["text"] = reinterpret_cast<const char *>(value);
+    attrs["text"] = value ? reinterpret_cast<const char *>(value) : "";
     auto s = std::shared_ptr<shape>(shape::create_from_name("data"));
     if (!stack.empty()) {
       stack.back()->add_child(s.get());
@@ -161,28 +181,57 @@ void processNode(xmlTextReaderPtr reader, shapes_defs_list_t *defs_lookup_list,
     }
   } break;
   }
-
-  xmlFree(value);
-  xmlFree((void *)(name));
 }
+
+// Never load any external entity or DTD.
+static xmlParserInput *fail_external_entity_loader(const char *URL, const char *publicId,
+                                                   xmlParserCtxt *context)
+{
+  (void)URL;
+  (void)publicId;
+  (void)context;
+  return nullptr;
+}
+
+// Temporarily installs fail_external_entity_loader() as libxml2's external
+// entity loader and restores the previous loader afterwards.  The loader is
+// process-global, so it must not leak beyond a single SVG import.
+class external_entity_loader_guard
+{
+public:
+  explicit external_entity_loader_guard() : previous_loader_(xmlGetExternalEntityLoader())
+  {
+    xmlSetExternalEntityLoader(fail_external_entity_loader);
+  }
+
+  ~external_entity_loader_guard() { xmlSetExternalEntityLoader(previous_loader_); }
+
+private:
+  xmlExternalEntityLoader previous_loader_;
+};
 
 int streamFile(const char *filename, void *context)
 {
-  xmlTextReaderPtr reader;
   // The temp storage is needed for items in a def that don't have an id, but have a parent with an id
   shapes_list_t temp_defs_storage;
   shapes_defs_list_t defs_lookup_list;
 
   in_defs = false;
-  reader = xmlNewTextReaderFilename(filename);
-  xmlTextReaderSetParserProp(reader, XML_PARSER_SUBST_ENTITIES, 1);
+  // Also freed when processNode() throws.
+  const std::unique_ptr<xmlTextReader, decltype(&xmlFreeTextReader)> reader_ptr(
+    xmlNewTextReaderFilename(filename), &xmlFreeTextReader);
+  xmlTextReaderPtr reader = reader_ptr.get();
   if (reader != nullptr) {
+    // Disable expansion of XML entities and external loading.
+    xmlTextReaderSetParserProp(reader, XML_PARSER_SUBST_ENTITIES, 0);
+    xmlTextReaderSetParserProp(reader, XML_PARSER_LOADDTD, 0);
+    external_entity_loader_guard external_loader_guard;
+
     int ret = xmlTextReaderRead(reader);
     while (ret == 1) {
       processNode(reader, &defs_lookup_list, &temp_defs_storage, context);
       ret = xmlTextReaderRead(reader);
     }
-    xmlFreeTextReader(reader);
     if (ret != 0) {
       throw SvgException((boost::format("Error parsing file '%1%'") % filename).str());
     }
@@ -211,7 +260,17 @@ void dump(int idx, shape *s)
 shapes_list_t *libsvg_read_file(const char *filename, void *context)
 {
   shape_list = new shapes_list_t();
-  streamFile(filename, context);
+  use_cloned_shape_count = 0;
+  try {
+    streamFile(filename, context);
+  } catch (...) {
+    delete shape_list;
+    shape_list = nullptr;
+    stack.clear();
+    in_defs = false;
+    use_cloned_shape_count = 0;
+    throw;
+  }
 
   // #ifdef DEBUG
   //	if (!shape_list->empty()) {

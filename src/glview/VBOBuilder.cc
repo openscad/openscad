@@ -428,7 +428,8 @@ void VBOBuilder::create_triangle(const Color4f& color, const Vector3d& p0, const
 // This will usually create a new VertexState and append it to our
 // vertex states
 void VBOBuilder::create_surface(const PolySet& ps, const Transform3d& m, const Color4f& default_color,
-                                bool enable_barycentric, bool force_default_color)
+                                bool enable_barycentric, bool force_default_color,
+                                AlphaFilter alpha_filter)
 {
   const std::shared_ptr<VertexData> vertex_data = data();
 
@@ -457,6 +458,12 @@ void VBOBuilder::create_surface(const PolySet& ps, const Transform3d& m, const C
                             ps.colors[color_index].isValid()
                           ? ps.colors[color_index]
                           : default_color;
+    if (alpha_filter == AlphaFilter::OPAQUE_ONLY && color.a() < 1.0f) {
+      continue;
+    }
+    if (alpha_filter == AlphaFilter::TRANSPARENT_ONLY && (color.a() >= 1.0f || color.a() <= 0.0f)) {
+      continue;
+    }
     if (poly.size() == 3) {
       const Vector3d p0 = uniqueMultiply(vert_mult_map, ps.vertices[poly.at(0)], m);
       const Vector3d p1 = uniqueMultiply(vert_mult_map, ps.vertices[poly.at(1)], m);

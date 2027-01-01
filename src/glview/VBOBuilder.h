@@ -371,13 +371,20 @@ public:
   size_t shader_attributes_index_{0};
   void addShaderData();
 
+  enum class AlphaFilter {
+    ALL,
+    OPAQUE_ONLY,
+    TRANSPARENT_ONLY,
+  };
+
   void add_barycentric_attribute(size_t active_point_index, size_t primitive_index, size_t shape_size,
                                  bool outlines);
   void create_triangle(const Color4f& color, const Vector3d& p0, const Vector3d& p1, const Vector3d& p2,
                        size_t primitive_index, size_t shape_size, bool outlines, bool enable_barycentric,
                        bool mirror);
   void create_surface(const PolySet& ps, const Transform3d& m, const Color4f& default_color,
-                      bool enable_barycentric, bool force_default_color = false);
+                      bool enable_barycentric, bool force_default_color = false,
+                      AlphaFilter alpha_filter = AlphaFilter::ALL);
   void create_edges(const Polygon2d& polygon, const Transform3d& m, const Color4f& color);
   void create_polygons(const PolySet& ps, const Transform3d& m, const Color4f& color);
 

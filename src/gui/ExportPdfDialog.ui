@@ -205,6 +205,9 @@
               <property name="enabled">
                <bool>true</bool>
               </property>
+              <property name="toolTip">
+               <string>A title for the document</string>
+              </property>
               <property name="placeholderText">
                <string>Title, leave empty to use the file name</string>
               </property>
@@ -217,6 +220,9 @@
              <widget class="QLineEdit" name="lineEditMetaDataSubject">
               <property name="enabled">
                <bool>true</bool>
+              </property>
+              <property name="toolTip">
+               <string>A description of the document</string>
               </property>
               <property name="placeholderText">
                <string>Subject</string>
@@ -232,7 +238,7 @@
                <bool>true</bool>
               </property>
               <property name="toolTip">
-               <string>A copyright associated with this document</string>
+               <string>Keywords associated with this document</string>
               </property>
               <property name="placeholderText">
                <string>Keywords</string>
@@ -248,7 +254,7 @@
                <bool>true</bool>
               </property>
               <property name="toolTip">
-               <string>A name for a designer of this document</string>
+               <string>The author of the document</string>
               </property>
               <property name="text">
                <string/>
@@ -259,6 +265,9 @@
              <widget class="QLineEdit" name="lineEditMetaDataAuthor">
               <property name="enabled">
                <bool>true</bool>
+              </property>
+              <property name="toolTip">
+               <string>The author of the document</string>
               </property>
               <property name="placeholderText">
                <string>Author</string>
@@ -272,6 +281,9 @@
              <widget class="QCheckBox" name="checkBoxMetaDataKeywords">
               <property name="enabled">
                <bool>true</bool>
+              </property>
+              <property name="toolTip">
+               <string>Keywords associated with this document</string>
               </property>
               <property name="text">
                <string/>

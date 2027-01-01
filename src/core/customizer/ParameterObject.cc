@@ -75,7 +75,7 @@ StringParameter::StringParameter(const std::string& name, const std::string& des
     maximumSize(maximumSize)
 {
   if (maximumSize && defaultValue.size() > *maximumSize) {
-    maximumSize = defaultValue.size();
+    this->maximumSize = defaultValue.size();
   }
 }
 

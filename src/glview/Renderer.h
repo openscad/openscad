@@ -37,6 +37,18 @@ public:
 
   virtual void prepare(const ShaderUtils::ShaderInfo *shaderinfo) = 0;
   virtual void draw(bool showedges, const ShaderUtils::ShaderInfo *shaderinfo) const = 0;
+  [[nodiscard]] virtual bool hasTransparent() const { return false; }
+  virtual void drawOpaque(bool showedges, const ShaderUtils::ShaderInfo *shaderinfo) const
+  {
+    draw(showedges, shaderinfo);
+  }
+  virtual void drawTransparent(bool /*showedges*/, const ShaderUtils::ShaderInfo * /*shaderinfo*/) const
+  {
+  }
+  virtual void drawTransparentOverlay(bool /*showedges*/,
+                                      const ShaderUtils::ShaderInfo * /*shaderinfo*/) const
+  {
+  }
   [[nodiscard]] virtual BoundingBox getBoundingBox() const = 0;
 
   enum class ColorMode {

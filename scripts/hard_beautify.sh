@@ -15,7 +15,7 @@ ZIP_FILE="$ARTIFACTS_DIR/1/beautify-patch/beautify-patch.zip"
 
 [ -d "$ARTIFACTS_DIR" ] && rm -r "$ARTIFACTS_DIR"
 
-act -j Beautify -P ubuntu-latest=ghcr.io/catthehacker/ubuntu:act-24.04 --artifact-server-path "$ROOT_DIR/build/artifacts/" || true
+act -j Beautify -P ubuntu-24.04=ghcr.io/catthehacker/ubuntu:act-24.04 --artifact-server-path "$ROOT_DIR/build/artifacts/" || true
 
 if [ -f "$ZIP_FILE" ]; then
   ( 

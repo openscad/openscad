@@ -818,7 +818,7 @@ Value LcEach::evalRecur(Value&& v, const std::shared_ptr<const Context>& context
   if (v.type() == Value::Type::RANGE) {
     const RangeType& range = v.toRange();
     uint32_t steps = range.numValues();
-    if (steps >= 1000000) {
+    if (steps >= RangeType::MAX_LIST_COMPREHENSION_STEPS) {
       LOG(message_group::Warning, loc, context->documentRoot(),
           "Bad range parameter in for statement: too many elements (%1$lu)", steps);
     } else {
@@ -890,7 +890,7 @@ static void doForEach(const AssignmentList& assignments, const Location& locatio
   if (variable_values.type() == Value::Type::RANGE) {
     const RangeType& range = variable_values.toRange();
     uint32_t steps = range.numValues();
-    if (steps >= 1000000) {
+    if (steps >= RangeType::MAX_LIST_COMPREHENSION_STEPS) {
       LOG(message_group::Warning, location, context->documentRoot(),
           "Bad range parameter in for statement: too many elements (%1$lu)", steps);
     } else {
