@@ -1063,6 +1063,7 @@ add_cmdline_test(export-pov-all          OPENSCAD SUFFIX pov FILES ${EXPORT_POV_
 # Export parameters, observe exported files and console output
 add_cmdline_test(export-param            OPENSCAD SUFFIX json FILES ${EXPORT_PARAM_TEST_FILES} ARGS --export-format param)
 add_failing_test(export-param-hardwarnings        SUFFIX json FILES ${TEST_SCAD_DIR}/issues/issue7013.scad ARGS --retval=1 --export-format param --hardwarnings)
+add_failing_test(export-param-hardwarnings        SUFFIX param FILES ${TEST_SCAD_DIR}/issues/issue5980.scad ARGS --retval=1 --hardwarnings)
 add_failing_test(export-paramset-hardwarnings     SUFFIX json FILES ${TEST_SCAD_DIR}/issues/issue7013.scad ARGS --retval=1 --export-format param --hardwarnings -p ${TEST_SCAD_DIR}/issues/issue7013.json -P Defaults)
 
 add_cmdline_test(echo-param-no-setname OPENSCAD SUFFIX echo FILES ${TEST_SCAD_DIR}/issues/issue7013.scad ARGS -p ${TEST_SCAD_DIR}/issues/issue7013.json)
@@ -1072,6 +1073,7 @@ add_test(NAME echo-paramset-missing CONFIGURATIONS Default COMMAND ${OPENSCAD_BI
 set_tests_properties(echo-paramset-missing PROPERTIES PASS_REGULAR_EXPRESSION "WARNING: Parameter set 'NoSuchSet' not found in '[^']*issue7013\\.json', using the default values")
 add_failing_test(echo-paramset-unreadable SUFFIX echo FILES ${TEST_SCAD_DIR}/issues/issue7013.scad ARGS --retval=1 -p ${TEST_SCAD_DIR}/issues/does-not-exist.json -P Defaults)
 add_cmdline_test(echo-paramset OPENSCAD SUFFIX echo FILES ${TEST_SCAD_DIR}/issues/issue7013.scad ARGS -p ${TEST_SCAD_DIR}/issues/issue7013.json -P Defaults)
+add_cmdline_test(echo-paramset OPENSCAD SUFFIX echo FILES ${TEST_SCAD_DIR}/issues/issue5980.scad ARGS -p ${TEST_SCAD_DIR}/issues/issue5980.json -P Defaults)
 
 # Trivial Export/Import files: Sanity-checks bidirectional file format import/export
 set(SIMPLE_EXPORT_IMPORT_2D_FILES ${TEST_SCAD_DIR}/misc/square10.scad)

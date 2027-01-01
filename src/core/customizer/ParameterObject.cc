@@ -1,7 +1,10 @@
 #include "core/customizer/ParameterObject.h"
 
+#include <algorithm>
 #include <boost/algorithm/string.hpp>
+#include <cmath>
 #include <cstddef>
+#include <limits>
 #include <map>
 #include <memory>
 #include <sstream>
@@ -446,6 +449,20 @@ static NumericLimits parseNumericLimits(const std::string& name, const Expressio
           quoteVar(name), value, *declaredMaximum);
 
       if (value > output.maximum) output.maximum = value;
+    }
+
+    // Use the declared grid even if an earlier vector component widened the range.
+    if (declaredMinimum && declaredMaximum && output.step && *output.step > 0 &&
+        value >= *declaredMinimum && value <= *declaredMaximum) {
+      const double offset = value - *declaredMinimum;
+      // Allow for rounding of decimal inputs and their difference.
+      const double tolerance = 4 * std::numeric_limits<double>::epsilon() *
+                               std::max({std::abs(value), std::abs(*declaredMinimum), std::abs(offset)});
+      if (std::isfinite(offset) && std::abs(std::remainder(offset, *output.step)) > tolerance) {
+        LOG(message_group::Warning, location, docPath,
+            "Parameter %1$s: value %2$g is not aligned to step %3$g starting at %4$g", quoteVar(name),
+            value, *output.step, *declaredMinimum);
+      }
     }
   }
 
