@@ -10,6 +10,7 @@
 #include <QWidget>
 #include <string>
 
+#include "gui/OpenSCADApp.h"
 #include "gui/QSettingsCached.h"
 #include "gui/UIUtils.h"
 #include "ui_LaunchingScreen.h"
@@ -26,9 +27,19 @@ LaunchingScreen *LaunchingScreen::getDialog()
 // when the user opens files from Finder.
 void LaunchingScreen::openFile(const QString& filename)
 {
-  QVariant v(filename);
-  this->checkOpen(v, false);
-  this->done(QDialog::Accepted);
+  // The launcher may already have closed while this queued call was pending.
+  if (LaunchingScreen::inst != this) {
+    scadApp->requestOpenFile(filename);
+    return;
+  }
+  if (filename.isEmpty()) return;
+  this->forceShowEditor = false;
+  this->files.append(filename);
+  // Accept once, after any other files of the same open request were added.
+  if (!this->acceptPending) {
+    this->acceptPending = true;
+    QMetaObject::invokeMethod(this, &QDialog::accept, Qt::QueuedConnection);
+  }
 }
 
 LaunchingScreen::LaunchingScreen(QWidget *parent) : QDialog(parent)
@@ -69,11 +80,15 @@ LaunchingScreen::LaunchingScreen(QWidget *parent) : QDialog(parent)
 
   connect(this->recentList->selectionModel(), &QItemSelectionModel::currentRowChanged, this,
           &LaunchingScreen::enableRecentButton);
+  // Once closed, files opened from outside go to a MainWindow instead.
+  connect(this, &QDialog::finished, this, [this]() {
+    if (LaunchingScreen::inst == this) LaunchingScreen::inst = nullptr;
+  });
 }
 
 LaunchingScreen::~LaunchingScreen()
 {
-  LaunchingScreen::inst = nullptr;
+  if (LaunchingScreen::inst == this) LaunchingScreen::inst = nullptr;
 }
 
 QStringList LaunchingScreen::selectedFiles() const

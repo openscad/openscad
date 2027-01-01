@@ -47,5 +47,6 @@ private:
 
   QStringList files;
   bool forceShowEditor{true};
+  bool acceptPending{false};
   static LaunchingScreen *inst;
 };
