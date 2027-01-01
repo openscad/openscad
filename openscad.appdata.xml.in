@@ -42,6 +42,17 @@
   </screenshots>
   <content_rating type="oars-1.1" />
   <releases>
+    <release date="2026-11-30" version="2026.11">
+      <description>
+        <p>Highlights:</p>
+        <ul>
+          <li>New geometry engine: Manifold, now the default backend. Rendering (F6) is orders of magnitude faster.</li>
+          <li>Color support in F6 rendering, and color import and export for OFF and 3MF.</li>
+          <li>Significantly improved import of external files, with built-in mesh repair.</li>
+        </ul>
+      </description>
+      <url>https://github.com/openscad/openscad/blob/master/releases/2026.11.md</url>
+    </release>
     <release date="2021-01-31" version="2021.01"/>
     <release date="2019-05-16" version="2019.05"/>
     <release date="2016-02-22" version="2015.03-3"/>
