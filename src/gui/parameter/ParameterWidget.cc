@@ -31,9 +31,11 @@
 #include <QMenu>
 #include <QFile>
 #include <QMessageBox>
+#include <QSignalBlocker>
 #include <QString>
 #include <QToolButton>
 #include <QWidget>
+#include <array>
 #include <cassert>
 #include <cstddef>
 #include <filesystem>
@@ -47,6 +49,7 @@
 
 #include "core/customizer/ParameterObject.h"
 #include "gui/Preferences.h"
+#include "gui/QSettingsCached.h"
 #include "gui/parameter/GroupWidget.h"
 #include "gui/parameter/ParameterCheckBox.h"
 #include "gui/parameter/ParameterComboBox.h"
@@ -55,6 +58,30 @@
 #include "gui/parameter/ParameterText.h"
 #include "gui/parameter/ParameterVector.h"
 #include "gui/parameter/ParameterVirtualWidget.h"
+
+namespace {
+
+constexpr const char *DESCRIPTION_STYLE_KEY = "customizer/descriptionStyle";
+
+// Order matches comboBoxDetails in ParameterWidget.ui and enum class DescriptionStyle.
+constexpr std::array<const char *, 4> DESCRIPTION_STYLE_NAMES = {
+  "ShowDetails",
+  "Inline",
+  "HideDetails",
+  "DescriptionOnly",
+};
+
+int descriptionStyleIndexFromName(const QString& name)
+{
+  for (size_t i = 0; i < DESCRIPTION_STYLE_NAMES.size(); ++i) {
+    if (name == DESCRIPTION_STYLE_NAMES[i]) {
+      return static_cast<int>(i);
+    }
+  }
+  return -1;
+}
+
+}  // namespace
 
 ParameterWidget::ParameterWidget(QWidget *parent) : QWidget(parent)
 {
@@ -82,6 +109,14 @@ ParameterWidget::ParameterWidget(QWidget *parent) : QWidget(parent)
 
   connect(GlobalPreferences::inst(), &Preferences::customizerFontChanged, this,
           &ParameterWidget::setFontFamilySize);
+
+  const QSettingsCached settings;
+  const int detailsIndex =
+    descriptionStyleIndexFromName(settings.value(DESCRIPTION_STYLE_KEY).toString());
+  if (detailsIndex >= 0 && detailsIndex < comboBoxDetails->count()) {
+    const QSignalBlocker blocker(comboBoxDetails);
+    comboBoxDetails->setCurrentIndex(detailsIndex);
+  }
 }
 
 // Can only be called before the initial setParameters().
@@ -227,8 +262,12 @@ void ParameterWidget::on_checkBoxAutoPreview_toggled(bool)
   autoPreview(true);
 }
 
-void ParameterWidget::on_comboBoxDetails_currentIndexChanged(int)
+void ParameterWidget::on_comboBoxDetails_currentIndexChanged(int index)
 {
+  if (index >= 0 && static_cast<size_t>(index) < DESCRIPTION_STYLE_NAMES.size()) {
+    QSettingsCached settings;
+    settings.setValue(DESCRIPTION_STYLE_KEY, QString::fromLatin1(DESCRIPTION_STYLE_NAMES[index]));
+  }
   rebuildWidgets();
 }
 
