@@ -1,11 +1,14 @@
 #include "io/import.h"
 
 #include <catch2/catch_all.hpp>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
 
 #include "core/AST.h"
 #include "geometry/PolySet.h"
+#include "utils/printutils.h"
 
 static std::string get_off_file_path(const std::string& name)
 {
@@ -54,6 +57,35 @@ TEST_CASE("OFF importer handles malformed files without crashing", "[io][OFF-Imp
         CHECK(idx < ps->vertices.size());
       }
     }
+  }
+
+  SECTION("negative face vertex index is reported without unsigned wraparound")
+  {
+    const auto temp_path = std::filesystem::temp_directory_path() / "openscad_test_neg_face_idx.off";
+    {
+      std::ofstream out(temp_path);
+      REQUIRE(out.good());
+      out << "OFF\n"
+             "4 2 0\n"
+             "0 0 0\n"
+             "1 0 0\n"
+             "0 1 0\n"
+             "0 0 1\n"
+             "3 0 1 -1\n"
+             "3 0 2 3\n";
+    }
+
+    print_messages_push();
+    auto ps = import_off(temp_path.string(), test_location);
+    const std::string logged = print_messages_stack.back();
+    print_messages_pop();
+    std::filesystem::remove(temp_path);
+
+    REQUIRE(ps);
+    CHECK(logged.find("ignored bad face vertex index: -1") != std::string::npos);
+    CHECK(logged.find("18446744073709551615") == std::string::npos);
+    REQUIRE(ps->indices.size() == 2);
+    CHECK(ps->indices[0].size() == 2);
   }
 }
 
