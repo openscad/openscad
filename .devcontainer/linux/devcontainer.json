@@ -1,10 +1,9 @@
 {
-  "name": "OpenSCAD (Debian)",
+  // general devcontainer for linux
+  "name": "linux",
   "build": {
-    "dockerfile": "Dockerfile",
-    // Build docker container using the scripts directory as context,
-    // in order that it can copy the install dependencies script.
-    "context": "../scripts"
+    "dockerfile": "../Dockerfile",
+    "context": "../.."
   },
 
   // Sanity check on startup.
@@ -16,8 +15,7 @@
   "customizations": {
     "vscode": {
       "extensions": [
-        // C++ extension pack (includes CMake extension).
-        "ms-vscode.cpptools-extension-pack"
+        "ms-vscode.cpptools"
       ]
     }
   },

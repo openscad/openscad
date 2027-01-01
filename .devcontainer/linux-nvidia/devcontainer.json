@@ -1,0 +1,32 @@
+{
+  // devcontainer for linux with nvidia graphics card
+  "name": "linux-nvidia",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": "../.."
+  },
+
+  // Sanity check on startup.
+  // Intentionally executed outside of the docker build
+  // so that changes to required dependencies will be flagged
+  // and prompt users to rebuild the container.
+  "postStartCommand": "./scripts/check-dependencies.sh",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode.cpptools"
+      ]
+    }
+  },
+
+  // Note: Additionally to the NVIDIA driver, the NVIDIA Container Tookit needs to be installed on the host.
+  "runArgs": [
+    "--gpus=all",
+    "-e", "NVIDIA_DRIVER_CAPABILITIES=all",
+    "-e", "DISPLAY=${localEnv:DISPLAY}"
+  ],
+  "mounts": [
+    "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind,consistency=cached"
+  ]
+}
