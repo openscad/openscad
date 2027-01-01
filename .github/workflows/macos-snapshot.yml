@@ -1,0 +1,61 @@
+name: macos-snapshot
+
+on:
+  workflow_dispatch:
+
+env:
+  OPENSCAD_LIBRARIES: ${{ github.workspace }}/../libraries/install
+  LIBRARIES_CACHE: deps-v1
+
+jobs:
+  # Single job to minimize macOS runner queue draws; cached dependency steps
+  # keep total time well under the runner limit.
+  snapshot:
+    runs-on: macos-latest
+    timeout-minutes: 340
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        submodules: 'recursive'
+    - name: Install Homebrew build tools
+      run: |
+        printf "retry = 5\nretry-delay = 5\nretry-all-errors\nconnect-timeout = 30\n" >> ~/.curlrc
+        brew install automake libtool meson wget python-packaging
+    - name: Restore dependency cache
+      uses: actions/cache@v4
+      with:
+        path: ../libraries/install
+        key: ${{ env.LIBRARIES_CACHE }}-part1-${{ hashFiles('scripts/macosx-build-dependencies.sh') }}-${{ github.run_id }}
+        restore-keys: ${{ env.LIBRARIES_CACHE }}-part1-${{ hashFiles('scripts/macosx-build-dependencies.sh') }}-
+    - name: "Build dependencies (part 1)"
+      env:
+        PKG_CONFIG_LIBDIR: ${{ github.workspace }}/../libraries/install/lib/pkgconfig
+      run: ./scripts/macosx-build-dependencies.sh -x -a double_conversion eigen gmp mpfr gettext freetype libgraphite2 harfbuzz openssl libzip fontconfig hidapi lib3mf pcre2 glib2 pixman cairo boost cgal
+    - name: "Build dependencies (part 2: Qt6 and friends)"
+      env:
+        PKG_CONFIG_LIBDIR: ${{ github.workspace }}/../libraries/install/lib/pkgconfig
+      run: |
+        export PATH="$OPENSCAD_LIBRARIES/bin:$PATH"
+        ./scripts/macosx-build-dependencies.sh -x -a -d qt6 opencsg qscintilla onetbb clipper2 manifold sparkle
+    - name: Build OpenSCAD (universal x86_64 + arm64)
+      run: |
+        export PATH="$OPENSCAD_LIBRARIES/bin:$PATH"
+        export PKG_CONFIG_LIBDIR="$OPENSCAD_LIBRARIES/lib/pkgconfig"
+        export NUMCPU=$(($(sysctl -n hw.ncpu) * 3 / 2))
+        time ./scripts/release-common.sh -snapshot
+    - name: Verify OpenSCAD binary
+      run: |
+        lipo -archs build/OpenSCAD.app/Contents/MacOS/OpenSCAD
+        ./scripts/macosx-sanity-check.py build/OpenSCAD.app/Contents/MacOS/OpenSCAD
+    - name: Create DMG
+      run: |
+        VERSION=$(date +"%Y.%m.%d")
+        hdiutil create -volname "OpenSCAD" -srcfolder build/OpenSCAD.app -ov -format UDZO "OpenSCAD-$VERSION.dmg"
+        shasum -a 256 "OpenSCAD-$VERSION.dmg" > "OpenSCAD-$VERSION.dmg.sha256"
+        mkdir -p ${{ runner.temp }}/out
+        cp "OpenSCAD-$VERSION.dmg"* ${{ runner.temp }}/out/
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v5
+      with:
+        name: macOS universal snapshot
+        path: ${{ runner.temp }}/out/

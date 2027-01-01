@@ -182,6 +182,48 @@ After building dependencies using one of the following options, follow the instr
 
         ./scripts/macosx-build-homebrew.sh
 
+#### Apple Silicon (M1 and later)
+
+OpenSCAD builds natively on Apple Silicon and can also be built as a
+universal binary that runs on both Apple Silicon and Intel Macs.
+
+*Native arm64 build* (recommended for development). Install the
+dependencies with `./scripts/macosx-build-homebrew.sh` and build into a
+dedicated directory. Make sure the dependency-tree environment is *not*
+active:
+
+    unset OPENSCAD_LIBRARIES DYLD_FRAMEWORK_PATH DYLD_LIBRARY_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_PATH
+    mkdir build && cd build
+    cmake .. -G Ninja -DCMAKE_BUILD_TYPE=Release -DEXPERIMENTAL=ON -DSNAPSHOT=ON -DUSE_CCACHE=OFF -DUSE_BUILTIN_OPENCSG=ON -DENABLE_TESTS=OFF
+    ninja -j$(sysctl -n hw.ncpu)
+
+*Universal (x86_64 + arm64) build*. Build all dependencies as fat
+binaries with the build script, then build the application against them
+in a separate directory (this can take a couple of hours):
+
+    ./scripts/macosx-build-dependencies.sh -x -a -d
+    DEPLOYDIR=$PWD/build-universal ./scripts/release-common.sh -snapshot
+
+Use `PKG_CONFIG_LIBDIR=$PWD/../libraries/install/lib/pkgconfig` while
+building dependencies on a machine that has other libraries installed
+(e.g. via Homebrew) so the cross-compiled (x86_64) builds don't link
+against arm64-only libraries.
+
+The result is `build-universal/OpenSCAD.app`, a universal bundle that
+runs natively on both architectures. Verify it with:
+
+    lipo -archs build-universal/OpenSCAD.app/Contents/MacOS/OpenSCAD
+    ./scripts/macosx-sanity-check.py build-universal/OpenSCAD.app/Contents/MacOS/OpenSCAD
+
+> **Note:** never mix the two stacks in one build directory. If the
+> `setenv-macos.sh` environment (`OPENSCAD_LIBRARIES`,
+> `DYLD_FRAMEWORK_PATH`, ...) is active, build only against the
+> dependency tree (e.g. `build-universal/`); otherwise build only
+> against Homebrew (`build/`). Mixing them makes CMake use one stack's
+> Qt tools (`uic`, `moc`) against the other stack's `QtCore`, which
+> fails with dyld symbol-not-found errors. A poisoned cache is best
+> fixed by deleting the build directory and re-configuring.
+
 ### Building for Linux/BSD
 
 First, make sure that you have git installed (often packaged as 'git-core'

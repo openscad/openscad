@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # This script builds all library dependencies of OpenSCAD for Mac OS X.
-# The libraries will be build in 64-bit mode and backwards compatible
-# with 10.13 "High Sierra".
+# The libraries will be built in 64-bit mode (x86_64 and/or arm64) and
+# backwards compatible with macOS 12.0 "Monterey".
 #
 # This script must be run from the OpenSCAD source root directory.
 # By default, dependencies will be built for the local architecture.
@@ -296,7 +296,7 @@ build_gmp()
   rm -rf gmp-$version
   if [ ! -f gmp-$version.tar.bz2 ]; then
     # FIXME: -k is only to ignore libgmp's expired SSL certificate
-    curl -kO https://gmplib.org/download/gmp/gmp-$version.tar.bz2
+    curl -L --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 30 -O https://ftp.gnu.org/gnu/gmp/gmp-$version.tar.bz2
   fi
   tar xjf gmp-$version.tar.bz2
   cd gmp-$version
