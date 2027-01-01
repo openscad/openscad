@@ -94,6 +94,10 @@ protected:
   std::string stroke_width;
   std::string stroke_linecap;
   std::string stroke_linejoin;
+  std::string fill_rule;
+  // SVG defaults to nonzero, but we don't read <style> elements, so we can't tell a missing
+  // fill-rule from one set there.
+  Clipper2Lib::FillRule resolved_fill_rule{Clipper2Lib::FillRule::EvenOdd};
   std::string style;
   bool excluded{false};
   bool selected{false};
@@ -133,6 +137,11 @@ public:
   [[nodiscard]] virtual double get_y() const { return y; }
 
   [[nodiscard]] virtual const path_list_t& get_path_list() const { return path_list; }
+
+  // The fill-rule set on this shape or inherited from its ancestors. The ancestors may not
+  // outlive the parsing, so this is looked up once, by resolve_fill_rule().
+  [[nodiscard]] Clipper2Lib::FillRule get_fill_rule() const { return resolved_fill_rule; }
+  void resolve_fill_rule();
 
   [[nodiscard]] virtual bool is_excluded() const;
   [[nodiscard]] virtual bool is_container() const { return false; }

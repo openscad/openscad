@@ -241,6 +241,7 @@ int streamFile(const char *filename, void *context)
 
   for (const auto& shape : (*shape_list)) {
     shape->apply_transform();
+    shape->resolve_fill_rule();
   }
 
   return 0;

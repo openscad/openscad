@@ -99,6 +99,7 @@ void shape::set_attrs(attr_map_t& attrs, void *context)
   this->stroke_width = attrs["stroke-width"];
   this->stroke_linecap = attrs["stroke-linecap"];
   this->stroke_linejoin = attrs["stroke-linejoin"];
+  this->fill_rule = attrs["fill-rule"];
   this->style = attrs["style"];
 
   std::string display = get_style("display");
@@ -187,6 +188,20 @@ Clipper2Lib::JoinType shape::get_stroke_linejoin() const
     return Clipper2Lib::JoinType::Miter;
   }
   return Clipper2Lib::JoinType::Miter;
+}
+
+void shape::resolve_fill_rule()
+{
+  // Anything else, including "inherit", is left to the parent.
+  for (const shape *s = this; s != nullptr; s = s->get_parent()) {
+    for (const auto& rule : {s->get_style("fill-rule"), s->fill_rule}) {
+      if (rule == "evenodd" || rule == "nonzero") {
+        resolved_fill_rule =
+          rule == "evenodd" ? Clipper2Lib::FillRule::EvenOdd : Clipper2Lib::FillRule::NonZero;
+        return;
+      }
+    }
+  }
 }
 
 void shape::collect_transform_matrices(std::vector<Eigen::Matrix3d>& matrices, shape *s)
