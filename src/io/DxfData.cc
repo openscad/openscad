@@ -74,6 +74,56 @@ struct Line {
   Line(int i1, int i2) : idx{i1, i2} {}
 };
 
+namespace {
+
+// A vertex of a polyline. The bulge is the tangent of a quarter of the angle of the arc to the
+// next vertex: 0 for a line, 1 for a half circle, and negative for a clockwise arc.
+struct PolylineVertex {
+  double x, y;
+  double bulge{0.0};
+};
+
+// Appends the points of a polyline segment, except for its start point.
+void add_polyline_segment(const CurveDiscretizer& discretizer, const PolylineVertex& from,
+                          const PolylineVertex& to, std::vector<Vector2d>& points)
+{
+  const double dx = to.x - from.x;
+  const double dy = to.y - from.y;
+  const double bulge = from.bulge;
+  if (std::isfinite(bulge) && std::fabs(bulge) > 1e-9) {
+    const double k = (1.0 - bulge * bulge) / (4.0 * bulge);
+    const Vector2d center((from.x + to.x) / 2 - dy * k, (from.y + to.y) / 2 + dx * k);
+    const double rx = from.x - center[0];
+    const double ry = from.y - center[1];
+    const double angle = 4.0 * std::atan(bulge) * M_RAD2DEG;
+    // Files store a limited number of digits. Don't add a segment because of 90.00001 degrees.
+    const double rounded_angle = std::round(angle * 1e4) / 1e4;
+    const int n = discretizer.getCircularSegmentCount(std::hypot(rx, ry), rounded_angle).value_or(1);
+    for (int i = 1; i < n; ++i) {
+      const double a = angle * i / n;
+      points.emplace_back(center[0] + cos_degrees(a) * rx - sin_degrees(a) * ry,
+                          center[1] + sin_degrees(a) * rx + cos_degrees(a) * ry);
+    }
+  }
+  points.emplace_back(to.x, to.y);
+}
+
+// Returns the points of a polyline, with its arcs converted to lines.
+std::vector<Vector2d> polyline_points(const CurveDiscretizer& discretizer,
+                                      const std::vector<PolylineVertex>& vertices, bool closed)
+{
+  std::vector<Vector2d> points;
+  if (vertices.empty()) return points;
+  points.emplace_back(vertices.front().x, vertices.front().y);
+  for (std::size_t i = 1; i < vertices.size(); ++i) {
+    add_polyline_segment(discretizer, vertices[i - 1], vertices[i], points);
+  }
+  if (closed) add_polyline_segment(discretizer, vertices.back(), vertices.front(), points);
+  return points;
+}
+
+}  // namespace
+
 /*!
    Reads a layer from the given file, or all layers if layername.empty()
  */
@@ -120,6 +170,13 @@ DxfData::DxfData(CurveDiscretizer discretizer, const std::string& filename, cons
   double radius = 0;
   double arc_start_angle = 0, arc_stop_angle = 0;
   double ellipse_start_angle = 0, ellipse_stop_angle = 0;
+  std::vector<double> bulges;  // LWPOLYLINE, VERTEX
+
+  // A POLYLINE is followed by a VERTEX entity for each of its vertices
+  std::vector<PolylineVertex> polyline;
+  std::string polyline_layer;
+  bool polyline_closed = false;
+  bool polyline_supported = false;
 
   for (auto& coord : coords) {
     for (double& j : coord) {
@@ -178,16 +235,41 @@ DxfData::DxfData(CurveDiscretizer discretizer, const std::string& filename, cons
         } else if (mode == "LINE") {
           ADD_LINE(xverts.at(0), yverts.at(0), xverts.at(1), yverts.at(1));
         } else if (mode == "LWPOLYLINE") {
-          // assert(xverts.size() == yverts.size());
           // Get maximum to enforce managed exception if xverts.size() != yverts.size()
-          const int numverts = std::max(xverts.size(), yverts.size());
-          for (int i = 1; i < numverts; ++i) {
-            ADD_LINE(xverts.at(i - 1), yverts.at(i - 1), xverts.at(i % numverts),
-                     yverts.at(i % numverts));
+          const size_t numverts = std::max(xverts.size(), yverts.size());
+          bulges.resize(numverts, 0.0);
+          std::vector<PolylineVertex> vertices;
+          for (size_t i = 0; i < numverts; ++i) {
+            vertices.push_back({xverts.at(i), yverts.at(i), bulges[i]});
           }
           // polyline flag is stored in 'dimtype'
-          if (dimtype & 0x01) {  // closed polyline
-            ADD_LINE(xverts.at(numverts - 1), yverts.at(numverts - 1), xverts.at(0), yverts.at(0));
+          const auto pts = polyline_points(discretizer, vertices, dimtype & 0x01);
+          for (size_t i = 1; i < pts.size(); ++i) {
+            ADD_LINE(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
+          }
+        } else if (mode == "POLYLINE" || mode == "VERTEX") {
+          // The flags of both are stored in 'dimtype'
+          if (mode == "POLYLINE") {
+            polyline.clear();
+            polyline_layer = layer;
+            polyline_closed = dimtype & 0x01;
+            // 0x10: polygon mesh, 0x40: polyface mesh
+            polyline_supported = !(dimtype & (0x10 | 0x40));
+            if (!polyline_supported &&
+                (in_blocks_section ||
+                 (in_entities_section && (layername.empty() || layername == layer)))) {
+              unsupported_entities_list[mode]++;
+            }
+          } else if (polyline_supported && !(dimtype & 0x10)) {  // 0x10: spline control point
+            polyline.push_back({xverts.at(0), yverts.at(0), bulges.empty() ? 0.0 : bulges[0]});
+          }
+          if (data != "VERTEX") {
+            layer = polyline_layer;
+            const auto pts = polyline_points(discretizer, polyline, polyline_closed);
+            for (size_t i = 1; i < pts.size(); ++i) {
+              ADD_LINE(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
+            }
+            polyline.clear();
           }
         } else if (mode == "CIRCLE") {
           const int n = discretizer.getCircularSegmentCount(radius).value_or(3);
@@ -296,7 +378,7 @@ DxfData::DxfData(CurveDiscretizer discretizer, const std::string& filename, cons
             Vector2d(xverts.empty() ? 0.0 : xverts.front(), yverts.empty() ? 0.0 : yverts.front());
         } else if (mode == "ENDBLK") {
           current_block.erase();
-        } else if (mode == "ENDSEC") {
+        } else if (mode == "ENDSEC" || mode == "SEQEND") {
         } else if (in_blocks_section ||
                    (in_entities_section && (layername.empty() || layername == layer))) {
           unsupported_entities_list[mode]++;
@@ -313,6 +395,7 @@ DxfData::DxfData(CurveDiscretizer discretizer, const std::string& filename, cons
         }
         xverts.clear();
         yverts.clear();
+        bulges.clear();
         radius = arc_start_angle = arc_stop_angle = 0;
         ellipse_start_angle = ellipse_stop_angle = 0;
         if (mode == "INSERT") {
@@ -365,13 +448,21 @@ DxfData::DxfData(CurveDiscretizer discretizer, const std::string& filename, cons
       case 42:
         // ELLIPSE: stop_angle
         // INSERT: Y scale
+        // LWPOLYLINE, VERTEX: bulge of the vertex before it, or of the VERTEX itself
         ellipse_stop_angle = boost::lexical_cast<double>(data);
+        if (mode == "VERTEX") {
+          bulges.assign(1, ellipse_stop_angle);
+        } else if (mode == "LWPOLYLINE" && !xverts.empty()) {
+          bulges.resize(xverts.size(), 0.0);
+          bulges.back() = ellipse_stop_angle;
+        }
         break;
       case 51:  // ARC
         arc_stop_angle = boost::lexical_cast<double>(data);
         break;
       case 70:
-        // LWPOLYLINE: polyline flag
+        // LWPOLYLINE, POLYLINE: polyline flag
+        // VERTEX: vertex flag
         // DIMENSION: dimension type
         dimtype = boost::lexical_cast<int>(data);
         break;
