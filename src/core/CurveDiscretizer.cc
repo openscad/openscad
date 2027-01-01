@@ -30,31 +30,24 @@ static constexpr double FN_MAXIMUM = 1000000.0;
 
 namespace {
 
-// The value of a special variable, or the default if it is undefined or not a finite number
-// (with a warning if 'warn').
-double lookupSpecial(const Parameters& parameters, const std::string& name, double default_value,
-                     bool warn)
+// The value of a special variable, or the default (with a warning) if it is not a finite number.
+double lookupSpecial(const Parameters& parameters, const std::string& name, double default_value)
 {
   double value;
-  if (warn) {
-    return parameters.validate_number(name, value) ? value : default_value;
-  }
-  return parameters[name].getFiniteDouble(value) ? value : default_value;
+  return parameters.validate_number(name, value) ? value : default_value;
 }
 
 }  // namespace
 
 CurveDiscretizer::CurveDiscretizer(const Parameters& parameters)
 {
-  const Location& loc = parameters.location();
-  const bool warn = !loc.isNone();
-  fn = lookupSpecial(parameters, "$fn", DEFAULT_FN, warn);
+  fn = lookupSpecial(parameters, "$fn", DEFAULT_FN);
   fe = Feature::ExperimentalDiscretizationByError.is_enabled()
-         ? lookupSpecial(parameters, "$fe", DEFAULT_FE, warn)
+         ? lookupSpecial(parameters, "$fe", DEFAULT_FE)
          : DEFAULT_FE;
-  fs = lookupSpecial(parameters, "$fs", DEFAULT_FS, warn);
-  fa = lookupSpecial(parameters, "$fa", DEFAULT_FA, warn);
-  applyLimits(loc, parameters.documentRoot());
+  fs = lookupSpecial(parameters, "$fs", DEFAULT_FS);
+  fa = lookupSpecial(parameters, "$fa", DEFAULT_FA);
+  applyLimits(parameters.location(), parameters.documentRoot());
 }
 
 CurveDiscretizer::CurveDiscretizer(double segmentsPerCircle)
@@ -82,31 +75,26 @@ CurveDiscretizer::CurveDiscretizer(std::function<std::optional<double>(const cha
   applyLimits(Location::NONE, "");
 }
 
-// Brings finite values into range, with a warning unless loc is Location::NONE.
+// Brings finite values into range, with a warning.
 void CurveDiscretizer::applyLimits(const Location& loc, const std::string& documentRoot)
 {
-  const bool warn = !loc.isNone();
   if (fn < 0.0) {
-    if (warn) LOG(message_group::Warning, loc, documentRoot, "$fn negative - setting to 0");
+    LOG(message_group::Warning, loc, documentRoot, "$fn negative - setting to 0");
     fn = DEFAULT_FN;
   } else if (fn > FN_MAXIMUM) {
-    if (warn) LOG(message_group::Warning, loc, documentRoot, "$fn too large - setting to 0");
+    LOG(message_group::Warning, loc, documentRoot, "$fn too large - setting to 0");
     fn = DEFAULT_FN;
   }
   if (fe < 0.0) {
-    if (warn) LOG(message_group::Warning, loc, documentRoot, "$fe negative - setting to 0");
+    LOG(message_group::Warning, loc, documentRoot, "$fe negative - setting to 0");
     fe = DEFAULT_FE;
   }
   if (fs < FS_MINIMUM) {
-    if (warn) {
-      LOG(message_group::Warning, loc, documentRoot, "$fs too small - clamping to %1$f", FS_MINIMUM);
-    }
+    LOG(message_group::Warning, loc, documentRoot, "$fs too small - clamping to %1$f", FS_MINIMUM);
     fs = FS_MINIMUM;
   }
   if (fa < FA_MINIMUM) {
-    if (warn) {
-      LOG(message_group::Warning, loc, documentRoot, "$fa too small - clamping to %1$f", FA_MINIMUM);
-    }
+    LOG(message_group::Warning, loc, documentRoot, "$fa too small - clamping to %1$f", FA_MINIMUM);
     fa = FA_MINIMUM;
   }
 }
