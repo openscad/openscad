@@ -4,4 +4,6 @@ WARNING: Parameter "vector": value 16 is not aligned to step 2 starting at -5 in
 WARNING: Parameter "mixed": value 0 is below the declared minimum 1, adjusting minimum value in file issue5980.scad, line 7
 WARNING: Parameter "mixed": value 4 is not aligned to step 2 starting at 1 in file issue5980.scad, line 7
 WARNING: Parameter "mixed": value 8 is above the declared maximum 7, adjusting maximum value in file issue5980.scad, line 7
-ECHO: 14
+WARNING: Parameter "widened": value 10 is above the declared maximum 7, adjusting maximum value in file issue5980.scad, line 10
+WARNING: Parameter "widened": value 8 is above the declared maximum 7, adjusting maximum value in file issue5980.scad, line 10
+ECHO: 14, [13, 14, 15, 16], [0, 3, 4, 8], [10, 8]
