@@ -71,7 +71,10 @@ static std::shared_ptr<AbstractNode> builtin_surface(const ModuleInstantiation *
 
   std::string fileval = parameters["file"].isUndefined() ? "" : parameters["file"].toString();
   auto filename = lookup_file(fileval, inst->location().filePath().parent_path().string());
+
   node->filename = filename;
+  node->documentRoot = parameters.documentRoot();
+
   handle_dep(fs::path(filename).generic_string());
 
   if (parameters["center"].type() == Value::Type::BOOL) {
@@ -316,12 +319,12 @@ std::string SurfaceNode::toString() const
   std::ostringstream stream;
   fs::path path{static_cast<std::string>(this->filename)};  // gcc-4.6
 
-  stream << this->name() << "(file = " << this->filename
-         << ", center = " << (this->center ? "true" : "false")
-         << ", invert = " << (this->invert ? "true" : "false")
-         << ", "
-            "timestamp = "
-         << fs_timestamp(path) << ")";
+  stream << this->name();
+  stream << "(file = " << QuotedString(fs_uncomplete(path, this->documentRoot).generic_string());
+  stream << ", center = " << (this->center ? "true" : "false");
+  stream << ", invert = " << (this->invert ? "true" : "false");
+  stream << ", timestamp = " << fs_timestamp(path);
+  stream << ")";
 
   return stream.str();
 }

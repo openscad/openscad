@@ -192,14 +192,6 @@ static uint32_t convert_to_uint32(const double d)
   return ret;
 }
 
-std::ostream& operator<<(std::ostream& stream, const Filename& filename)
-{
-  fs::path fnpath{static_cast<std::string>(filename)};  // gcc-4.6
-  auto fpath = fs_uncomplete(fnpath, fs::current_path());
-  stream << QuotedString(fpath.generic_string());
-  return stream;
-}
-
 // FIXME: This could probably be done more elegantly using boost::regex
 std::ostream& operator<<(std::ostream& stream, const QuotedString& s)
 {
