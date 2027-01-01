@@ -299,10 +299,6 @@ std::string read_metadata(const Lib3MF::PModel& model)
     }
   }
 
-  if (!mmd.title.empty()) {
-    LOG("Reading 3MF with title '%1$s'", mmd.title);
-  }
-
   return "";
 }
 
