@@ -43,14 +43,15 @@ void ErrorLog::initGUI()
 void ErrorLog::toErrorLog(const Message& logMsg)
 {
   lastMessages.push_back(logMsg);
-  QString currGroup = errorLogComboBox->currentText();
+  if (matchesFilter(logMsg)) showtheErrorInGUI(logMsg);
+}
 
-  // handle combobox
-  if (errorLogComboBox->currentIndex() == 0)
-    ;
-  else if (currGroup.toStdString() != getGroupName(logMsg.group)) return;
-
-  showtheErrorInGUI(logMsg);
+bool ErrorLog::matchesFilter(const Message& logMsg) const
+{
+  // The first entry is "All".
+  if (errorLogComboBox->currentIndex() == 0) return true;
+  // The entries are translated, so the group name has to be translated as well.
+  return errorLogComboBox->currentText() == q_(getGroupName(logMsg.group).c_str(), nullptr);
 }
 
 void ErrorLog::showtheErrorInGUI(const Message& logMsg)
@@ -128,15 +129,12 @@ int ErrorLog::getLine(int row, int col)
   return logTable->model()->index(row, col).data().toInt();
 }
 
-void ErrorLog::on_errorLogComboBox_currentTextChanged(const QString& group)
+void ErrorLog::on_errorLogComboBox_currentTextChanged(const QString& /*group*/)
 {
   errorLogModel->clear();
   initGUI();
   for (auto& lastMessage : lastMessages) {
-    if (group == QString::fromStdString("All") ||
-        group == QString::fromStdString(getGroupName(lastMessage.group))) {
-      showtheErrorInGUI(lastMessage);
-    }
+    if (matchesFilter(lastMessage)) showtheErrorInGUI(lastMessage);
   }
 }
 
