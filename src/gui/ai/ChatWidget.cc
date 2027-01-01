@@ -17,6 +17,7 @@
 #include <QClipboard>
 #include <QDateTime>
 #include <QMessageBox>
+#include <QRegularExpression>
 #include <fstream>
 #include "json/json.hpp"
 #include "gui/MainWindow.h"
@@ -412,9 +413,8 @@ void ChatWidget::onSendPressed()
         if (!*alive || !isRequestRunning) return;
         if (activeResponseText && activeResponseText->empty()) {
           if (activeAIBubble) {
-            scrollLayout->removeWidget(activeAIBubble);
-            delete activeAIBubble;
-            activeAIBubble = nullptr;
+            activeAIBubble->updateText(
+              tr("The API returned no text. Check the editor for changes or try again."));
           }
         } else if (activeResponseText) {
           this->history.push_back({"assistant", *activeResponseText});
@@ -434,6 +434,15 @@ void ChatWidget::onSendPressed()
                     this->proposeCodeChange(code);
                   }
                 }
+              }
+            } else {
+              // Some compatible servers return bare OpenSCAD source instead of a fenced block.
+              // Only offer a change when the response starts with recognizable source syntax.
+              const QString candidate = QString::fromStdString(text).trimmed();
+              static const QRegularExpression sourceStart(
+                R"(^(//|/\*|\$\w+\s*=|\w+\s*=|module\s+|function\s+|(?:cube|sphere|cylinder|union|difference|intersection|translate|rotate|scale|linear_extrude|rotate_extrude)\s*\())");
+              if (sourceStart.match(candidate).hasMatch() && candidate.contains(';')) {
+                this->proposeCodeChange(candidate.toStdString());
               }
             }
           }
