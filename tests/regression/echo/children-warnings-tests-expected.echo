@@ -3,3 +3,11 @@ WARNING: Children index (5) out of bounds (1 children) in file children-warnings
 WARNING: Children index (5) out of bounds (2 children) in file children-warnings-tests.scad, line 4
 WARNING: Bad range parameter for children: too many elements (10001) in file children-warnings-tests.scad, line 15
 WARNING: Bad parameter type ("test") for children, only accept: empty, number, vector, range in file children-warnings-tests.scad, line 19
+WARNING: Children index (1e+10) out of bounds (1 children) in file children-warnings-tests.scad, line 29
+WARNING: Children index (-1e+10) out of bounds (1 children) in file children-warnings-tests.scad, line 30
+WARNING: Children index (inf) out of bounds (1 children) in file children-warnings-tests.scad, line 31
+WARNING: Children index (-inf) out of bounds (1 children) in file children-warnings-tests.scad, line 32
+WARNING: Children index (nan) out of bounds (1 children) in file children-warnings-tests.scad, line 33
+WARNING: Children index (1e+10) out of bounds (1 children) in file children-warnings-tests.scad, line 34
+WARNING: Children index (nan) out of bounds (1 children) in file children-warnings-tests.scad, line 34
+WARNING: Children index (1e+10) out of bounds (1 children) in file children-warnings-tests.scad, line 35
