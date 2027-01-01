@@ -99,6 +99,7 @@ private:
   QPoint last_mouse;
 #endif
   QImage frame;  // Used by grabFrame() and save()
+  double smoothedFPS = 0;
 
 #ifdef Q_OS_WIN
   bool event(QEvent *event) override;
