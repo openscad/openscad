@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QAction>
+#include <QByteArray>
 #include <QCloseEvent>
 #include <QDragEnterEvent>
 #include <QDropEvent>
@@ -294,11 +295,7 @@ private slots:
   void on_viewActionHide3DViewToolBar_toggled(bool checked);
   void showLink(const QString&);
 
-  // Handle the Next/Prev dock menu action when the is hovered, currently this activate the rubberband
   void onWindowActionNextPrevHovered();
-
-  // Handle the Next/Prev dock menu action when the is validatee, currently switch to the targetted dock
-  // and remove the rubberband
   void onWindowActionNextPrevTriggered();
 
   // Handle the Next/Prev shortcut, currently switch to the targetted dock
@@ -478,6 +475,8 @@ private:
   ExportPdfPaperOrientation orientationsString2Enum(const QString& current);
 
   QMenu *navigationMenu{nullptr};
+  QByteArray navigationPreviewState;
+  void previewDock(Dock *dock);
   QSoundEffect *renderCompleteSoundEffect;
 
   void resetMeasurementsState(bool enable, const QString& tooltipMessage);
