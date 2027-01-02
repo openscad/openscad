@@ -98,6 +98,7 @@ private:
 #else
   QPoint last_mouse;
 #endif
+  bool grabbingFrame = false;
   QImage frame;  // Used by grabFrame() and save()
 
 #ifdef Q_OS_WIN

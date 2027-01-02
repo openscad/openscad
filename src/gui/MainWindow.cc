@@ -3045,6 +3045,7 @@ void MainWindow::onAIDockVisibilityChanged(bool isVisible)
 
 void MainWindow::onExperimentalChanged()
 {
+  this->qglview->update();
   bool aiEnabled = Feature::ExperimentalAiFeatures.is_enabled();
   if (this->aiDock) {
     this->aiDock->toggleViewAction()->setVisible(aiEnabled);

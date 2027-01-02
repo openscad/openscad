@@ -31,6 +31,8 @@ const Feature Feature::ExperimentalInputDriverDBus("input-driver-dbus",
 const Feature Feature::ExperimentalLazyUnion("lazy-union", "Enable lazy unions.");
 const Feature Feature::ExperimentalVxORenderersIndexing("vertex-object-renderers-indexing",
                                                         "Enable indexing in vertex object renderers");
+const Feature Feature::ExperimentalSoftSpecularLighting(
+  "soft-specular-lighting", "Enable soft specular lighting in the viewport.");
 const Feature Feature::ExperimentalVectorSwizzle(
   "vector-swizzle", "Enable vector swizzling (e.g. <code>vec4.zyx</code> to reverse a 3D vector).");
 const Feature Feature::ExperimentalDiscretizationByError(

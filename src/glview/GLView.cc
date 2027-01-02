@@ -119,6 +119,7 @@ void GLView::setupShader()
     .uniforms =
       {
         {"show_edges", glGetUniformLocation(resource.shader_program, "show_edges")},
+        {"soft_specular", glGetUniformLocation(resource.shader_program, "soft_specular")},
       },
     .attributes =
       {
