@@ -29,6 +29,7 @@
 #include <QBrush>
 #include <QColor>
 #include <QContextMenuEvent>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -117,7 +118,8 @@ void Console::addMessage(const Message& msg)
       isPlain
         ? QString()
         : QString("%1,%2").arg(msg.loc.firstLine()).arg(QString::fromStdString(msg.loc.fileName()));
-    this->msgBuffer.emplace_back(msgstr, link, msg.group, color);
+    auto timestamp = QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss");
+    this->msgBuffer.emplace_back(msgstr, link, msg.group, color, timestamp);
   }
 }
 
@@ -153,10 +155,8 @@ void Console::update()
         charFormat.setAnchorHref(line.link);
         charFormat.setFontUnderline(true);
       }
-      // TODO insert timestamp as tooltip? (see #3570)
-      //   may have to get rid of concatenation feature of Console::addMessage,
-      //   or just live with grouped messages using the same timestamp
-      // charFormat.setToolTip(timestr);
+      // Grouped messages from Console::addMessage share the first message's timestamp.
+      charFormat.setToolTip(line.timestamp);
 
       appendCursor.insertBlock();
       appendCursor.insertText(line.message, charFormat);

@@ -43,9 +43,10 @@ struct ConsoleMessageBlock {
   QString link;
   message_group group;
   QString color;
+  QString timestamp;
 
-  ConsoleMessageBlock(QString& m, QString& l, message_group g, QString& c)
-    : message(std::move(m)), link(std::move(l)), group(g), color(std::move(c))
+  ConsoleMessageBlock(QString& m, QString& l, message_group g, QString& c, QString& ts)
+    : message(std::move(m)), link(std::move(l)), group(g), color(std::move(c)), timestamp(std::move(ts))
   {
   }
 };
