@@ -222,7 +222,7 @@ private:
   void setRenderVariables(ContextHandle<BuiltinContext>& context);
   void updateCompileResult();
   void compile(bool reload, bool forcedone = false);
-  void compileCSG();
+  void compileCSG(bool quiet = false);
   bool checkEditorModified();
   QString dumpCSGTree(const std::shared_ptr<AbstractNode>& root);
 
@@ -278,7 +278,7 @@ private slots:
   void on_editActionConvertTabsToSpaces_triggered();
   void on_editActionCopy_triggered();
 
-  void instantiateRoot();
+  void instantiateRoot(bool quiet = false);
   void compileDone(bool didchange);
   void compileEnded();
   void resetCompileMessageCounts();
@@ -347,6 +347,7 @@ protected:
 
 public slots:
   void actionRenderPreview();
+  void actionAnimateRenderPreview();
   void on_designActionPreview_triggered();
 private slots:
   void csgRender();
@@ -461,6 +462,7 @@ private:
 
   char const *afterCompileSlot;
   bool procevents{false};
+  bool animPreviewRequested{false};
   ProgressWidget *progresswidget{nullptr};
   GeometryWorker *geometryWorker;
   QMutex consolemutex;

@@ -127,13 +127,15 @@ public:
 class VertexStateContainer
 {
 public:
-  VertexStateContainer()
+  explicit VertexStateContainer(bool alloc_vbo = true)
   {
-    GL_TRACE("glGenBuffers(1, %p)", &vertices_vbo_);
-    GL_CHECKD(glGenBuffers(1, &vertices_vbo_));
-    if (Feature::ExperimentalVxORenderersIndexing.is_enabled()) {
-      GL_TRACE("glGenBuffers(1, %p)", &elements_vbo_);
-      GL_CHECKD(glGenBuffers(1, &elements_vbo_));
+    if (alloc_vbo) {
+      GL_TRACE("glGenBuffers(1, %p)", &vertices_vbo_);
+      GL_CHECKD(glGenBuffers(1, &vertices_vbo_));
+      if (Feature::ExperimentalVxORenderersIndexing.is_enabled()) {
+        GL_TRACE("glGenBuffers(1, %p)", &elements_vbo_);
+        GL_CHECKD(glGenBuffers(1, &elements_vbo_));
+      }
     }
   }
   VertexStateContainer(const VertexStateContainer& o) = delete;
@@ -165,7 +167,7 @@ public:
   const std::vector<std::shared_ptr<VertexState>>& states() const { return vertex_states_; }
 
 private:
-  GLuint vertices_vbo_;
+  GLuint vertices_vbo_ = 0;
   GLuint elements_vbo_ = 0;
 
   std::vector<std::shared_ptr<VertexState>> vertex_states_;

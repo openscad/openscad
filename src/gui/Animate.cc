@@ -77,7 +77,7 @@ void Animate::on_e_tval_textChanged(const QString&)
   }
 
   this->animTVal = t;
-  emit mainWindow->actionRenderPreview();
+  emit mainWindow->actionAnimateRenderPreview();
 
   updatePauseButtonIcon();
 }

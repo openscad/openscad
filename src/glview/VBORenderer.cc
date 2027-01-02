@@ -45,16 +45,18 @@ namespace VBOUtils {
 void shader_attribs_enable(const ShaderUtils::ShaderInfo& shaderinfo)
 {
   for (const auto& [name, location] : shaderinfo.attributes) {
+    if (location < 0) continue;
     GL_TRACE("glEnableVertexAttribArray(%d)", location);
-    GL_CHECKD(glEnableVertexAttribArray(location));
+    GL_CHECKD(glEnableVertexAttribArray(static_cast<GLuint>(location)));
   }
 }
 
 void shader_attribs_disable(const ShaderUtils::ShaderInfo& shaderinfo)
 {
   for (const auto& [name, location] : shaderinfo.attributes) {
+    if (location < 0) continue;
     GL_TRACE("glEnableVertexAttribArray(%d)", location);
-    GL_CHECKD(glDisableVertexAttribArray(location));
+    GL_CHECKD(glDisableVertexAttribArray(static_cast<GLuint>(location)));
   }
 }
 
@@ -134,7 +136,7 @@ void VBORenderer::add_shader_pointers(VBOBuilder& vbo_builder, const ShaderUtils
 {
   const std::shared_ptr<VertexData> vertex_data = vbo_builder.data();
 
-  if (!vertex_data) return;
+  if (!vertex_data || !shaderinfo) return;
 
   const auto start_offset = vbo_builder.verticesOffset();
 
@@ -144,8 +146,10 @@ void VBORenderer::add_shader_pointers(VBOBuilder& vbo_builder, const ShaderUtils
   GLenum type = 0;
   size_t offset = 0;
 
-  GLuint attribute_index = shaderinfo->attributes.at("barycentric");
-  if (attribute_index > 0) {
+  const auto attrIt = shaderinfo->attributes.find("barycentric");
+  const int attrLoc = (attrIt != shaderinfo->attributes.end()) ? attrIt->second : -1;
+  if (attrLoc >= 0) {
+    const GLuint attribute_index = static_cast<GLuint>(attrLoc);
     count =
       vertex_data->attributes()[vbo_builder.shader_attributes_index_ + BARYCENTRIC_ATTRIB]->count();
     type =
