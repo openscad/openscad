@@ -42,6 +42,8 @@ public:
   [[nodiscard]] unsigned int getConvexity() const { return convexity; }
   void setConvexity(int c) { this->convexity = c; }
   virtual void setColor(const Color4f& c) {}
+  virtual void setDefaultColor(const Color4f& c) { setColor(c); }
+  [[nodiscard]] virtual bool hasAllColorsAssigned() const { return false; }
 
   virtual void transform(const Transform3d& /*mat*/) { assert(!"transform not implemented!"); }
   virtual void resize(const Vector3d& /*newsize*/, const Eigen::Matrix<bool, 3, 1>& /*autosize*/)

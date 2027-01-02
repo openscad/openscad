@@ -16,6 +16,8 @@ const char *statusToString(manifold::Manifold::Error status);
 std::shared_ptr<ManifoldGeometry> createManifoldFromPolySet(const PolySet& ps);
 std::shared_ptr<const ManifoldGeometry> createManifoldFromGeometry(
   const std::shared_ptr<const Geometry>& geom);
+std::shared_ptr<const ManifoldGeometry> createManifoldFromGeometryFast(
+  const std::shared_ptr<const Geometry>& geom);
 
 template <class SurfaceMesh>
 std::shared_ptr<ManifoldGeometry> createManifoldFromSurfaceMesh(const SurfaceMesh& mesh);

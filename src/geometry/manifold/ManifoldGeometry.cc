@@ -385,6 +385,29 @@ void ManifoldGeometry::setColor(const Color4f& c)
   subtractedIDs_.clear();
 }
 
+bool ManifoldGeometry::hasAllColorsAssigned() const
+{
+  if (originalIDs_.empty() || originalIDToColor_.empty()) return false;
+  for (uint32_t id : originalIDs_) {
+    if (subtractedIDs_.count(id) != 0) continue;
+    if (originalIDToColor_.find(id) == originalIDToColor_.end()) return false;
+  }
+  return true;
+}
+
+void ManifoldGeometry::setDefaultColor(const Color4f& c)
+{
+  if (originalIDToColor_.empty()) {
+    setColor(c);
+    return;
+  }
+  for (uint32_t id : originalIDs_) {
+    if (subtractedIDs_.count(id) == 0) {
+      originalIDToColor_.try_emplace(id, c);
+    }
+  }
+}
+
 void ManifoldGeometry::toOriginal()
 {
   if (manifold_.OriginalID() == -1) {
