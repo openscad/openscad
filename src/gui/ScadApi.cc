@@ -12,6 +12,7 @@
 #include "core/Builtins.h"
 #include "core/EvaluationSession.h"
 #include "core/parsersettings.h"
+#include "gui/ScadLexer.h"
 #include "gui/ScintillaEditor.h"
 
 namespace {
@@ -67,6 +68,19 @@ ScadApi::ScadApi(ScintillaEditor *editor, QsciLexer *lexer) : QsciAbstractAPIs(l
 
 void ScadApi::updateAutoCompletionList(const QStringList& context, QStringList& list)
 {
+#if ENABLE_LEXERTL
+  // Completion can run before the lexer has styled the character just typed.
+  auto *qsci = editor->qsci;
+  const auto pos = qsci->SendScintilla(QsciScintilla::SCI_GETCURRENTPOS);
+  const auto styled = qsci->SendScintilla(QsciScintilla::SCI_GETENDSTYLED);
+  if (styled < pos) {
+    qsci->SendScintilla(QsciScintilla::SCI_COLOURISE, styled, pos);
+  }
+  if (pos > 0 && qsci->SendScintilla(QsciScintilla::SCI_GETSTYLEAT, pos - 1) == ScadLexer2::Comment) {
+    return;
+  }
+#endif
+
   int line, col;
   editor->qsci->getCursorPosition(&line, &col);
   const auto& text = editor->qsci->text(line);
