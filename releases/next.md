@@ -167,6 +167,7 @@ No longer supported. Most of these were deprecated in earlier releases:
 * The triangles= parameter to polyhedron() #6825
 * The file=, layer= and origin= parameters of linear_extrude() and rotate_extrude(), and scale= of rotate_extrude(); use import() as the child instead #5559
 * The MCAD library is no longer bundled with OpenSCAD; it can be downloaded separately from https://github.com/openscad/MCAD/releases/tag/2026.11 #6982
+* The QGamepad input driver, since Qt 6 has no QtGamepad module; on Linux, gamepads still work through the Joystick driver #7409
 
 **Deprecations:**
 
