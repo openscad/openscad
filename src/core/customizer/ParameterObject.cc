@@ -148,7 +148,12 @@ json NumberParameter::jsonValue() const
     o["max"] = maximum.get();
     o["min"] = minimum.is_initialized() ? minimum.get() : 0.0;
   }
-  o["step"] = step.is_initialized() ? step.get() : 1.0;
+  if (step.is_initialized()) {
+    o["step"] = step.get();
+  } else if (maximum.is_initialized()) {
+    // A range without a step, like [0:10], means steps of 1
+    o["step"] = 1.0;
+  }
   return o;
 }
 
@@ -227,7 +232,12 @@ json VectorParameter::jsonValue() const
   if (maximum.is_initialized()) {
     o["max"] = maximum.get();
     o["min"] = minimum.is_initialized() ? minimum.get() : 0.0;
-    o["step"] = step.is_initialized() ? step.get() : 1.0;
+  }
+  if (step.is_initialized()) {
+    o["step"] = step.get();
+  } else if (maximum.is_initialized()) {
+    // A range without a step, like [0:10], means steps of 1
+    o["step"] = 1.0;
   }
   return o;
 }

@@ -140,7 +140,6 @@
       "group": "Parameters",
       "initial": 5.0,
       "name": "Spinbox",
-      "step": 1.0,
       "type": "number"
     },
     {
@@ -152,11 +151,18 @@
       "type": "number"
     },
     {
+      "caption": "spinbox with step size 1 written in the file",
+      "group": "Parameters",
+      "initial": 5.0,
+      "name": "SpinboxWithStepOne",
+      "step": 1.0,
+      "type": "number"
+    },
+    {
       "caption": "spinbox with two decimals",
       "group": "Parameters",
       "initial": 0.57,
       "name": "SpinboxDecimals",
-      "step": 1.0,
       "type": "number"
     },
     {
@@ -238,6 +244,16 @@
       "min": 1.0,
       "name": "VectorRange4",
       "step": 1.0,
+      "type": "number"
+    },
+    {
+      "group": "Parameters",
+      "initial": [
+        12.0,
+        34.0
+      ],
+      "name": "VectorWithStep",
+      "step": 0.5,
       "type": "number"
     }
   ],
